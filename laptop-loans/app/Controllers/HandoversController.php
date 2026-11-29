@@ -35,38 +35,52 @@ class HandoversController
         die("Plantilla no encontrada: {$nombre}.html");
     }
 
-    /** Logos (file:// o http://) e items por defecto para el PDF */
     /** Logos (DATA-URI base64) e items por defecto para el PDF */
-private function logosIncludes(): array {
-    // candidatos por orden de preferencia
-    $leftCandidates = [
-        BASE_PATH . '/public/assets/img/logo_left.png',
-        BASE_PATH . '/public/assets/img/logo_izq.png',
-        BASE_PATH . '/public/assets/img/logo_left.svg',
-        BASE_PATH . '/public/assets/img/logo_izq.svg',
-    ];
-    $rightCandidates = [
-        BASE_PATH . '/public/assets/img/logo_right.png',
-        BASE_PATH . '/public/assets/img/logo_der.png',
-        BASE_PATH . '/public/assets/img/logo_right.svg',
-        BASE_PATH . '/public/assets/img/logo_der.svg',
-    ];
+    private function logosIncludes(): array {
+        $hasGd = extension_loaded('gd');
 
-    $left  = '';
-    foreach ($leftCandidates as $p) { if (is_file($p)) { $left  = \App\Services\PdfService::imgDataUri($p);  break; } }
-    $right = '';
-    foreach ($rightCandidates as $p) { if (is_file($p)) { $right = \App\Services\PdfService::imgDataUri($p); break; } }
+        // Prefer SVG first. PNG is only used when gd is available.
+        $leftCandidates = [
+            BASE_PATH . '/public/assets/img/logo_left.svg',
+            BASE_PATH . '/public/assets/img/logo_izq.svg',
+        ];
+        $rightCandidates = [
+            BASE_PATH . '/public/assets/img/logo_right.svg',
+            BASE_PATH . '/public/assets/img/logo_der.svg',
+        ];
+        if ($hasGd) {
+            $leftCandidates[] = BASE_PATH . '/public/assets/img/logo_left.png';
+            $leftCandidates[] = BASE_PATH . '/public/assets/img/logo_izq.png';
+            $rightCandidates[] = BASE_PATH . '/public/assets/img/logo_right.png';
+            $rightCandidates[] = BASE_PATH . '/public/assets/img/logo_der.png';
+        }
 
-    return [
-        'logo_izq' => $left,
-        'logo_der' => $right,
-        'incluye_1' => 'Cargador',
-        'incluye_2' => 'Cable alimentaciÃ³n',
-        'incluye_3' => 'MaletÃ­n/Mochila',
-        'incluye_4' => 'RatÃ³n',
-        'incluye_5' => '',
-    ];
-}
+        $left = '';
+        foreach ($leftCandidates as $p) {
+            if (is_file($p)) {
+                $left = \App\Services\PdfService::imgDataUri($p);
+                break;
+            }
+        }
+        $right = '';
+        foreach ($rightCandidates as $p) {
+            if (is_file($p)) {
+                $right = \App\Services\PdfService::imgDataUri($p);
+                break;
+            }
+        }
+
+        return [
+            'logo_izq' => $left,
+            'logo_der' => $right,
+            'incluye_1' => 'Cargador',
+            'incluye_2' => 'Cable alimentación',
+            'incluye_3' => 'Maletín/Mochila',
+            'incluye_4' => 'Ratón',
+            'incluye_5' => '',
+        ];
+    }
+
 
 
     private function fmtFecha(string $ts): string {

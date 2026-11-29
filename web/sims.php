@@ -16,6 +16,10 @@ $totalSimsDisponibles = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado
 // SIMs en baja
 $totalSimsBaja = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Baja'")->fetchColumn();
 
+// SIMs en botiquin
+$totalSimsBotiquin = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Botiquín'")->fetchColumn();
+
+
 $operadores = $pdo->query("
     SELECT DISTINCT operador
     FROM sims
@@ -47,6 +51,14 @@ $operadores = $pdo->query("
             </div>
         </div>
         <div class="col-md-2 col-sm-4 mb-2">
+            <div class="card text-bg-secondary h-100">
+                <div class="card-body">
+                    <h5 class="card-title">SIMs Botiquín</h5>
+                    <p class="fs-3"><?= $totalSimsBotiquin ?></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 mb-2">
             <div class="card text-bg-danger h-100">
                 <div class="card-body">
                     <h5 class="card-title">SIMs baja</h5>
@@ -72,6 +84,7 @@ $operadores = $pdo->query("
                         <option value="Asignada">Asignada</option>
                         <option value="Averiada">Averiada</option>
                         <option value="Baja">Baja</option>
+                        <option value="Botiquín">Botiquín</option>
                     </select>
                 </div>
                 <div class="col-sm-4 col-md-3 col-lg-2">

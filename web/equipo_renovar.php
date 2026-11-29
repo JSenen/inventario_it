@@ -75,6 +75,7 @@ $pdo->exec("
         equipo_old_id INT NOT NULL,
         equipo_new_id INT NOT NULL,
         ip_move TINYINT(1) NOT NULL DEFAULT 0,
+        licencias_move TINYINT(1) NOT NULL DEFAULT 0,
         mon_accion VARCHAR(20),
         mon_nuevo_id INT DEFAULT NULL,
         estado_old VARCHAR(20),
@@ -92,17 +93,19 @@ $pdo->exec("
 
 $nuevo_equipo_id  = 0;
 $mantener_ip      = false;
+$trasladar_licencias = false;
 $monitores_accion = 'trasladar';
 $monitor_libre_id = 0;
 $estado_viejo     = 'Almacén';
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nuevo_equipo_id   = (int)($_POST['nuevo_equipo_id'] ?? 0);
-    $mantener_ip       = ($_POST['mantener_ip'] ?? '') === 'si';
-    $monitores_accion  = $_POST['monitores_accion'] ?? 'trasladar';
-    $monitor_libre_id  = (int)($_POST['monitor_libre_id'] ?? 0);
-    $estado_viejo      = $_POST['estado_viejo'] ?? 'Almacén';
+    $nuevo_equipo_id    = (int)($_POST['nuevo_equipo_id'] ?? 0);
+    $mantener_ip        = ($_POST['mantener_ip'] ?? '') === 'si';
+    $trasladar_licencias= ($_POST['trasladar_licencias'] ?? '') === 'si';
+    $monitores_accion   = $_POST['monitores_accion'] ?? 'trasladar';
+    $monitor_libre_id   = (int)($_POST['monitor_libre_id'] ?? 0);
+    $estado_viejo       = $_POST['estado_viejo'] ?? 'Almacén';
 
     // Validaciones básicas
     if ($nuevo_equipo_id <= 0) {
@@ -115,6 +118,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!in_array($monitores_accion, ['trasladar','baja','almacen'], true)) {
         $errores[] = "Acción de monitores no válida.";
+    }
+    if (!in_array($trasladar_licencias, [true, false], true)) {
+        $trasladar_licencias = false;
     }
 
     // Datos del equipo nuevo
@@ -211,7 +217,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':id'          => $nuevo_equipo_id,
             ]);
 
-            // 5) Marcar estado final del equipo renovado
+            // 5) Transferir licencias al equipo nuevo si se ha seleccionado
+            if ($trasladar_licencias && !empty(trim($equipo_origen['licencias'] ?? ''))) {
+                $stmtLicNew = $pdo->prepare("UPDATE equipos SET licencias = :licencias WHERE id = :id");
+                $stmtLicNew->execute([
+                    ':licencias' => $equipo_origen['licencias'],
+                    ':id'        => $nuevo_equipo_id,
+                ]);
+
+                $stmtLicOld = $pdo->prepare("UPDATE equipos SET licencias = NULL WHERE id = :id");
+                $stmtLicOld->execute([':id' => $id_origen]);
+            }
+
+            // 6) Marcar estado final del equipo renovado
             if (strcasecmp((string)$estado_viejo, 'Baja') === 0) {
                 $stmtEstadoViejo = $pdo->prepare("
                     UPDATE equipos
@@ -231,17 +249,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
             }
 
-            // 6) Guardar registro de renovación para recibo y firma
+            // 7) Guardar registro de renovación para recibo y firma
             $firmaToken = bin2hex(random_bytes(32));
             $stmtRen = $pdo->prepare("
                 INSERT INTO renovaciones
-                (equipo_old_id, equipo_new_id, ip_move, mon_accion, mon_nuevo_id, estado_old, firma_token)
-                VALUES (:old, :new, :ip, :mon, :mon_new, :estado_old, :token)
+                (equipo_old_id, equipo_new_id, ip_move, licencias_move, mon_accion, mon_nuevo_id, estado_old, firma_token)
+                VALUES (:old, :new, :ip, :lic, :mon, :mon_new, :estado_old, :token)
             ");
             $stmtRen->execute([
                 ':old'        => $id_origen,
                 ':new'        => $nuevo_equipo_id,
                 ':ip'         => $mantener_ip ? 1 : 0,
+                ':lic'        => $trasladar_licencias ? 1 : 0,
                 ':mon'        => $monitores_accion,
                 ':mon_new'    => $monitor_libre_id ?: null,
                 ':estado_old' => $estado_viejo,
@@ -253,7 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
 
-            logActividad($pdo, 'RENOVAR_EQUIPO', "Renovación: viejo ID={$id_origen}, nuevo ID={$nuevo_equipo_id}");
+            logActividad($pdo, 'RENOVAR_EQUIPO', "Renovaci·n: viejo ID={$id_origen}, nuevo ID={$nuevo_equipo_id}");
 
             header('Location: recibo_renovacion.php?id=' . $renovacionId);
             exit;
@@ -347,6 +366,18 @@ require_once __DIR__ . '/includes/header.php';
             <?php if (!$ip_origen): ?>
                 <small class="text-muted">El equipo original no tiene IP principal.</small>
             <?php endif; ?>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label"><strong>Licencias</strong></label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="trasladar_licencias" id="lic_si" value="si" <?= $trasladar_licencias ? 'checked' : '' ?>>
+                <label class="form-check-label" for="lic_si">Transferir licencias al equipo nuevo (y limpiar en el original)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="trasladar_licencias" id="lic_no" value="no" <?= $trasladar_licencias ? '' : 'checked' ?>>
+                <label class="form-check-label" for="lic_no">No transferir licencias</label>
+            </div>
         </div>
 
         <?php if ($equipoOrigenConMonitores): ?>
@@ -469,3 +500,4 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php
 require_once __DIR__ . '/includes/footer.php';
 ?>
+

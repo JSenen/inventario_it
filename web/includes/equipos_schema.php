@@ -14,5 +14,12 @@ function ensureEquiposSchema(PDO $pdo): void
         $pdo->exec("ALTER TABLE equipos ADD COLUMN imei VARCHAR(20) NULL AFTER numero_serie");
     }
 
+    // Nuevas columnas opcionales para gestión de software/licencias
+    $stmtLic = $pdo->query("SHOW COLUMNS FROM equipos LIKE 'licencias'");
+    $colLic = $stmtLic ? $stmtLic->fetch(PDO::FETCH_ASSOC) : false;
+    if (!$colLic) {
+        $pdo->exec("ALTER TABLE equipos ADD COLUMN licencias TEXT NULL AFTER hostname");
+    }
+
     $ready = true;
 }

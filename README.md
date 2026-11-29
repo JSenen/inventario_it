@@ -97,10 +97,17 @@ docker compose up -d --build
 
 3. Base de datos por defecto (`docker-compose.yml`):
 
-- DB: `inventario_it`
+- DB principal: `inventario_it`
+- DB mÃ³dulo portÃ¡tiles: `laptop_loans`
 - Usuario: `inventario_user`
 - Password: `InventarioPass123!`
 - Root: `rootpass123`
+
+Notas:
+
+- En primer arranque, los scripts de `db/` inicializan ambas bases y conceden permisos de `inventario_user` sobre `inventario_it` y `laptop_loans`.
+- Si el volumen `db_data` ya existÃ­a de antes (sin este cambio), aplica una vez:
+  `GRANT ALL PRIVILEGES ON laptop_loans.* TO 'inventario_user'@'%'; FLUSH PRIVILEGES;`
 
 ## Configuración de correo
 

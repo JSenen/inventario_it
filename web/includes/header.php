@@ -213,12 +213,18 @@
     text-align: center;
 }
 
+/*
 .campo-destacado {
     background-color: #fff !important;
     border: 1px solid #ffe08a !important;
     box-shadow: inset 0 0 0 1px #fff3cd;
 }
-
+*/
+.campo-destacado {
+    background-color: #fef68a !important; /* Amarillo Post-it clásico */
+    border: 1px solid #fad162ff  !important; /* Borde amarillo un poco más oscuro */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); /* Sombra exterior para dar efecto de papel despegado */
+}
 .campo-averia {
     background-color: #ffbcbcff !important;
 }

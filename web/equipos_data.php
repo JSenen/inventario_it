@@ -23,11 +23,12 @@ try {
     $ubicacion  = $req['ubicacion'] ?? '';
     $seccion_id = $req['seccion_id'] ?? '';
     $etiqueta_estado = $req['etiqueta_estado'] ?? '';
+    $licencias  = trim($req['licencias'] ?? '');
     $historico  = $req['historico'] ?? '0';
 
     // Columnas en el mismo orden de la tabla HTML
     $columns = [
-        0  => 'e.id',
+        0  => 'e.alfil',
         1  => 'e.etiqueta',
         2  => 'e.id',            // imagen → no ordenamos
         3  => 'e.numero_serie',
@@ -86,6 +87,11 @@ try {
         $where[] = "(e.etiqueta IS NULL OR e.etiqueta = '')";
     }
 
+    if ($licencias !== '') {
+        $where[] = "UPPER(CAST(e.licencias AS CHAR)) LIKE :licencias";
+        $params[':licencias'] = '%' . strtoupper($licencias) . '%';
+    }
+
     // BÚSQUEDA GLOBAL: en todos los campos relevantes
     if ($searchValue !== '') {
         $params[':search'] = '%' . strtoupper($searchValue) . '%';
@@ -108,6 +114,7 @@ try {
             'e.coste',
             'e.estado',
             'e.notas',
+            'e.licencias',
             'ip.ip',
             'ip.mac',
             //'r.nombre',

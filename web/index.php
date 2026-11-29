@@ -124,6 +124,7 @@ $totalequipos = count($equipos);
 $totalactivos = 0;
 $totalaveriados = 0;
 $totalbaja = 0;
+$totalextraviado = 0;
 foreach ($equipos as $eq) {
     if ($eq['estado'] === 'Activo') {
         $totalactivos++;
@@ -131,6 +132,8 @@ foreach ($equipos as $eq) {
         $totalaveriados++;
     } elseif ($eq['estado'] === 'Baja') {
         $totalbaja++;
+    } elseif ($eq['estado'] === 'Extraviado') {
+        $totalextraviado++;
     }
 }
 
@@ -145,7 +148,8 @@ $statsStmt = $pdo->query("
         SUM(estado = 'Baja')              AS baja,
         SUM(estado = 'Almacén')           AS almacen,
         SUM(estado = 'Prestado')          AS prestado,
-        SUM(estado = 'Privado' )          AS privado
+        SUM(estado = 'Privado' )          AS privado,
+        SUM(estado = 'Extraviado' )       AS extraviado
     FROM equipos
 ");
 $stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
@@ -280,6 +284,16 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
     </div>
+    <div class="col-md-2 col-sm-4 mb-2">
+        <div class="card text-bg-light h-100">
+            <div class="card-body py-2">
+                <div class="small text-uppercase">Extraviado</div>
+                <div class="fs-4 fw-bold">
+                    <?= (int)($stats['extraviado'] ?? 0) ?>
+                </div>
+            </div>
+        </div>
+    </div>
 
         <div class="col-md-2 col-sm-4 mb-2">
   <div class="card text-bg-info h-100 card-movimientos">
@@ -400,7 +414,7 @@ require_once __DIR__ . '/includes/header.php';
                 <label class="form-label mb-0 small text-muted">Estado</label>
                 <select id="filtroEstado" class="form-select form-select-sm">
                     <option value="">Todos</option>
-                    <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado'] as $estadoOpt): ?>
+                    <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado','Extraviado'] as $estadoOpt): ?>
                         <option value="<?= $estadoOpt ?>"><?= $estadoOpt ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -437,6 +451,10 @@ require_once __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-2">
+                <label class="form-label mb-0 small text-muted">Licencias</label>
+                <input type="text" id="filtroLicencias" class="form-control form-control-sm" placeholder="Buscar licencias...">
+            </div>
+            <div class="col-md-2">
                 <label class="form-label mb-0 small text-muted">Etiqueta</label>
                 <select id="filtroEtiqueta" class="form-select form-select-sm">
                     <option value="">Todas</option>
@@ -469,6 +487,9 @@ require_once __DIR__ . '/includes/header.php';
                     <a class="nav-link" data-tipo="SITEL">SITEL</a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" data-tipo="TABLET">Tablet</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" data-tipo="IMPRESORA">Impresoras</a>
                 </li>
                 <li class="nav-item">
@@ -488,6 +509,9 @@ require_once __DIR__ . '/includes/header.php';
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" data-tipo="NAS">NAS</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tipo="BALIZA">Baliza GPS</a>
                 </li>
             </ul>
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -514,7 +538,7 @@ require_once __DIR__ . '/includes/header.php';
     <table id="tablaEquipos" class="table table-striped table-sm align-middle table-hover table-sticky">
         <thead>
             <tr>
-                <th>ID</th>
+                <th>Alfil</th>
                 <th>Etiqueta</th>
                 <th>Imagen</th>
                 <th>Nº serie</th>
@@ -586,6 +610,7 @@ $(document).ready(function () {
                 d.seccion_id = $('#filtroSeccion').val() || '';
                 d.tipo = ($('#filtroTipo').val() || currentFilterTipo || '');
                 d.etiqueta_estado = $('#filtroEtiqueta').val() || '';
+                d.licencias = $('#filtroLicencias').val() || '';
             }
         },
 
@@ -681,6 +706,9 @@ $(document).ready(function () {
                 } else if (estado === 'privado') {
                     badgeClass = 'bg-dark';
                     icon = 'bi-shield-lock-fill';
+                } else if (estado === 'extraviado') {
+                    badgeClass = 'bg-grey';
+                    icon = 'bi-shield-lock-fill';
                 }
 
                 $celda
@@ -772,7 +800,7 @@ $(document).ready(function () {
     });
 
     // 🔹 Selects de filtro
-    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta').on('change', function () {
+    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta, #filtroLicencias').on('change keyup', function () {
         tabla.ajax.reload();
     });
 

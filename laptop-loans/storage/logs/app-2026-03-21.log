@@ -1,0 +1,27 @@
+[2026-03-21 10:19:16] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"172.18.0.1"}
+[2026-03-21 10:19:16] ERROR   Uncaught exception: SQLSTATE[HY000] [1044] Access denied for user 'inventario_user'@'%' to database 'laptop_loans' {"msg":"SQLSTATE[HY000] [1044] Access denied for user 'inventario_user'@'%' to database 'laptop_loans'","file":"/var/www/html/laptop-loans/app/Models/DB.php","line":13,"trace":"#0 /var/www/html/laptop-loans/app/Models/DB.php(13): PDO->__construct('mysql:host=db;p...', 'inventario_user', Object(SensitiveParameterValue), Array)\n#1 /var/www/html/laptop-loans/app/Controllers/HandoversController.php(82): App\\Models\\DB::pdo()\n#2 /var/www/html/laptop-loans/public/index.php(102): App\\Controllers\\HandoversController->index()\n#3 {main}"}
+[2026-03-21 10:20:25] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"172.18.0.1"}
+[2026-03-21 10:20:25] ERROR   Uncaught exception: SQLSTATE[HY000] [1044] Access denied for user 'inventario_user'@'%' to database 'laptop_loans' {"msg":"SQLSTATE[HY000] [1044] Access denied for user 'inventario_user'@'%' to database 'laptop_loans'","file":"/var/www/html/laptop-loans/app/Models/DB.php","line":13,"trace":"#0 /var/www/html/laptop-loans/app/Models/DB.php(13): PDO->__construct('mysql:host=db;p...', 'inventario_user', Object(SensitiveParameterValue), Array)\n#1 /var/www/html/laptop-loans/app/Controllers/HandoversController.php(82): App\\Models\\DB::pdo()\n#2 /var/www/html/laptop-loans/public/index.php(102): App\\Controllers\\HandoversController->index()\n#3 {main}"}
+[2026-03-21 10:25:02] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"172.18.0.1"}
+[2026-03-21 10:25:04] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/index","ip":"172.18.0.1"}
+[2026-03-21 10:25:05] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"172.18.0.1"}
+[2026-03-21 10:25:53] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:09] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:09] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"172.18.0.1"}
+[2026-03-21 10:26:10] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/index","ip":"172.18.0.1"}
+[2026-03-21 10:26:12] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:17] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:17] ERROR   Uncaught exception: SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect date value: '' for column `laptop_loans`.`courses`.`fecha_inicio` at row 1 {"msg":"SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect date value: '' for column `laptop_loans`.`courses`.`fecha_inicio` at row 1","file":"/var/www/html/laptop-loans/app/Models/Course.php","line":23,"trace":"#0 /var/www/html/laptop-loans/app/Models/Course.php(23): PDOStatement->execute(Array)\n#1 /var/www/html/laptop-loans/app/Controllers/CoursesController.php(26): App\\Models\\Course::create(Array)\n#2 /var/www/html/laptop-loans/public/index.php(102): App\\Controllers\\CoursesController->create()\n#3 {main}"}
+[2026-03-21 10:26:19] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:37] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/create","ip":"172.18.0.1"}
+[2026-03-21 10:26:37] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"courses/index","ip":"172.18.0.1"}
+[2026-03-21 10:26:39] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"172.18.0.1"}
+[2026-03-21 10:26:44] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"172.18.0.1"}
+[2026-03-21 10:26:47] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/index","ip":"172.18.0.1"}
+[2026-03-21 10:26:49] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/create","ip":"172.18.0.1"}
+[2026-03-21 10:27:12] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/create","ip":"172.18.0.1"}
+[2026-03-21 10:27:12] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/index","ip":"172.18.0.1"}
+[2026-03-21 10:27:15] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"172.18.0.1"}
+[2026-03-21 10:27:33] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"172.18.0.1"}
+[2026-03-21 10:27:35] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"172.18.0.1"}
+[2026-03-21 10:27:37] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"receipts/ver","ip":"172.18.0.1"}

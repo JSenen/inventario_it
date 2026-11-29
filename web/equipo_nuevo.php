@@ -124,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $estado          = trim($_POST['estado'] ?? 'Activo');
     $notas           = trim($_POST['notas'] ?? '');
     $etiqueta        = strtoupper(trim($_POST['etiqueta'] ?? ''));
+    $licencias       = trim($_POST['licencias'] ?? '');
 
     $ip              = trim($_POST['ip'] ?? '');
     $mac             = strtoupper(trim($_POST['mac'] ?? ''));
@@ -135,9 +136,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dock_id_pti     = isset($_POST['dock_id_pti']) && $_POST['dock_id_pti'] !== '' ? (int)$_POST['dock_id_pti'] : null;
 
     $tipoUpper       = strtoupper($tipo);
-    $esPTI           = (strpos($tipoUpper, 'PTI') !== false);
+    $esPTI           = (strpos($tipoUpper, 'PTI') !== false) || (strpos($tipoUpper, 'TABLET') !== false) ;
 
-    // Validar SIM solo si es PTI y se seleccionó una
+    // Validar SIM solo si es PTI o Tablet Internet y se seleccionó una
     if ($esPTI && $sim_id_pti !== null) {
         $stmtCheckSim = $pdo->prepare("
             SELECT COUNT(*) 
@@ -246,9 +247,9 @@ if ($numero_serie !== '') {
             $pdo->beginTransaction();
 
             $sqlEquipo = "INSERT INTO equipos 
-                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id)
+                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id, licencias)
                 VALUES 
-                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id)";
+                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id, :licencias)";
             $stmtEq = $pdo->prepare($sqlEquipo);
             $stmtEq->execute([
                 ':tipo'            => $tipo,
@@ -268,6 +269,7 @@ if ($numero_serie !== '') {
                 ':etiqueta'        => $etiqueta,
                 ':imagen'          => $imagenRuta,
                 ':seccion_id'      => $seccion_id,
+                ':licencias'      => $licencias !== '' ? $licencias : null,
             ]);
 
             $equipoId = (int)$pdo->lastInsertId();
@@ -483,6 +485,13 @@ usort($imagenes_existentes, function ($a, $b) {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+
+                        <div class="col-md-4" id="bloque-licencias" style="display:none;">
+                            <label class="form-label">Licencias</label>
+                            <textarea name="licencias" class="form-control" rows="2" placeholder="Ej: Office 365, Adobe Photoshop, Slack"><?= htmlspecialchars($_POST['licencias'] ?? '') ?></textarea>
+                            <small class="text-muted">Visible solo para PC/PTI. Separar varias licencias con comas.</small>
+                        </div>
+
                         <div class="col-12" id="bloque-monitores" style="display:none;">
                             <label class="form-label">Monitores libres para asociar</label>
                             <select name="monitores[]" class="form-select" multiple size="4">
@@ -578,14 +587,20 @@ usort($imagenes_existentes, function ($a, $b) {
                                 <option value="">-- Sin SIM --</option>
                                 <?php foreach ($simsDisponibles as $sim): ?>
                                     <?php
+                                        // Comprobación de selección
                                         $selected = (isset($_POST['sim_id_pti']) && (int)$_POST['sim_id_pti'] === (int)$sim['id']) ? 'selected' : '';
+                                        
+                                        // Estilo condicional si tiene etiqueta
+                                        $styleEtiqueta = !empty($sim['etiqueta']) ? 'style="color:#175fce;font-weight:700;"' : '';
+                                        
+                                        // Preparamos los textos sanitizados protegiéndolos de valores null con ?? ''
+                                        $etiqueta = !empty($sim['etiqueta']) ? '[' . htmlspecialchars($sim['etiqueta'] ?? '', ENT_QUOTES, 'UTF-8') . '] ' : '';
+                                        $numero   = htmlspecialchars($sim['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+                                        $operador = htmlspecialchars($sim['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+                                        $iccid    = htmlspecialchars($sim['iccid'] ?? '', ENT_QUOTES, 'UTF-8');
                                     ?>
-                                    <?php
-                                        // La clase en <option> no siempre aplica en todos los navegadores; añadimos color inline si tiene etiqueta
-                                        $styleEtiqueta = $sim['etiqueta'] ? 'style="color:#175fce;font-weight:700;"' : '';
-                                    ?>
-                                    <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= $sim['etiqueta'] ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
-                                        <?= $sim['etiqueta'] ? '[' . htmlspecialchars($sim['etiqueta']) . '] ' : '' ?><?= htmlspecialchars($sim['numero']) ?> · <?= htmlspecialchars($sim['operador']) ?> (ICCID: <?= htmlspecialchars($sim['iccid']) ?>)
+                                    <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= !empty($sim['etiqueta']) ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
+                                        <?= $etiqueta ?><?= $numero ?> · <?= $operador ?> (ICCID: <?= $iccid ?>)
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -781,16 +796,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const bloqueImei       = document.getElementById('bloque-imei-pti');
     const bloqueSim        = document.getElementById('bloque-sim-pti');
     const bloqueDock       = document.getElementById('bloque-dock-pti');
+    const bloqueLicencias  = document.getElementById('bloque-licencias');
 
     function actualizarBloqueMonitores() {
         if (!tipoSelect) return;
         const valor = (tipoSelect.value || '').toUpperCase();
         const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI' || valor === 'SITEL';
-        const esPTI = valor.includes('PTI');
+        const esPTI = valor.includes('PTI') || valor.includes('TABLET');
         if (valor === 'PC' || esPortatil) {
             bloqueMonitores.style.display = 'block';
+            if (bloqueLicencias) bloqueLicencias.style.display = 'block';
         } else {
             bloqueMonitores.style.display = 'none';
+            if (bloqueLicencias) {
+                bloqueLicencias.style.display = 'none';
+                const txt = bloqueLicencias.querySelector('textarea[name="licencias"]');
+                if (txt) txt.value = '';
+            }
         }
         if (bloqueImei) {
             bloqueImei.style.display = esPTI ? 'block' : 'none';

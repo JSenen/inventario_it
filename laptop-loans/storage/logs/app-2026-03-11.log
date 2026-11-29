@@ -1,0 +1,6 @@
+[2026-03-11 11:32:11] INFO    AUDIT visit {"user_id":"tip:E03246H","username":"E03246H","route":"dashboard/index","ip":"10.52.0.28"}
+[2026-03-11 11:32:17] INFO    AUDIT visit {"user_id":"tip:E03246H","username":"E03246H","route":"handovers/index","ip":"10.52.0.28"}
+[2026-03-11 11:32:18] INFO    AUDIT visit {"user_id":"tip:E03246H","username":"E03246H","route":"handovers/index","ip":"10.52.0.28"}
+[2026-03-11 11:32:20] INFO    AUDIT visit {"user_id":"tip:E03246H","username":"E03246H","route":"auth/logout","ip":"10.52.0.28"}
+[2026-03-11 11:32:20] INFO    AUDIT logout {"user_id":null,"username":"anon","ip":"10.52.0.28","route":"auth/logout"}
+[2026-03-11 11:32:20] INFO    AUDIT visit {"user_id":"tip:E03246H","username":"E03246H","route":"auth/login","ip":"10.52.0.28"}

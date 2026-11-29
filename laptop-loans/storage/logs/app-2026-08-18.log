@@ -1,0 +1,36 @@
+[2026-08-18 07:10:27] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-08-18 07:10:46] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 07:10:49] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/create","ip":"10.52.2.5"}
+[2026-08-18 07:11:01] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 07:11:06] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/create","ip":"10.52.2.5"}
+[2026-08-18 07:11:43] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/create","ip":"10.52.2.5"}
+[2026-08-18 07:11:43] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 07:11:49] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/index","ip":"10.52.2.5"}
+[2026-08-18 07:11:49] ERROR   PHP error: htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php:24 {"msg":"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated","file":"/var/www/html/laptop-loans/app/Views/people/index.php","line":24,"severity":8192}
+[18-Aug-2026 07:11:49 UTC] PHP Deprecated:  htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php on line 24
+[2026-08-18 07:11:49] ERROR   PHP error: htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php:25 {"msg":"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated","file":"/var/www/html/laptop-loans/app/Views/people/index.php","line":25,"severity":8192}
+[18-Aug-2026 07:11:49 UTC] PHP Deprecated:  htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php on line 25
+[2026-08-18 07:11:53] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/create","ip":"10.52.2.5"}
+[2026-08-18 07:18:08] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/create","ip":"10.52.2.5"}
+[2026-08-18 07:18:08] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"people/index","ip":"10.52.2.5"}
+[2026-08-18 07:18:08] ERROR   PHP error: htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php:24 {"msg":"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated","file":"/var/www/html/laptop-loans/app/Views/people/index.php","line":24,"severity":8192}
+[18-Aug-2026 07:18:08 UTC] PHP Deprecated:  htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php on line 24
+[2026-08-18 07:18:08] ERROR   PHP error: htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php:25 {"msg":"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated","file":"/var/www/html/laptop-loans/app/Views/people/index.php","line":25,"severity":8192}
+[18-Aug-2026 07:18:08 UTC] PHP Deprecated:  htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php on line 25
+[2026-08-18 07:18:08] ERROR   PHP error: htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php:25 {"msg":"htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated","file":"/var/www/html/laptop-loans/app/Views/people/index.php","line":25,"severity":8192}
+[18-Aug-2026 07:18:08 UTC] PHP Deprecated:  htmlspecialchars(): Passing null to parameter #1 ($string) of type string is deprecated in /var/www/html/laptop-loans/app/Views/people/index.php on line 25
+[2026-08-18 07:18:12] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 07:18:14] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/edit","ip":"10.52.2.5"}
+[2026-08-18 07:18:16] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"10.52.2.5"}
+[2026-08-18 07:18:51] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"10.52.2.5"}
+[2026-08-18 07:18:51] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
+[2026-08-18 07:18:53] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 07:18:57] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"laptops/index","ip":"10.52.2.5"}
+[2026-08-18 09:03:27] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/logout","ip":"10.52.2.5"}
+[2026-08-18 09:03:27] INFO    AUDIT logout {"user_id":null,"username":"anon","ip":"10.52.2.5","route":"auth/logout"}
+[2026-08-18 09:03:27] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/login","ip":"10.52.2.5"}
+[2026-08-18 09:03:31] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/login","ip":"10.52.2.5"}
+[2026-08-18 09:03:31] INFO    AUDIT login_success {"user_id":1,"username":"A58656F","ip":"10.52.2.5","route":"auth/login","login":"A58656F"}
+[2026-08-18 09:03:31] INFO    AUDIT visit {"user_id":1,"username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-08-18 09:03:35] INFO    AUDIT visit {"user_id":1,"username":"A58656F","route":"locations/index","ip":"10.52.2.5"}
+[2026-08-18 09:03:37] INFO    AUDIT visit {"user_id":1,"username":"A58656F","route":"receipts/index","ip":"10.52.2.5"}

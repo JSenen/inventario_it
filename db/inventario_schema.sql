@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS equipos (
   numero_serie VARCHAR(100),
   imei VARCHAR(20),
   hostname VARCHAR(100),
+  licencias TEXT,
   usuario_asignado VARCHAR(100),
   departamento VARCHAR(100),
   ubicacion VARCHAR(100),

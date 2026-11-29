@@ -121,6 +121,7 @@ $equiposSinEtiqueta = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (etiq
 $equiposSinUsuario  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (usuario_asignado IS NULL OR usuario_asignado = '') AND estado <> 'Baja definitiva'")->fetchColumn();
 $equiposSinDept     = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (departamento IS NULL OR departamento = '') AND estado <> 'Baja definitiva'")->fetchColumn();
 $equiposSinHostname = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (hostname IS NULL OR hostname = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposExtraviados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Extraviado'")->fetchColumn();
 
 // También puedes querer saber cuántos siguen en 'En uso'
 $equiposEnUso = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'En uso' AND estado <> 'Baja definitiva'")->fetchColumn();
@@ -407,7 +408,7 @@ $ultimosEquipos = $pdo->query("
                         Activo: <?= $equiposActivo ?> · Almacén: <?= $equiposAlmacen ?>
                     </small>
                     <small class="text-muted d-block">
-                        Prestado: <?= $equiposPrestado ?> · Baja: <?= $equiposBaja ?> · Baja def.: <?= $equiposBajaDef ?> · Privados: <?= $equiposPrivados ?> </small>
+                        Prestado: <?= $equiposPrestado ?> · Baja: <?= $equiposBaja ?> · Baja def.: <?= $equiposBajaDef ?> · Privados: <?= $equiposPrivados ?> · Extraviados: <?= $equiposExtraviados ?>  </small>
                     
                     <small class="text-success">
                         Etiquetados: <?= $equiposEtiquetados ?>

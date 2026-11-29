@@ -181,8 +181,9 @@ $esEquipoConMonitores = ($tipoEquipoUpper === 'PC')
 $simActual = null;
 $dockActual = null;
 
-// SIM actual si es PTI
-if (strpos($tipoEquipoUpper, 'PTI') !== false) {
+// SIM actual si es PTI o TABLET
+// SIM actual si es PTI o TABLET
+if (strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false) {
     $stmtSim = $pdo->prepare("
         SELECT s.*
         FROM equipo_sim es
@@ -204,7 +205,6 @@ if (strpos($tipoEquipoUpper, 'PTI') !== false) {
         ORDER BY ed.fecha_asignacion DESC
         LIMIT 1
     ");
-    $stmtDock->execute([':id' => $id_equipo]);
     $dockActual = $stmtDock->fetch(PDO::FETCH_ASSOC);
 }
 
@@ -407,7 +407,7 @@ require_once __DIR__ . '/includes/header.php';
             <?php if ($ultimaVerificacion): ?>
                 <p class="small mb-3">
                     Última verificación: <strong><?= htmlspecialchars($fechaVerifObj->format('Y-m-d H:i')) ?></strong>
-                    · Ubicación: <?= htmlspecialchars($ultimaVerificacion['ubicacion'] ?? '-') ?>
+                    · Ubicación: <?= htmlspecialchars((string)$ultimaVerificacion['ubicacion'] ?? '-') ?>
                     · Estado: <?= htmlspecialchars($ultimaVerificacion['estado_equipo'] ?? '-') ?>
                     · IP: <?= htmlspecialchars($ultimaVerificacion['ip'] ?? '-') ?>
                     · Sección: <?= htmlspecialchars($ultimaVerificacion['seccion'] ?? '-') ?>
@@ -429,7 +429,7 @@ require_once __DIR__ . '/includes/header.php';
                         type="text"
                         name="ubicacion_verificada"
                         class="form-control"
-                        value="<?= htmlspecialchars($equipo['ubicacion']) ?>"
+                        value="<?= htmlspecialchars((string)$equipo['ubicacion']) ?>"
                         required
                     >
                 </div>
@@ -485,6 +485,9 @@ require_once __DIR__ . '/includes/header.php';
             <tr><th>IMEI</th> <td><?= htmlspecialchars($equipo['imei'] ?: '-') ?></td></tr>
         <?php endif; ?>
         <tr><th>Servicio</th> <td><?= htmlspecialchars($equipo['hostname']) ?></td></tr>
+        <?php if (!empty($equipo['licencias'])): ?>
+            <tr><th>Licencias</th> <td><?= nl2br(htmlspecialchars($equipo['licencias'])) ?></td></tr>
+        <?php endif; ?>
         <tr>
             <th>Usuario asignado</th>
             <td>
@@ -499,8 +502,8 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </td>
         </tr>
-        <tr><th>Departamento</th> <td><?= htmlspecialchars($equipo['departamento']) ?></td></tr>
-        <tr><th>Ubicación</th> <td><?= htmlspecialchars($equipo['ubicacion']) ?></td></tr>
+        <tr><th>Departamento</th> <td><?= htmlspecialchars((string)$equipo['departamento']) ?></td></tr>
+        <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <?php if ($simActual): ?>
             <tr>
                 <th>SIM (PTI)</th>
@@ -514,9 +517,9 @@ require_once __DIR__ . '/includes/header.php';
                     ICCID: <?= htmlspecialchars($simActual['iccid']) ?>
                 </td>
             </tr>
-        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false): ?>
+        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false): ?>
             <tr>
-                <th>SIM (PTI)</th>
+                <th>SIM (PTI / Tablet)</th>
                 <td><span class="text-muted">Sin SIM asignada</span></td>
             </tr>
         <?php endif; ?>
@@ -570,7 +573,7 @@ require_once __DIR__ . '/includes/header.php';
         <?php if ($pc_asociado): ?>
             <a href="equipo_ver.php?id=<?= (int)$pc_asociado['id'] ?>">
                 <?= htmlspecialchars(
-                    $pc_asociado['hostname']
+                    $pc_asociado['etiqueta'].'  S/N:'.$pc_asociado['numero_serie']
                     ?: (($pc_asociado['marca'] ?? '').' '.($pc_asociado['modelo'] ?? ''))
                 ) ?>
             </a>
@@ -678,7 +681,7 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
     <h4>Notas del equipo</h4>
-    <div class="border p-2 mb-4" style="white-space: pre-wrap;">
+    <div class="border p-2 mb-4" style="background-color: #fef68a; color: #333; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); white-space: pre-wrap;">
         <?= !empty($equipo['notas']) ? nl2br(htmlspecialchars($equipo['notas'])) : '<span class="text-muted">Sin notas.</span>' ?>
     </div>
 

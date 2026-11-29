@@ -6,7 +6,7 @@ require_once 'includes/header.php';
 // ------ Datos resumen ------
 
 // Total teléfonos
-$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos")->fetchColumn();
+$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado != 'Baja definitiva' AND estado !='Extraviado'")->fetchColumn();
 
 // Teléfonos activos
 $totalTelefonosActivos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Activo'")->fetchColumn();
@@ -212,6 +212,7 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
                         <option value="Baja definitiva">Baja definitiva</option>
                         <option value="Prestado">Prestado</option>
                         <option value="Almacén">Almacén</option>
+                        <option value="Extraviado">Extraviado</option>
                     </select>
                 </div>
                 <div class="col-sm-3 col-md-3">

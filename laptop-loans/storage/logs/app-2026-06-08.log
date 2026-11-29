@@ -1,0 +1,5 @@
+[2026-06-08 09:53:25] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-06-08 09:53:46] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/devolucion","ip":"10.52.2.5"}
+[2026-06-08 09:54:01] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/devolucion","ip":"10.52.2.5"}
+[2026-06-08 09:54:01] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
+[2026-06-08 09:54:30] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}

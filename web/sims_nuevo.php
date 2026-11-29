@@ -143,7 +143,7 @@ require_once 'includes/header.php';
                         <label class="form-label">Estado</label>
                         <select name="estado" class="form-select">
                             <?php
-                            $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada'];
+                            $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada', 'Botiquín'];
                             foreach ($estados as $est):
                                 $sel = ($old['estado'] === $est) ? 'selected' : '';
                             ?>

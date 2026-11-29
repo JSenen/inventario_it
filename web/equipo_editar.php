@@ -284,12 +284,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $coste            = $_POST['coste'] ?? null;
             $estado           = trim($_POST['estado'] ?? 'En uso');
             $notas            = strtoupper(trim($_POST['notas'] ?? ''));
-            $etiqueta        = strtoupper(trim($_POST['etiqueta'] ?? ''));
+            $etiqueta         = strtoupper(trim($_POST['etiqueta'] ?? ''));
+            $licencias        = trim($_POST['licencias'] ?? '');
 
             $tipoUpper        = strtoupper($tipo);
-            $esPTI            = (strpos($tipoUpper, 'PTI') !== false);
+            $esPTI            = (strpos($tipoUpper, 'PTI') !== false) || (strpos($tipoUpper, 'TABLET') !== false) ;
 
-            // Validación SIM para PTI
+            // Validación SIM para PTI o Tablet
             if ($esPTI && $sim_id_pti_nueva !== null && (!$simActual || $sim_id_pti_nueva !== (int)$simActual['id'])) {
                 $stmtCheckSim = $pdo->prepare("
                     SELECT COUNT(*) 
@@ -423,6 +424,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         END,
                         notas = :notas,
                         imagen = :imagen,
+                        licencias = :licencias,
                         seccion_id = :seccion_id,
                         etiqueta = :etiqueta
                     WHERE id = :id";
@@ -444,7 +446,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':estado'           => $estado,
                         ':estado_baja'      => (strcasecmp($estado, 'Baja') === 0 || strcasecmp($estado, 'Baja definitiva') === 0) ? 1 : 0,
                         ':notas'            => $notas,
-                        ':imagen'           => $imagenRuta,   
+                        ':imagen'           => $imagenRuta,
+                        ':licencias'        => $licencias !== '' ? $licencias : null,
                         ':id'               => $id,
                         ':seccion_id'       => $seccion_id,
                         ':etiqueta'         => $etiqueta,
@@ -978,6 +981,12 @@ require_once __DIR__ . '/includes/header.php';
         </select>
     </div>
 
+    <div class="col-md-4" id="bloque-licencias" style="display:none;">
+        <label class="form-label">Licencias</label>
+        <textarea name="licencias" class="form-control" rows="2" placeholder="Ej: Office 365, Photoshop"><?= htmlspecialchars($_POST['licencias'] ?? $equipo['licencias'] ?? '') ?></textarea>
+        <small class="text-muted">Visible solo para PC/PTI. Separar varias licencias con comas.</small>
+    </div>
+
     <div class="col-md-3">
         <label class="form-label">Usuario asignado</label>
         <input type="text" name="usuario_asignado" class="form-control campo-destacado" value="<?= htmlspecialchars($equipo['usuario_asignado'] ?? '') ?>">
@@ -1040,21 +1049,35 @@ require_once __DIR__ . '/includes/header.php';
         <option value="">-- Sin SIM --</option>
         <?php
         $simPost = $_POST['sim_id_pti'] ?? null;
+        
         foreach ($simsDisponibles as $sim):
-            $selected =
-                ($simPost !== null && $simPost !== '') ? ((int)$simPost === (int)$sim['id'] ? 'selected' : '') :
-                ($simActual && (int)$simActual['id'] === (int)$sim['id'] ? 'selected' : '');
+            // Lógica de selección limpia
+            $selected = ($simPost !== null && $simPost !== '') 
+                ? ((int)$simPost === (int)$sim['id'] ? 'selected' : '') 
+                : (($simActual && (int)$simActual['id'] === (int)$sim['id']) ? 'selected' : '');
+
+            // Estilo condicional seguro
+            $styleEtiqueta = !empty($sim['etiqueta']) ? 'style="color:#175fce;font-weight:700;"' : '';
+            
+            // Sanitización segura previniendo valores null con ?? ''
+            $etiqueta = !empty($sim['etiqueta']) ? '[' . htmlspecialchars($sim['etiqueta'] ?? '', ENT_QUOTES, 'UTF-8') . '] ' : '';
+            $numero   = htmlspecialchars($sim['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+            $operador = htmlspecialchars($sim['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+            $iccid    = htmlspecialchars($sim['iccid'] ?? '', ENT_QUOTES, 'UTF-8');
         ?>
-            <?php
-                $styleEtiqueta = $sim['etiqueta'] ? 'style="color:#175fce;font-weight:700;"' : '';
-            ?>
-            <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= $sim['etiqueta'] ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
-                <?= $sim['etiqueta'] ? '[' . htmlspecialchars($sim['etiqueta']) . '] ' : '' ?><?= htmlspecialchars($sim['numero']) ?> · <?= htmlspecialchars($sim['operador']) ?> (ICCID: <?= htmlspecialchars($sim['iccid']) ?>)
+            <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= !empty($sim['etiqueta']) ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
+                <?= $etiqueta ?><?= $numero ?> · <?= $operador ?> (ICCID: <?= $iccid ?>)
             </option>
         <?php endforeach; ?>
     </select>
+    
     <?php if ($simActual): ?>
-        <small class="text-muted">SIM actual: <?= htmlspecialchars($simActual['numero']) ?> (<?= htmlspecialchars($simActual['operador']) ?>)</small>
+        <?php 
+            // Sanitización del bloque inferior para evitar errores si simActual tiene nulos
+            $simActualNumero   = htmlspecialchars($simActual['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+            $simActualOperador = htmlspecialchars($simActual['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+        ?>
+        <small class="text-muted">SIM actual: <?= $simActualNumero ?> (<?= $simActualOperador ?>)</small>
     <?php else: ?>
         <small class="text-muted">Visible solo si el tipo es PTI. No es obligatoria.</small>
     <?php endif; ?>
@@ -1110,7 +1133,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <?php
     // Lista de estados
-    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Baja definitiva', 'Prestado', 'Privado'];
+    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Baja definitiva', 'Prestado', 'Privado', 'Extraviado'];
 
     // Estado actual del equipo
     $estadoSel = $equipo['estado'] ?? 'Activo';
@@ -1124,6 +1147,7 @@ require_once __DIR__ . '/includes/header.php';
         'Baja definitiva' => '#111111',
         'Prestado' => '#6c757d', 
         'Privado'  => '#f90dfdff',
+        'Extraviado' => '#414147'
     ];
 
     foreach ($estados as $est):
@@ -1254,7 +1278,7 @@ $imagenSeleccionada = $_POST['imagen_existente']
 
     <div class="col-12">
         <label class="form-label">Notas</label>
-        <textarea name="notas" class="form-control campo-destacado" rows="3"><?= htmlspecialchars($equipo['notas'] ?? '') ?></textarea>
+        <textarea name="notas" class="form-control campo-destacado" style="background-color: #fef68a; color: #333; box-shadow: 2px 2px 5px rgba(0,0,0,0.1);" rows="3"><?= htmlspecialchars($equipo['notas'] ?? '') ?></textarea>
     </div>
 
     <div class="col-12">
@@ -1721,16 +1745,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const bloqueImei       = document.getElementById('bloque-imei-pti');
     const bloqueSim        = document.getElementById('bloque-sim-pti');
     const bloqueDock       = document.getElementById('bloque-dock-pti');
+    const bloqueLicencias  = document.getElementById('bloque-licencias');
 
     function actualizarBloqueMonitores() {
         if (!tipoSelect) return;
         const valor = (tipoSelect.value || '').toUpperCase();
         const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI' || valor === 'SITEL';
-        const esPTI = valor.includes('PTI');
+        const esPTI = valor.includes('PTI') || valor.includes('TABLET');
         if (valor === 'PC' || esPortatil) {
-            bloqueMonitores.style.display = 'block';
+            if (bloqueMonitores) bloqueMonitores.style.display = 'block';
+            if (bloqueLicencias) bloqueLicencias.style.display = 'block';
         } else {
-            bloqueMonitores.style.display = 'none';
+            if (bloqueMonitores) bloqueMonitores.style.display = 'none';
+            if (bloqueLicencias) {
+                bloqueLicencias.style.display = 'none';
+                const txt = bloqueLicencias.querySelector('textarea[name="licencias"]');
+                if (txt) txt.value = '';
+            }
         }
         if (bloqueImei) {
             bloqueImei.style.display = esPTI ? 'block' : 'none';
