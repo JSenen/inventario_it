@@ -1,12 +1,14 @@
 <?php
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/verificaciones.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
 
 header('Content-Type: application/json; charset=utf-8');
 error_reporting(E_ALL & ~E_NOTICE);
 ini_set('display_errors', '0');
 
 try {
+    ensureEquiposSchema($pdo);
     ensureTablaVerificaciones($pdo);
 
     // DataTables params
@@ -28,7 +30,7 @@ try {
 
     // Columnas en el mismo orden de la tabla HTML
     $columns = [
-        0  => 'e.alfil',
+        0  => $historico === '1' ? 'e.id' : 'e.numero_alfil',
         1  => 'e.etiqueta',
         2  => 'e.id',            // imagen → no ordenamos
         3  => 'e.numero_serie',
@@ -99,6 +101,7 @@ try {
         // Lista de columnas en las que queremos buscar
         $searchCols = [
             'e.id',
+            'e.numero_alfil',
             'e.etiqueta',
             'e.tipo',
             'e.marca',
@@ -235,7 +238,9 @@ $sqlData = "
 
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 
-        $colId       = htmlspecialchars($row['id']);
+        $colIdentificador = $historico === '1'
+            ? htmlspecialchars((string)$row['id'])
+            : htmlspecialchars($row['numero_alfil'] ?? '');
         $rutaImagen = (string)($row['imagen'] ?? '');
         $tieneImagen = ($rutaImagen !== '') && is_file(__DIR__ . '/' . ltrim($rutaImagen, '/'));
         $colImagen   = $tieneImagen
@@ -428,7 +433,7 @@ $sqlData = "
             </div>';
 
         $data[] = [
-            $colId,
+            $colIdentificador,
             $colEtiqueta = !empty($row['etiqueta'])
                 ? '<span class="etiqueta-ok">' . htmlspecialchars($row['etiqueta']) . '</span>'
                 : '<span class="etiqueta-missing">(sin etiqueta)</span>',
