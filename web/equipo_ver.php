@@ -179,11 +179,10 @@ $esEquipoConMonitores = ($tipoEquipoUpper === 'PC')
     || ($tipoEquipoUpper === 'SITEL');
 
 $simActual = null;
-$dockActual = null;
+$esPTIOTablet = strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false;
 
 // SIM actual si es PTI o TABLET
-// SIM actual si es PTI o TABLET
-if (strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false) {
+if ($esPTIOTablet) {
     $stmtSim = $pdo->prepare("
         SELECT s.*
         FROM equipo_sim es
@@ -195,17 +194,32 @@ if (strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLE
     ");
     $stmtSim->execute([':id' => $id_equipo]);
     $simActual = $stmtSim->fetch(PDO::FETCH_ASSOC);
+}
 
-    $stmtDock = $pdo->prepare("
-        SELECT d.id, d.etiqueta, d.marca, d.modelo, d.numero_serie
+// Leer la asignación activa desde ambos extremos de la relación.
+$stmtDock = $pdo->prepare("
+    SELECT d.id, d.etiqueta, d.marca, d.modelo, d.numero_serie
+    FROM equipo_dock ed
+    JOIN equipos d ON d.id = ed.dock_equipo_id
+    WHERE ed.equipo_id = :id AND ed.fecha_liberacion IS NULL
+    ORDER BY ed.fecha_asignacion DESC, ed.id DESC
+    LIMIT 1
+");
+$stmtDock->execute([':id' => $id_equipo]);
+$dockActual = $stmtDock->fetch(PDO::FETCH_ASSOC);
+
+$equipoDelDock = null;
+if (trim($tipoEquipoUpper) === 'DOCK') {
+    $stmtEquipoDelDock = $pdo->prepare("
+        SELECT e.id, e.etiqueta, e.marca, e.modelo
         FROM equipo_dock ed
-        JOIN equipos d ON d.id = ed.dock_equipo_id
-        WHERE ed.equipo_id = :id
-          AND ed.fecha_liberacion IS NULL
-        ORDER BY ed.fecha_asignacion DESC
+        JOIN equipos e ON e.id = ed.equipo_id
+        WHERE ed.dock_equipo_id = :id AND ed.fecha_liberacion IS NULL
+        ORDER BY ed.fecha_asignacion DESC, ed.id DESC
         LIMIT 1
     ");
-    $dockActual = $stmtDock->fetch(PDO::FETCH_ASSOC);
+    $stmtEquipoDelDock->execute([':id' => $id_equipo]);
+    $equipoDelDock = $stmtEquipoDelDock->fetch(PDO::FETCH_ASSOC);
 }
 
 // Si es PC - SITEL o PORTÁTIL → listar monitores
@@ -465,7 +479,11 @@ require_once __DIR__ . '/includes/header.php';
     <h4>Información del equipo</h4>
     <table class="table table-bordered">
         <tr>
-            <th>ID</th>
+            <th>Número ALFIL (SAP 7.70)</th>
+            <td><?= htmlspecialchars($equipo['numero_alfil'] ?? 'Sin asignar') ?></td>
+        </tr>
+        <tr>
+            <th>Etiqueta</th>
              <td> <span class="<?= !empty($equipo['etiqueta']) ? 'etiqueta-ok' : 'etiqueta-missing' ?>"><?= htmlspecialchars(!empty($equipo['etiqueta']) ? $equipo['etiqueta'] : '(sin etiqueta)') ?></span></td></tr>
         <?php if (!empty($equipo['imagen']) && is_file(__DIR__ . '/' . ltrim((string)$equipo['imagen'], '/'))): ?>
         <tr>
@@ -517,7 +535,7 @@ require_once __DIR__ . '/includes/header.php';
                     ICCID: <?= htmlspecialchars($simActual['iccid']) ?>
                 </td>
             </tr>
-        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false): ?>
+        <?php elseif ($esPTIOTablet): ?>
             <tr>
                 <th>SIM (PTI / Tablet)</th>
                 <td><span class="text-muted">Sin SIM asignada</span></td>
@@ -536,10 +554,25 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                 </td>
             </tr>
-        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false): ?>
+        <?php elseif ($esPTIOTablet): ?>
             <tr>
                 <th>DOCK (PTI)</th>
                 <td><span class="text-muted">Sin DOCK asignado</span></td>
+            </tr>
+        <?php endif; ?>
+        <?php if (trim($tipoEquipoUpper) === 'DOCK'): ?>
+            <tr>
+                <th>Equipo asignado</th>
+                <td>
+                    <?php if ($equipoDelDock): ?>
+                        <a href="equipo_ver.php?id=<?= (int)$equipoDelDock['id'] ?>">
+                            <?= htmlspecialchars($equipoDelDock['etiqueta'] ?: ('EQ-' . $equipoDelDock['id'])) ?>
+                        </a>
+                        <?= htmlspecialchars(trim(($equipoDelDock['marca'] ?? '') . ' ' . ($equipoDelDock['modelo'] ?? ''))) ?>
+                    <?php else: ?>
+                        <span class="text-muted">Sin equipo asignado</span>
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endif; ?>
         <?php if ($esEquipoConMonitores): ?>

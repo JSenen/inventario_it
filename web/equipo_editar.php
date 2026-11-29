@@ -284,6 +284,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $coste            = $_POST['coste'] ?? null;
             $estado           = trim($_POST['estado'] ?? 'En uso');
             $notas            = strtoupper(trim($_POST['notas'] ?? ''));
+            $numero_alfil = trim($_POST['numero_alfil'] ?? ($equipo['numero_alfil'] ?? ''));
+            if (!preg_match('/\A.{0,100}\z/u', $numero_alfil)) {
+                $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+            }
             $etiqueta         = strtoupper(trim($_POST['etiqueta'] ?? ''));
             $licencias        = trim($_POST['licencias'] ?? '');
 
@@ -426,6 +430,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         imagen = :imagen,
                         licencias = :licencias,
                         seccion_id = :seccion_id,
+                        numero_alfil = :numero_alfil,
                         etiqueta = :etiqueta
                     WHERE id = :id";
 
@@ -450,6 +455,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':licencias'        => $licencias !== '' ? $licencias : null,
                         ':id'               => $id,
                         ':seccion_id'       => $seccion_id,
+                        ':numero_alfil' => $numero_alfil === '' ? null : $numero_alfil,
                         ':etiqueta'         => $etiqueta,
                     ]);
 
@@ -777,6 +783,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'estado'           => $estado,
                 'notas'            => $notas,
                 'seccion_id'       => $seccion_id,
+                'numero_alfil'     => $numero_alfil,
                 'etiqueta'         => $etiqueta,
             ]);
 
@@ -828,6 +835,10 @@ require_once __DIR__ . '/includes/header.php';
         <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($equipo['etiqueta'] ?? '') ?>">
     </div>
 
+    <div class="col-md-3">
+    <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+    <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($equipo['numero_alfil'] ?? '') ?>">
+    </div>
     <div class="col-md-3">
     <label class="form-label"><b>Tipo de equipo</b></label>
     <select name="tipo" class="form-control campo-destacado" required>

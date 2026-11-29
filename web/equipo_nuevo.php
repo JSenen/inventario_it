@@ -123,6 +123,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $coste           = $_POST['coste'] ?? null;
     $estado          = trim($_POST['estado'] ?? 'Activo');
     $notas           = trim($_POST['notas'] ?? '');
+    $numero_alfil = trim($_POST['numero_alfil'] ?? '');
+    if (!preg_match('/\A.{0,100}\z/u', $numero_alfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $etiqueta        = strtoupper(trim($_POST['etiqueta'] ?? ''));
     $licencias       = trim($_POST['licencias'] ?? '');
 
@@ -247,9 +251,9 @@ if ($numero_serie !== '') {
             $pdo->beginTransaction();
 
             $sqlEquipo = "INSERT INTO equipos 
-                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id, licencias)
+                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id, licencias, numero_alfil)
                 VALUES 
-                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id, :licencias)";
+                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id, :licencias, :numero_alfil)";
             $stmtEq = $pdo->prepare($sqlEquipo);
             $stmtEq->execute([
                 ':tipo'            => $tipo,
@@ -266,6 +270,7 @@ if ($numero_serie !== '') {
                 ':coste'           => $coste !== '' ? $coste : null,
                 ':estado'          => $estado,
                 ':notas'           => $notas,
+                ':numero_alfil' => $numero_alfil === '' ? null : $numero_alfil,
                 ':etiqueta'        => $etiqueta,
                 ':imagen'          => $imagenRuta,
                 ':seccion_id'      => $seccion_id,
@@ -435,6 +440,10 @@ usort($imagenes_existentes, function ($a, $b) {
                         <div class="col-md-4">
                             <label class="form-label">Etiqueta</label>
                             <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                            <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($_POST['numero_alfil'] ?? '') ?>">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Tipo de equipo</label>

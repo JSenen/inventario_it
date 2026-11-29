@@ -21,5 +21,9 @@ function ensureEquiposSchema(PDO $pdo): void
         $pdo->exec("ALTER TABLE equipos ADD COLUMN licencias TEXT NULL AFTER hostname");
     }
 
+    if (!$pdo->query("SHOW COLUMNS FROM equipos WHERE Field = 'numero_alfil'")->fetch()) {
+        $pdo->exec("ALTER TABLE equipos ADD COLUMN IF NOT EXISTS numero_alfil VARCHAR(100) NULL");
+    }
+
     $ready = true;
 }

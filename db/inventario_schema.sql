@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS equipos (
   marca VARCHAR(100),
   modelo VARCHAR(100),
   numero_serie VARCHAR(100),
+  numero_alfil VARCHAR(100) NULL,
   imei VARCHAR(20),
   hostname VARCHAR(100),
   licencias TEXT,
