@@ -52,91 +52,6 @@ if (!empty($_SESSION['play_saloon_sound'])): ?>
 
 <?php
 
-// --- Buscar ---
-// --- Filtros ---
-$buscar = strtoupper(trim($_GET['q'] ?? ''));
-$estado = $_GET['estado'] ?? '';
-$tipo   = $_GET['tipo'] ?? '';
-$search = $buscar;
-$params = [];
-$where = [];
-
-// Filtro: búsqueda general
-if ($buscar !== '') {
-    $where[] =
-        "(UPPER(e.tipo) LIKE :buscar
-        OR UPPER(e.marca) LIKE :buscar
-        OR UPPER(e.modelo) LIKE :buscar
-        OR UPPER(e.hostname) LIKE :buscar
-        OR UPPER(e.usuario_asignado) LIKE :buscar
-        OR UPPER(e.departamento) LIKE :buscar
-        OR UPPER(e.ubicacion) LIKE :buscar
-        OR UPPER(ip.ip) LIKE :buscar
-        OR UPPER(r.nombre) LIKE :buscar)";
-
-    $params[':buscar'] = "%$buscar%";
-}
-
-// Filtro: estado exacto
-if ($estado !== '') {
-    $where[] = "e.estado = :estado";
-    $params[':estado'] = $estado;
-}
-
-// Filtro: tipo exacto
-if ($tipo !== '') {
-    $where[] = "e.tipo = :tipo";
-    $params[':tipo'] = $tipo;
-}
-
-$whereSql = $where ? "WHERE " . implode(" AND ", $where) : "";
-
-
-// Consulta: equipos + IP principal + nombre de red
-$sql = "
-    SELECT 
-        e.id,
-        e.tipo,
-        e.marca,
-        e.modelo,
-        e.numero_serie,
-        e.hostname,
-        e.usuario_asignado,
-        e.departamento,
-        e.ubicacion,
-        e.estado,
-        ip.ip,
-        r.nombre AS red_nombre,
-        e.imagen
-    FROM equipos e
-    LEFT JOIN ips_equipos ip 
-        ON e.id = ip.equipo_id AND ip.es_principal = 1
-    LEFT JOIN redes r 
-        ON ip.red_id = r.id
-    $whereSql
-    ORDER BY e.id DESC
-";
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$equipos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-$totalequipos = count($equipos);
-$totalactivos = 0;
-$totalaveriados = 0;
-$totalbaja = 0;
-$totalextraviado = 0;
-foreach ($equipos as $eq) {
-    if ($eq['estado'] === 'Activo') {
-        $totalactivos++;
-    } elseif ($eq['estado'] === 'Averiado') {
-        $totalaveriados++;
-    } elseif ($eq['estado'] === 'Baja') {
-        $totalbaja++;
-    } elseif ($eq['estado'] === 'Extraviado') {
-        $totalextraviado++;
-    }
-}
-
 // --- Dashboard: métricas globales (sin filtros) ---
 
 // Totales por estado
@@ -533,12 +448,29 @@ require_once __DIR__ . '/includes/header.php';
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 <?php endif; ?> 
+<style>
+#tablaEquipos tr > :nth-child(-n+2) {
+    position: sticky;
+    z-index: 1;
+    background-color: var(--bs-body-bg, #fff);
+}
+#tablaEquipos thead tr > :nth-child(-n+2) {
+    z-index: 2;
+}
+#tablaEquipos tr > :first-child {
+    left: 0;
+}
+#tablaEquipos tr > :nth-child(2) {
+    left: var(--ancho-alfil, 0px);
+    box-shadow: 1px 0 var(--bs-border-color, #dee2e6);
+}
+</style>
 <!-- Tabla -->
 <div class="table-responsive">
-    <table id="tablaEquipos" class="table table-striped table-sm align-middle table-hover table-sticky">
+    <table id="tablaEquipos" style="width:100%" class="table table-striped table-sm align-middle table-hover table-sticky">
         <thead>
             <tr>
-                <th>Alfil</th>
+                <th>ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Imagen</th>
                 <th>Nº serie</th>
@@ -549,7 +481,7 @@ require_once __DIR__ . '/includes/header.php';
                 <th>Ubicación</th>
                 <th>IP Asignada</th>
                 <!--<th>Red</th>-->
-                <th>Monitores</th>
+                <th>Perif&eacute;ricos</th>
                 <th>Últ. renovación</th>
                 <th>Últ. control</th>
                 <th>Estado</th>
@@ -670,8 +602,22 @@ $(document).ready(function () {
 
         order: [[0, 'desc']],
         autoWidth: false,
-        scrollX: true,
+        stateLoadParams: function (settings, state) {
+            if (state.columns && state.columns[2]) {
+                state.columns[2].visible = false;
+            }
+        },
+        initComplete: function () {
+            const table = this.api().table().node();
+            const firstHeader = table.tHead.rows[0].cells[0];
+            const updateOffset = function () {
+                table.style.setProperty('--ancho-alfil', firstHeader.getBoundingClientRect().width + 'px');
+            };
+            updateOffset();
+            new ResizeObserver(updateOffset).observe(firstHeader);
+        },
         columnDefs: [
+            { targets: 2, visible: false },
             { orderable: false, searchable: false, targets: [2, 14] }, // imagen y acciones
             { targets: 14, className: 'col-acciones text-center' }
         ],

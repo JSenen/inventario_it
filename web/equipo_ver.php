@@ -94,20 +94,7 @@ $pdo->exec("
 ");
 
 // Asegurar tabla de relación DOCK↔equipo PTI
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS equipo_dock (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        equipo_id INT NOT NULL,
-        dock_equipo_id INT NOT NULL,
-        fecha_asignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
-        fecha_liberacion DATETIME DEFAULT NULL,
-        observaciones TEXT,
-        INDEX idx_equipo (equipo_id),
-        INDEX idx_dock (dock_equipo_id),
-        FOREIGN KEY (equipo_id) REFERENCES equipos(id),
-        FOREIGN KEY (dock_equipo_id) REFERENCES equipos(id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-");
+ensureEquipoDockSchema($pdo);
 
 $mensajeVerifError = null;
 

@@ -84,7 +84,7 @@ require_once 'includes/header.php';
     </div>
 
     <table class="table table-bordered">
-        <tr><th>ID</th> <td><?= (int)$sim['id'] ?></td></tr>
+        <tr><th>Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($sim['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
         <tr><th>Etiqueta</th> <td><span class="etiqueta-ok"><?= htmlspecialchars($sim['etiqueta'] ?? '') ?></span></td></tr>
         <tr><th>Número</th> <td><span class="sim-numero-destacado"><?= htmlspecialchars($sim['numero']) ?></span></td></tr>
         <tr><th>Número corto</th><td><span class="sim-numero-corto"><?= htmlspecialchars($sim['numero_corto'] ?: '-') ?></span></td></tr>

@@ -27,6 +27,20 @@ try {
     $etiqueta_estado = $req['etiqueta_estado'] ?? '';
     $licencias  = trim($req['licencias'] ?? '');
     $historico  = $req['historico'] ?? '0';
+    if ($historico !== '1') {
+        ensureEquipoDockSchema($pdo);
+    }
+
+    $dockSelect = $historico !== '1' ? ', d.id AS dock_id, d.etiqueta AS dock_etiqueta' : '';
+    $dockJoin = $historico !== '1' ? "
+        LEFT JOIN equipo_dock ed ON ed.id = (
+            SELECT rel.id FROM equipo_dock rel
+            WHERE rel.equipo_id = e.id AND rel.fecha_liberacion IS NULL
+            ORDER BY rel.fecha_asignacion DESC, rel.id DESC
+            LIMIT 1
+        )
+        LEFT JOIN equipos d ON d.id = ed.dock_equipo_id
+    " : '';
 
     // Columnas en el mismo orden de la tabla HTML
     $columns = [
@@ -170,54 +184,31 @@ $sqlData = "
             SELECT COUNT(*)
             FROM pc_monitores pm
             WHERE pm.id_pc = e.id
-        ) AS num_monitores
-        ,
-        (
-            SELECT rr.id
-            FROM renovaciones rr
-            WHERE rr.equipo_old_id = e.id OR rr.equipo_new_id = e.id
-            ORDER BY rr.fecha DESC
-            LIMIT 1
-        ) AS ultima_renovacion_id,
-        (
-            SELECT rr.fecha
-            FROM renovaciones rr
-            WHERE rr.equipo_old_id = e.id OR rr.equipo_new_id = e.id
-            ORDER BY rr.fecha DESC
-            LIMIT 1
-        ) AS ultima_renovacion_fecha,
-        (
-            SELECT rr.firmado
-            FROM renovaciones rr
-            WHERE rr.equipo_old_id = e.id OR rr.equipo_new_id = e.id
-            ORDER BY rr.fecha DESC
-            LIMIT 1
-        ) AS ultima_renovacion_firmado,
-        (
-            SELECT ev.fecha
-            FROM equipos_verificaciones ev
-            WHERE ev.equipo_id = e.id
-            ORDER BY ev.fecha DESC
-            LIMIT 1
-        ) AS ultima_verificacion_fecha,
-        (
-            SELECT ev.ubicacion
-            FROM equipos_verificaciones ev
-            WHERE ev.equipo_id = e.id
-            ORDER BY ev.fecha DESC
-            LIMIT 1
-        ) AS ultima_verificacion_ubicacion,
-        (
-            SELECT ev.estado_equipo
-            FROM equipos_verificaciones ev
-            WHERE ev.equipo_id = e.id
-            ORDER BY ev.fecha DESC
-            LIMIT 1
-        ) AS ultima_verificacion_estado
+        ) AS num_monitores,
+        ren.id AS ultima_renovacion_id,
+        ren.fecha AS ultima_renovacion_fecha,
+        ren.firmado AS ultima_renovacion_firmado,
+        ver.fecha AS ultima_verificacion_fecha,
+        ver.ubicacion AS ultima_verificacion_ubicacion,
+        ver.estado_equipo AS ultima_verificacion_estado
+        $dockSelect
     FROM equipos e
     LEFT JOIN ips_equipos ip ON ip.equipo_id = e.id AND ip.es_principal = 1
     LEFT JOIN redes r        ON r.id = ip.red_id
     LEFT JOIN secciones s    ON s.id = e.seccion_id
+    LEFT JOIN renovaciones ren ON ren.id = (
+        SELECT rr.id FROM renovaciones rr
+        WHERE rr.equipo_old_id = e.id OR rr.equipo_new_id = e.id
+        ORDER BY rr.fecha DESC, rr.id DESC
+        LIMIT 1
+    )
+    LEFT JOIN equipos_verificaciones ver ON ver.id = (
+        SELECT ev.id FROM equipos_verificaciones ev
+        WHERE ev.equipo_id = e.id
+        ORDER BY ev.fecha DESC, ev.id DESC
+        LIMIT 1
+    )
+    $dockJoin
     $whereSql
     $orderSql
     LIMIT :start, :length
@@ -244,7 +235,7 @@ $sqlData = "
         $rutaImagen = (string)($row['imagen'] ?? '');
         $tieneImagen = ($rutaImagen !== '') && is_file(__DIR__ . '/' . ltrim($rutaImagen, '/'));
         $colImagen   = $tieneImagen
-            ? '<img src="' . htmlspecialchars($rutaImagen) . '" style="width:50px;height:auto;">'
+            ? '<img src="' . htmlspecialchars($rutaImagen) . '" width="50" loading="lazy" alt="" style="height:auto;">'
             : '<span class="text-muted">Sin imagen</span>';
         $colNumSerie = htmlspecialchars($row['numero_serie'] ?? '');
         $colTipo     = htmlspecialchars($row['tipo'] ?? '');
@@ -311,6 +302,23 @@ $sqlData = "
         } else {
             // Para monitores, impresoras, etc.
             $colMonitores = '<span class="text-muted">-</span>';
+        }
+
+        if ($historico !== '1') {
+            if ($esEquipoConMonitores) {
+                $colMonitores = $numMon . ($numMon === 1 ? ' monitor' : ' monitores');
+            }
+            if (!empty($row['dock_id'])) {
+                $dockId = (int)$row['dock_id'];
+                $dockEtiqueta = trim((string)($row['dock_etiqueta'] ?? ''));
+                $dockLink = '<a class="text-nowrap" href="equipo_ver.php?id=' . $dockId . '">Dock ' .
+                    htmlspecialchars($dockEtiqueta !== '' ? $dockEtiqueta : 'EQ-' . $dockId) . '</a>';
+                $colMonitores = $esEquipoConMonitores ? $colMonitores . ' &middot; ' . $dockLink : $dockLink;
+            }
+            if ($tieneImagen) {
+                $colMarcaModelo = '<div class="d-flex align-items-center gap-2">' .
+                    $colImagen . $colMarcaModelo . '</div>';
+            }
         }
 
         // Estado con badge e icono
@@ -431,6 +439,22 @@ $sqlData = "
                    Borrar
                 </a>
             </div>';
+
+        if ($historico !== '1') {
+            $equipoId = (int)$row['id'];
+            $colAcciones =
+                '<div class="d-flex justify-content-center align-items-start gap-2">' .
+                    '<a href="equipo_ver.php?id=' . $equipoId . '" class="btn btn-sm btn-outline-primary">Ver</a>' .
+                    '<details class="text-start">' .
+                        '<summary class="btn btn-sm btn-outline-secondary">M&aacute;s</summary>' .
+                        '<div class="d-flex flex-column mt-1">' .
+                            '<a href="equipo_editar.php?id=' . $equipoId . '" class="btn btn-sm btn-link">Editar</a>' .
+                            '<a href="equipo_borrar.php?id=' . $equipoId . '" class="btn btn-sm btn-link text-danger"' .
+                               ' data-confirm-message="&#191;Seguro que quieres eliminar este equipo?">Borrar</a>' .
+                        '</div>' .
+                    '</details>' .
+                '</div>';
+        }
 
         $data[] = [
             $colIdentificador,

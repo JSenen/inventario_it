@@ -18,10 +18,10 @@ $length = $_GET['length'] ?? 25;
 $search = $_GET['search']['value'] ?? '';
 
 // Columnas permitidas para ordenar
-$columns = ['s.id', 's.etiqueta', 's.numero', 's.numero_corto', 's.iccid', 's.operador', 's.puk', 's.estado'];
+$columns = ['s.numero_alfil', 's.etiqueta', 's.numero', 's.numero_corto', 's.iccid', 's.operador', 's.puk', 's.estado'];
 $orderColIndex = $_GET['order'][0]['column'] ?? 0;
 $orderDir      = $_GET['order'][0]['dir'] ?? 'asc';
-$orderColumn   = $columns[$orderColIndex] ?? 'id';
+$orderColumn   = $columns[$orderColIndex] ?? 's.id';
 
 // Filtro básico
 $where = '';
@@ -31,11 +31,12 @@ $whereParts = [];
 $params     = [];
 
 if (!empty($search)) {
-    $whereParts[] = "(s.etiqueta LIKE :search 
-              OR s.numero LIKE :search 
+    $whereParts[] = "(s.etiqueta LIKE :search
+              OR s.numero_alfil LIKE :search
+              OR s.numero LIKE :search
               OR s.numero_corto LIKE :search
-              OR s.iccid LIKE :search 
-              OR s.operador LIKE :search 
+              OR s.iccid LIKE :search
+              OR s.operador LIKE :search
               OR s.puk LIKE :search)";
     $params[':search'] = "%$search%";
 }
@@ -81,10 +82,10 @@ try {
     }
 
     // Datos
-    $sql = "SELECT s.id, s.etiqueta, s.numero, s.numero_corto, s.iccid, s.operador, s.puk, s.estado, t.id AS telefono_id
+    $sql = "SELECT s.id, s.numero_alfil, s.etiqueta, s.numero, s.numero_corto, s.iccid, s.operador, s.puk, s.estado, t.id AS telefono_id
             $fromClause
             $where
-            ORDER BY $orderColumn $orderDir
+            ORDER BY $orderColumn $orderDir, s.id ASC
             LIMIT :start, :length";
 
     $stmt = $pdo->prepare($sql);
@@ -124,6 +125,7 @@ foreach ($rows as $r) {
     $etiquetaSim = trim((string)($r['etiqueta'] ?? ''));
     $data[] = [
         'id'       => $r['id'],
+        'numero_alfil' => htmlspecialchars($r['numero_alfil'] ?? ''),
         'etiqueta' => $etiquetaSim !== '' ? '<span class="etiqueta-ok">' . htmlspecialchars($etiquetaSim) . '</span>' : '<span class="etiqueta-missing">(sin etiqueta)</span>',
         'numero'   => '<span class="sim-numero-destacado">' . htmlspecialchars((string)($r['numero'])) . '</span>',
         'numero_corto' => '<span class="sim-numero-corto">' . htmlspecialchars((string)($r['numero_corto'] ?? '')). '</span>',

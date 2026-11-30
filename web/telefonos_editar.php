@@ -1,6 +1,9 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+
+ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
 
 ensureAssetFilesSchema($pdo);
@@ -48,7 +51,7 @@ $simActual = $stmtSimActual->fetch(PDO::FETCH_ASSOC);
 
 // 3) Cargar SIMs disponibles para el select
 //    (puede que quieras excluir la SIM actual de la lista, aquí la incluimos aparte)
-$simStmt = $pdo->query("SELECT id, numero, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
+$simStmt = $pdo->query("SELECT id, numero, etiqueta, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
 $simsDisponibles = $simStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $imagenes_existentes = glob(
@@ -74,6 +77,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $modelo     = trim($_POST['modelo'] ?? '');
     $imei       = trim($_POST['imei'] ?? '');
     $etiqueta   = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? ($telefono['numero_alfil'] ?? '');
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $num_serie  = trim($_POST['numero_serie'] ?? '');
     $usuario    = trim($_POST['usuario_asignado'] ?? '');
     $depart     = trim($_POST['departamento'] ?? '');
@@ -155,6 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        modelo = :modelo,
                        imei = :imei,
                        etiqueta = :etiqueta,
+                       numero_alfil = :numero_alfil,
                        numero_serie = :num_serie,
                        usuario_asignado = :usuario,
                        departamento = :depart,
@@ -174,6 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':modelo'     => $modelo,
                 ':imei'       => $imei,
                 ':etiqueta'   => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':num_serie'  => $num_serie,
                 ':usuario'    => $usuario,
                 ':depart'     => $depart,
@@ -339,6 +349,10 @@ require_once 'includes/header.php';
     <form method="post" enctype="multipart/form-data">
         <div class="row">
             <div class="col-md-4 mb-3">
+                <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($numeroAlfil ?? $telefono['numero_alfil'] ?? '') ?>">
+            </div>
+            <div class="col-md-4 mb-3">
                 <label class="form-label">Etiqueta</label>
                 <input type="text" name="etiqueta" class="form-control campo-etiqueta"
                        value="<?= htmlspecialchars((string)($telefono['etiqueta'])) ?>">
@@ -477,13 +491,13 @@ require_once 'includes/header.php';
 
                 <?php if ($simActual): ?>
                     <option value="<?= (int)$simActual['id'] ?>" selected>
-                        <?= htmlspecialchars($simActual['numero']) ?> (<?= htmlspecialchars($simActual['operador']) ?>) [ACTUAL]
+                        <?= htmlspecialchars($simActual['numero']) ?><?= ($simActual['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($simActual['etiqueta']) : '' ?> (<?= htmlspecialchars($simActual['operador']) ?>) [ACTUAL]
                     </option>
                 <?php endif; ?>
 
                 <?php foreach ($simsDisponibles as $sim): ?>
                     <option value="<?= (int)$sim['id'] ?>">
-                        <?= htmlspecialchars($sim['numero']) . (!empty($sim['etiqueta']) ? '-' . htmlspecialchars($sim['etiqueta']) : '')?> (<?= htmlspecialchars($sim['operador']) ?>)
+                        <?= htmlspecialchars($sim['numero']) ?><?= ($sim['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($sim['etiqueta']) : '' ?> (<?= htmlspecialchars($sim['operador']) ?>)
                     </option>
                 <?php endforeach; ?>
             </select>

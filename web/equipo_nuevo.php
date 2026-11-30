@@ -51,20 +51,7 @@ $pdo->exec("
 ");
 
 // Tabla de relación DOCK↔equipo PTI por si aún no existe
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS equipo_dock (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        equipo_id INT NOT NULL,
-        dock_equipo_id INT NOT NULL,
-        fecha_asignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
-        fecha_liberacion DATETIME DEFAULT NULL,
-        observaciones TEXT,
-        INDEX idx_equipo (equipo_id),
-        INDEX idx_dock (dock_equipo_id),
-        FOREIGN KEY (equipo_id) REFERENCES equipos(id),
-        FOREIGN KEY (dock_equipo_id) REFERENCES equipos(id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-");
+ensureEquipoDockSchema($pdo);
 
 // SIMs disponibles para asignar (solo se muestran si el tipo es PTI)
 $simsDisponibles = $pdo->query("SELECT id, numero, operador, iccid, etiqueta FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC")->fetchAll(PDO::FETCH_ASSOC);

@@ -14,6 +14,10 @@ function ensureSimsSchema(PDO $pdo): void
         $pdo->exec("ALTER TABLE sims ADD COLUMN numero_corto VARCHAR(30) NULL AFTER numero");
     }
 
+    if (!$pdo->query("SHOW COLUMNS FROM sims WHERE Field = 'numero_alfil'")->fetch()) {
+        $pdo->exec("ALTER TABLE sims ADD COLUMN IF NOT EXISTS numero_alfil VARCHAR(100) NULL");
+    }
+
     $ready = true;
 }
 

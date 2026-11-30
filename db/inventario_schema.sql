@@ -322,6 +322,7 @@ CREATE INDEX idx_equipos_estado ON equipos (estado);
 --  Tabla para gestionar teléfonos móviles
 CREATE TABLE telefonos (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(100) NULL,
     marca VARCHAR(100) NOT NULL,
     modelo VARCHAR(100) NOT NULL,
     imei VARCHAR(20) NOT NULL UNIQUE,
@@ -354,6 +355,7 @@ ADD fecha_entrega DATE DEFAULT NULL;
 --  Tabla para gestionar SIMs
 CREATE TABLE sims (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(100) NULL,
     numero VARCHAR(20) NOT NULL UNIQUE,         -- número de teléfono
     iccid VARCHAR(30) NOT NULL UNIQUE,          -- código único de la SIM
     operador VARCHAR(50) NOT NULL,              -- Movistar, Orange, Vodafone...

@@ -10,6 +10,7 @@ ensureAssetFilesSchema($pdo);
 $errores = [];
 $old = [
     'etiqueta'      => '',
+    'numero_alfil'  => '',
     'numero'        => '',
     'numero_corto'  => '',
     'iccid'         => '',
@@ -22,6 +23,11 @@ $old = [
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $etiqueta    = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? '';
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $numero      = trim($_POST['numero'] ?? '');
     $numeroCorto = trim($_POST['numero_corto'] ?? '');
     $iccid       = trim($_POST['iccid'] ?? '');
@@ -33,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $old = [
         'etiqueta'      => $etiqueta,
+        'numero_alfil'  => $numeroAlfil ?? '',
         'numero'        => $numero,
         'numero_corto'  => $numeroCorto,
         'iccid'         => $iccid,
@@ -53,11 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
 
             $stmt = $pdo->prepare("
-                INSERT INTO sims (etiqueta, numero, numero_corto, iccid, operador, tarifa, pin, puk, estado, observaciones)
-                VALUES (:etiqueta, :numero, :numero_corto, :iccid, :operador, :tarifa, :pin, :puk, :estado, :obs)
+                INSERT INTO sims (etiqueta, numero_alfil, numero, numero_corto, iccid, operador, tarifa, pin, puk, estado, observaciones)
+                VALUES (:etiqueta, :numero_alfil, :numero, :numero_corto, :iccid, :operador, :tarifa, :pin, :puk, :estado, :obs)
             ");
             $stmt->execute([
                 ':etiqueta'     => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':numero'       => $numero,
                 ':numero_corto' => $numeroCorto !== '' ? $numeroCorto : null,
                 ':iccid'        => $iccid,
@@ -127,6 +135,10 @@ require_once 'includes/header.php';
             <div class="card-header fw-semibold">Identificación y estado</div>
             <div class="card-body">
                 <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                        <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($old['numero_alfil']) ?>">
+                    </div>
                     <div class="col-md-4">
                         <label class="form-label">Etiqueta</label>
                         <input

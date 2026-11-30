@@ -37,6 +37,7 @@ $telefonoActual = $stmtTel->fetch(PDO::FETCH_ASSOC);
 
 $form = [
     'etiqueta'      => (string)($sim['etiqueta'] ?? ''),
+    'numero_alfil'  => (string)($sim['numero_alfil'] ?? ''),
     'numero'        => (string)($sim['numero'] ?? ''),
     'numero_corto'  => (string)($sim['numero_corto'] ?? ''),
     'iccid'         => (string)($sim['iccid'] ?? ''),
@@ -52,6 +53,11 @@ $form = [
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $etiqueta    = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? ($sim['numero_alfil'] ?? '');
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $numero      = trim($_POST['numero'] ?? '');
     $numeroCorto = trim($_POST['numero_corto'] ?? '');
     $iccid       = trim($_POST['iccid'] ?? '');
@@ -70,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $form = [
         'etiqueta'      => $etiqueta,
+        'numero_alfil'  => $numeroAlfil ?? '',
         'numero'        => $numero,
         'numero_corto'  => $numeroCorto,
         'iccid'         => $iccid,
@@ -93,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtUpd = $pdo->prepare("
                 UPDATE sims
                    SET etiqueta      = :etiqueta,
+                       numero_alfil = :numero_alfil,
                        numero        = :numero,
                        numero_corto  = :numero_corto,
                        iccid         = :iccid,
@@ -109,6 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmtUpd->execute([
                 ':etiqueta'     => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':numero'       => $numero,
                 ':numero_corto' => $numeroCorto !== '' ? $numeroCorto : null,
                 ':iccid'        => $iccid,
@@ -208,6 +217,10 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
             <div class="card-header fw-semibold">Identificacion y estado</div>
             <div class="card-body">
                 <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                        <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($form['numero_alfil']) ?>">
+                    </div>
                     <div class="col-md-4">
                         <label class="form-label">Etiqueta</label>
                         <input

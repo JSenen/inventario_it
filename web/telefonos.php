@@ -252,7 +252,7 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
     <table id="tablaTelefonos" class="table table-striped table-bordered">
         <thead>
             <tr>
-                <th>ID</th>
+                <th>ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Imagen</th>
                 <th>Marca / Modelo</th>
@@ -328,7 +328,7 @@ $(document).ready(function () {
         ],
 
         columns: [
-            { data: 'id' },
+            { data: 'numero_alfil' },
             { data: 'etiqueta' },
             { data: 'imagen', orderable: false, searchable: false },
             { data: 'marca_modelo' },

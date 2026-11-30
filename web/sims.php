@@ -106,7 +106,7 @@ $operadores = $pdo->query("
     <table id="tablaSims" class="table table-striped table-bordered">
         <thead>
             <tr>
-                <th>ID</th>
+                <th>ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Número</th>
                 <th>Número corto</th>
@@ -172,7 +172,7 @@ $(document).ready(function () {
         ],
 
         columns: [
-            { data: 'id' },
+            { data: 'numero_alfil' },
             { data: 'etiqueta' },
             { data: 'numero' },
             { data: 'numero_corto' },

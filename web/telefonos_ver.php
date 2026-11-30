@@ -1,6 +1,9 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+
+ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
 
 ensureAssetFilesSchema($pdo);
@@ -87,7 +90,7 @@ require_once 'includes/header.php';
         <!-- Datos principales -->
         <div class="col-md-8">
             <table class="table table-bordered">
-                <tr><th>ID</th>              <td><?= (int)$tel['id'] ?></td></tr>
+                <tr><th>Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($tel['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
                 <tr><th>Etiqueta</th>        <td><span class="<?= !empty($tel['etiqueta']) ? 'etiqueta-ok' : 'etiqueta-missing' ?>"><?= htmlspecialchars(!empty($tel['etiqueta']) ? $tel['etiqueta'] : '(sin etiqueta)') ?></span></td></tr>
                 <tr><th>Marca</th>           <td><?= htmlspecialchars($tel['marca'] ?? '') ?></td></tr>
                 <tr><th>Modelo</th>          <td><?= htmlspecialchars($tel['modelo'] ?? '') ?></td></tr>

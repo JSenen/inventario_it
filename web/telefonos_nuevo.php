@@ -1,6 +1,9 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+
+ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
 
 ensureAssetFilesSchema($pdo);
@@ -18,7 +21,7 @@ $seccionesStmt = $pdo->query("SELECT nombre FROM secciones ORDER BY nombre ASC")
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Cargar SIMs disponibles para el select
-$simStmt = $pdo->query("SELECT id, numero, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
+$simStmt = $pdo->query("SELECT id, numero, etiqueta, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
 $simsDisponibles = $simStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $imagenes_existentes = glob(
@@ -40,6 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $modelo     = trim($_POST['modelo'] ?? '');
     $imei       = trim($_POST['imei'] ?? '');
     $etiqueta   = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? '';
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $num_serie  = trim($_POST['numero_serie'] ?? '');
     $usuario    = trim($_POST['usuario_asignado'] ?? '');
     $depart     = trim($_POST['departamento'] ?? '');
@@ -87,11 +95,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
 
             $stmtIns = $pdo->prepare("
-                INSERT INTO telefonos (marca, modelo, imei, etiqueta, numero_serie, usuario_asignado, departamento, ubicacion, seccion, estado, fecha_alta, proveedor, coste, observaciones, imagen)
-                VALUES (:marca, :modelo, :imei, :etiqueta, :num_serie, :usuario, :depart, :ubicacion, :seccion, :estado, :fecha_alta, :proveedor, :coste, :obs, :imagen)
+                INSERT INTO telefonos (marca, modelo, imei, etiqueta, numero_alfil, numero_serie, usuario_asignado, departamento, ubicacion, seccion, estado, fecha_alta, proveedor, coste, observaciones, imagen)
+                VALUES (:marca, :modelo, :imei, :etiqueta, :numero_alfil, :num_serie, :usuario, :depart, :ubicacion, :seccion, :estado, :fecha_alta, :proveedor, :coste, :obs, :imagen)
             ");
             $stmtIns->execute([
                 ':etiqueta'   => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':marca'      => $marca,
                 ':modelo'     => $modelo,
                 ':imei'       => $imei,
@@ -164,6 +173,10 @@ require_once 'includes/header.php';
 
     <form method="post" enctype="multipart/form-data">
         <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($numeroAlfil ?? '') ?>">
+            </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Etiqueta</label>
                 <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
@@ -277,7 +290,7 @@ require_once 'includes/header.php';
                 <option value="">-- Sin SIM --</option>
                 <?php foreach ($simsDisponibles as $sim): ?>
                     <option value="<?= (int)$sim['id'] ?>">
-                        <?= htmlspecialchars($sim['numero']) ?> (<?= htmlspecialchars($sim['operador']) ?>)
+                        <?= htmlspecialchars($sim['numero']) ?><?= ($sim['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($sim['etiqueta']) : '' ?> (<?= htmlspecialchars($sim['operador']) ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
