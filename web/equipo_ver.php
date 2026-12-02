@@ -311,6 +311,17 @@ $stmtRenLast = $pdo->prepare("
 ");
 $stmtRenLast->execute([':id' => $id_equipo]);
 $ultimaRenov = $stmtRenLast->fetch(PDO::FETCH_ASSOC);
+
+$stmtReemplazo = $pdo->prepare("
+    SELECT r.equipo_new_id, e.id, e.etiqueta, e.marca, e.modelo
+    FROM renovaciones r
+    LEFT JOIN equipos e ON e.id = r.equipo_new_id
+    WHERE r.equipo_old_id = :id
+    ORDER BY r.fecha DESC, r.id DESC
+    LIMIT 1
+");
+$stmtReemplazo->execute([':id' => $id_equipo]);
+$reemplazo = $stmtReemplazo->fetch(PDO::FETCH_ASSOC);
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -482,6 +493,21 @@ require_once __DIR__ . '/includes/header.php';
             </td>
         </tr>
     <?php endif; ?>
+        <?php if ($reemplazo): ?>
+            <tr>
+                <th>Equipo de reemplazo</th>
+                <td>
+                    <?php if ($reemplazo['id'] !== null): ?>
+                        <a href="equipo_ver.php?id=<?= (int)$reemplazo['id'] ?>">
+                            <?= htmlspecialchars($reemplazo['etiqueta'] ?: ('EQ-' . $reemplazo['id'])) ?>
+                        </a>
+                        <?= htmlspecialchars(trim(($reemplazo['marca'] ?? '') . ' ' . ($reemplazo['modelo'] ?? ''))) ?>
+                    <?php else: ?>
+                        <span class="text-muted">EQ-<?= (int)$reemplazo['equipo_new_id'] ?> (ficha no disponible)</span>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endif; ?>
         <tr><th>Tipo</th> <td><?= htmlspecialchars($equipo['tipo']) ?></td></tr>
         <tr><th>Marca</th> <td><?= htmlspecialchars($equipo['marca']) ?></td></tr>
         <tr><th>Modelo</th> <td><?= htmlspecialchars($equipo['modelo']) ?></td></tr>
