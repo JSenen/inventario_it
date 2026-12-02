@@ -622,49 +622,7 @@ $(document).ready(function () {
             { targets: 14, className: 'col-acciones text-center' }
         ],
 
-        createdRow: function (row, data, dataIndex) {
-
-
-            // 1. Colorear celda de estado según su valor
-            var indiceEstado = 13; // índice de la columna "Estado"
-            var $celda = $('td:eq(' + indiceEstado + ')', row);
-            if ($celda.find('.badge').length === 0) {
-                var estadoOriginal = $celda.text().trim();
-                var estado = estadoOriginal.toLowerCase();
-                var badgeClass = 'bg-secondary';
-                var icon = 'bi-info-circle-fill';
-
-                if (estado === 'activo') {
-                    badgeClass = 'bg-success';
-                    icon = 'bi-check-circle-fill';
-                } else if (estado === 'averiado') {
-                    badgeClass = 'bg-warning text-dark';
-                    icon = 'bi-exclamation-triangle-fill';
-                } else if (estado === 'baja') {
-                    badgeClass = 'bg-danger';
-                    icon = 'bi-x-circle-fill';
-                } else if (estado === 'almacen') {
-                    badgeClass = 'bg-secondary';
-                    icon = 'bi-archive-fill';
-                } else if (estado === 'prestado') {
-                    badgeClass = 'bg-info text-dark';
-                    icon = 'bi-clock-history';
-                } else if (estado === 'privado') {
-                    badgeClass = 'bg-dark';
-                    icon = 'bi-shield-lock-fill';
-                } else if (estado === 'extraviado') {
-                    badgeClass = 'bg-grey';
-                    icon = 'bi-shield-lock-fill';
-                }
-
-                $celda
-                    .addClass('text-center')
-                    .html('<span class="badge rounded-pill ' + badgeClass + ' d-inline-flex align-items-center gap-1">' +
-                        '<i class="bi ' + icon + '"></i>' +
-                        estadoOriginal +
-                    '</span>');
-            }
-
+        createdRow: function (row) {
             // Activar tooltips en la fila
             if (window.bootstrap) {
                 $('td [data-bs-toggle="tooltip"]', row).each(function () {
