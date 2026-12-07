@@ -16,7 +16,7 @@ $materiales = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Material y fungibles</h2>
+        <h1 class="h3 mb-0">Material y fungibles</h1>
         <a href="material_nuevo.php" class="btn btn-primary">AÃ±adir material</a>
     </div>
 
@@ -182,11 +182,11 @@ $(document).ready(function () {
     }
 
     $('#tablaMateriales').DataTable({
-        // Tamaño de página por defecto y opciones
+        // Tamaï¿½o de pï¿½gina por defecto y opciones
         pageLength: 10,
         lengthMenu: [10, 25, 50, 100],
 
-        // Botones de exportación (como en index, pero sin scripts extra)
+        // Botones de exportaciï¿½n (como en index, pero sin scripts extra)
         dom: 'Bfrtip',
         buttons: [
             {
@@ -207,21 +207,22 @@ $(document).ready(function () {
             }
         ],
 
-        // Orden por defecto (ajusta el índice de columna si quieres otra)
+        // Orden por defecto (ajusta el ï¿½ndice de columna si quieres otra)
         order: [[2, 'asc']],
 
-        // La última columna (Acciones) sin ordenar ni buscar
+        // La ï¿½ltima columna (Acciones) sin ordenar ni buscar
         columnDefs: [
             {
                 orderable: false,
                 searchable: false,
-                targets: -1   // última columna
+                targets: -1   // ï¿½ltima columna
             }
         ],
 
-        // Idioma español, igual que en index
+        // Idioma espaï¿½ol, igual que en index
         language: {
-            url: 'vendor/datatables/i18n/es-ES.json'
+            url: 'vendor/datatables/i18n/es-ES.json',
+            searchPlaceholder: 'Referencia, descripciÃ³n, ubicaciÃ³nâ€¦'
         },
 
         drawCallback: function () {

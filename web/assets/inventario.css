@@ -1,0 +1,63 @@
+body {
+    background: #f5f7fb;
+    color: #17243b;
+}
+.app-sidebar {
+    background: #17243b;
+}
+.app-sidebar .nav-link {
+    border-radius: .4rem;
+    padding-inline: .65rem;
+}
+.app-sidebar .nav-link.active {
+    background: #314762;
+    color: #fff;
+}
+.sidebar-section {
+    margin: 1.1rem .65rem .3rem;
+    color: #becbe0;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.app-main .card {
+    border-color: #dce3ed;
+    border-radius: .65rem;
+}
+.app-main .table thead th {
+    background-color: #edf2f8;
+}
+.app-main .btn-primary {
+    --bs-btn-bg: #254f83;
+    --bs-btn-border-color: #254f83;
+    --bs-btn-hover-bg: #1b3d68;
+    --bs-btn-hover-border-color: #1b3d68;
+}
+.filter-options > summary {
+    color: #254f83;
+    cursor: pointer;
+    width: fit-content;
+}
+.asset-summary {
+    background: #fff;
+    border: 1px solid #dce3ed;
+    border-radius: .65rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+.asset-summary dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+    margin-bottom: 0;
+}
+.asset-summary dt {
+    font-size: .85rem;
+    color: #4a5b74;
+}
+.asset-summary dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+

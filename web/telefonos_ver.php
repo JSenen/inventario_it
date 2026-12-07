@@ -61,11 +61,37 @@ $stmtSim = $pdo->prepare($sqlSimActual);
 $stmtSim->execute([':id' => $id]);
 $simActual = $stmtSim->fetch(PDO::FETCH_ASSOC);
 
+$telefonosRelacionados = [];
+try {
+    foreach ([
+        'Sustituye a' => ['tel_new_id', 'tel_old_id'],
+        'Teléfono de reemplazo' => ['tel_old_id', 'tel_new_id'],
+    ] as $titulo => [$campoActual, $campoRelacionado]) {
+        $stmtRenovacion = $pdo->prepare("
+            SELECT r.$campoRelacionado AS telefono_id, t.id, t.etiqueta, t.marca, t.modelo
+            FROM renovaciones_telefonos r
+            LEFT JOIN telefonos t ON t.id = r.$campoRelacionado
+            WHERE r.$campoActual = :id
+            ORDER BY r.fecha DESC, r.id DESC
+            LIMIT 1
+        ");
+        $stmtRenovacion->execute([':id' => $id]);
+        if ($relacion = $stmtRenovacion->fetch(PDO::FETCH_ASSOC)) {
+            $telefonosRelacionados[$titulo] = $relacion;
+        }
+    }
+} catch (PDOException $e) {
+    // Las instalaciones antiguas crean esta tabla al registrar la primera renovación.
+    if ($e->getCode() !== '42S02') {
+        throw $e;
+    }
+}
+
 require_once 'includes/header.php';
 ?>
 
 <div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h2>
             Teléfono móvil -
             <!-- <?php if (!empty($tel['etiqueta'])): ?>
@@ -74,17 +100,38 @@ require_once 'includes/header.php';
             <?= htmlspecialchars($tel['marca'] . ' ' . $tel['modelo']) ?>
         </h2>
         <div>
-            <a href="telefonos_editar.php?id=<?= (int)$id ?>" class="btn btn-warning">Editar</a>
+            <a href="telefonos_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <a href="telefono_historial.php?id=<?= (int)$id ?>" class="btn btn-info">Historial SIM</a>
            
            <a href="telefono_parte.php?id=<?= (int)$id ?>" 
    class="btn btn-secondary" target="_blank">
    Parte de entrega
 </a>
-            <a href="telefono_renovar.php?id=<?= (int)$id ?>" class="btn btn-success">Renovar</a>
+            <a href="telefono_renovar.php?id=<?= (int)$id ?>" class="btn btn-outline-primary">Renovar</a>
             <a href="telefonos.php" class="btn btn-secondary">Volver al listado</a>
         </div>
     </div>
+
+    <section class="asset-summary" aria-label="Resumen del teléfono">
+        <dl>
+            <div><dt>Etiqueta</dt><dd><?= htmlspecialchars($tel['etiqueta'] ?: ('TEL-' . $id)) ?></dd></div>
+            <div><dt>Estado</dt><dd class="<?= $estadoClase ?>"><?= htmlspecialchars($estadoTelefono ?: 'Sin estado') ?></dd></div>
+            <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($tel['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>
+            <?php foreach ($telefonosRelacionados as $titulo => $relacion): ?>
+                <div>
+                    <dt><?= htmlspecialchars($titulo) ?></dt>
+                    <dd>
+                        <?php if ($relacion['id'] !== null): ?>
+                            <a href="telefonos_ver.php?id=<?= (int)$relacion['id'] ?>"><?= htmlspecialchars($relacion['etiqueta'] ?: ('TEL-' . $relacion['id'])) ?></a>
+                            <?= htmlspecialchars(trim(($relacion['marca'] ?? '') . ' ' . ($relacion['modelo'] ?? ''))) ?>
+                        <?php else: ?>
+                            TEL-<?= (int)$relacion['telefono_id'] ?> (ficha no disponible)
+                        <?php endif; ?>
+                    </dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    </section>
 
     <div class="row">
         <!-- Datos principales -->

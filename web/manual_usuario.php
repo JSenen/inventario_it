@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card-body">
             <ul class="mb-0">
                 <li>Inicia sesión con tu TIP y contraseña.</li>
-                <li>En el menú lateral tienes los módulos: Equipos, Redes, Móviles/SIMS, Material, Averías, Revistas, Activos por TIP, Administración y Recibos.</li>
+                <li>En el menú lateral tienes los módulos: Equipos, Redes, Telefonía, Material, Averías, Controles de inventario, Activos por TIP, Bajas definitivas, Administración y Recibos.</li>
                 <li>Si accedes al módulo de <strong>Portátiles formación (laptop-loans)</strong> desde Inventario IT con sesión activa, entrarás por SSO con tu TIP sin volver a autenticarte.</li>
                 <li>Tu usuario y rol aparecen arriba a la derecha.</li>
             </ul>
@@ -109,10 +109,10 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>8. Revistas y verificaciones</strong></div>
+        <div class="card-header"><strong>8. Controles de inventario</strong></div>
         <div class="card-body">
             <ul class="mb-0">
-                <li>En <strong>Revistas</strong> puedes registrar verificaciones rápidas de inventario.</li>
+                <li>En <strong>Controles de inventario</strong> puedes registrar verificaciones rápidas de inventario.</li>
                 <li>Usa filtros por ubicación/departamento/sección/estado y el buscador general (serie, etiqueta, IP, etc.).</li>
                 <li>Desde <strong>Administración &gt; Reportes verificaciones</strong> puedes agrupar datos y descargar en CSV, Excel o PDF.</li>
             </ul>

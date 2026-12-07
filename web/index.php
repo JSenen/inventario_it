@@ -120,6 +120,13 @@ $seccionesFiltro = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre
 require_once __DIR__ . '/includes/header.php';
 ?>
 
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Inventario de Equipos</h1>
+    <a href="equipo_nuevo.php" class="btn btn-primary">+ Nuevo equipo</a>
+</div>
+
+<details class="filter-options mb-3">
+    <summary>Resumen de equipos</summary>
 <!-- DASHBOARD RESUMEN -->
 <div class="row mb-2">
 
@@ -307,13 +314,7 @@ require_once __DIR__ . '/includes/header.php';
 
 
 </div>
-
-
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Inventario de Equipos</h1>
-    <a href="equipo_nuevo.php" class="btn btn-primary">+ Nuevo equipo</a>
-</div>
+</details>
 
 <div class="card mb-3 shadow-sm">
     <div class="card-body py-2">
@@ -345,90 +346,48 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Ubicación</label>
-                <select id="filtroUbicacion" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <?php foreach ($ubicacionesFiltro as $ubi): ?>
-                        <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
-                            <?= htmlspecialchars($ubi) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Sección</label>
-                <select id="filtroSeccion" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <?php foreach ($seccionesFiltro as $sec): ?>
-                        <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Licencias</label>
-                <input type="text" id="filtroLicencias" class="form-control form-control-sm" placeholder="Buscar licencias...">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Etiqueta</label>
-                <select id="filtroEtiqueta" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <option value="con">Con etiqueta</option>
-                    <option value="sin">Sin etiqueta</option>
-                </select>
-            </div>
             <div class="col-md-1 d-flex justify-content-end">
                 <button type="button" id="limpiarFiltros" class="btn btn-outline-info btn-sm w-100">Limpiar</button>
             </div>
         </div>
-        <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
-            <ul class="nav nav-tabs small mb-0" id="equiposTabs">
-                <li class="nav-item">
-                    <a class="nav-link active" data-tipo="">Todos</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PC">PCs</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PORTATIL">Portátiles</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PTI">PTI</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="MONITOR">Monitores</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="SITEL">SITEL</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="TABLET">Tablet</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="IMPRESORA">Impresoras</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="IMPRESORA MULTIFUNCION">Multifunción</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="ESCANER">Escáner</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="DOCK">Dock / Otros</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="ROUTER">Router</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="AP">AP WiFi</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="NAS">NAS</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="BALIZA">Baliza GPS</a>
-                </li>
-            </ul>
+        <details class="filter-options mt-2">
+            <summary>Más filtros</summary>
+            <div class="row g-2 align-items-end mt-1">
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Ubicación</label>
+                    <select id="filtroUbicacion" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <?php foreach ($ubicacionesFiltro as $ubi): ?>
+                            <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
+                                <?= htmlspecialchars($ubi) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Sección</label>
+                    <select id="filtroSeccion" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <?php foreach ($seccionesFiltro as $sec): ?>
+                            <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Licencias</label>
+                    <input type="text" id="filtroLicencias" class="form-control form-control-sm" placeholder="Buscar licencias...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Etiqueta</label>
+                    <select id="filtroEtiqueta" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option value="con">Con etiqueta</option>
+                        <option value="sin">Sin etiqueta</option>
+                    </select>
+                </div>
+            </div>
+        </details>
+        <div class="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <div class="btn-group">
                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -521,7 +480,12 @@ require_once __DIR__ . '/includes/header.php';
 $(document).ready(function () {
 
     // 🔹 Filtro actual por TIPO desde las pestañas
-    let currentFilterTipo = "";
+
+
+    const tipoFiltro = new URLSearchParams(window.location.search).get('tipo');
+    if (tipoFiltro && $('#filtroTipo option').toArray().some(option => option.value === tipoFiltro)) {
+        $('#filtroTipo').val(tipoFiltro);
+    }
 
     var tabla = $('#tablaEquipos').DataTable({
 
@@ -540,7 +504,7 @@ $(document).ready(function () {
                 d.estado = $('#filtroEstado').val() || '';
                 d.ubicacion = $('#filtroUbicacion').val() || '';
                 d.seccion_id = $('#filtroSeccion').val() || '';
-                d.tipo = ($('#filtroTipo').val() || currentFilterTipo || '');
+                d.tipo = ($('#filtroTipo').val() || '');
                 d.etiqueta_estado = $('#filtroEtiqueta').val() || '';
                 d.licencias = $('#filtroLicencias').val() || '';
             }
@@ -712,44 +676,10 @@ $(document).ready(function () {
     $('#limpiarFiltros').on('click', function () {
         $('#busquedaGlobal').val('');
         $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta').val('');
-        currentFilterTipo = "";
-
-        $('#equiposTabs .nav-link').removeClass('active');
-        $('#equiposTabs .nav-link').first().addClass('active');
+        $('#filtroLicencias').val('');
 
         tabla.search('').draw();
-        tabla.ajax.reload();
     });
-
-    // 🔹 Click en pestañas (tabs)
-    $('#equiposTabs .nav-link').on('click', function (e) {
-        e.preventDefault();
-
-        $('#equiposTabs .nav-link').removeClass('active');
-        $(this).addClass('active');
-
-        currentFilterTipo = $(this).data('tipo') || "";
-        $('#filtroTipo').val(currentFilterTipo);
-        tabla.ajax.reload();
-    });
-
-    // 🔹 Opcional: activar pestaña según ?tipo= en la URL
-    const urlParams  = new URLSearchParams(window.location.search);
-    const tipoFiltro = urlParams.get('tipo') || '';
-
-    if (tipoFiltro) {
-        $('#equiposTabs .nav-link').each(function () {
-            const tipo = $(this).data('tipo') || '';
-            if (tipo === tipoFiltro) {
-                $('#equiposTabs .nav-link').removeClass('active');
-                $(this).addClass('active');
-                currentFilterTipo = tipo;
-                $('#filtroTipo').val(tipoFiltro);
-            }
-        });
-
-        tabla.ajax.reload();
-    }
 
 });
 </script>

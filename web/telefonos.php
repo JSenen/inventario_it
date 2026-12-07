@@ -64,9 +64,13 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
 
 <!--<div class="container mt-4">-->
 
-    <h2 class="mb-4">Gestión de Teléfonos</h2>
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Teléfonos</h1>
+        <a href="telefonos_nuevo.php" class="btn btn-primary">Nuevo teléfono</a>
+    </div>
 
-    <!-- TARJETAS RESUMEN -->
+    <details class="filter-options mb-3">
+        <summary>Resumen</summary>
     <div class="row mb-4">
 
         <div class="col-md-2 col-sm-4 mb-2">
@@ -192,59 +196,58 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
         </div>
 
     </div>
-
-    <!-- BOTÓN AÑADIR -->
-    <div class="mb-3">
-        <a href="telefonos_nuevo.php" class="btn btn-primary">Nuevo teléfono</a>
-    </div>
+    </details>
 
     <!-- Filtros -->
     <div class="card mb-3">
         <div class="card-body py-2">
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-3 col-md-2">
-                    <label class="form-label mb-0 small text-muted">Estado</label>
-                    <select id="filtroEstado" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <option value="Activo">Activo</option>
-                        <option value="Averiado">Averiado</option>
-                        <option value="Baja">Baja</option>
-                        <option value="Baja definitiva">Baja definitiva</option>
-                        <option value="Prestado">Prestado</option>
-                        <option value="Almacén">Almacén</option>
-                        <option value="Extraviado">Extraviado</option>
-                    </select>
+            <details class="filter-options">
+                <summary>Filtros</summary>
+                <div class="row g-2 align-items-end">
+                    <div class="col-sm-3 col-md-2">
+                        <label class="form-label mb-0 small text-muted">Estado</label>
+                        <select id="filtroEstado" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="Activo">Activo</option>
+                            <option value="Averiado">Averiado</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Baja definitiva">Baja definitiva</option>
+                            <option value="Prestado">Prestado</option>
+                            <option value="Almacén">Almacén</option>
+                            <option value="Extraviado">Extraviado</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-3">
+                        <label class="form-label mb-0 small text-muted">Departamento</label>
+                        <select id="filtroDepartamento" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <?php foreach ($departamentosFiltro as $dep): ?>
+                                <option value="<?= htmlspecialchars($dep) ?>"><?= htmlspecialchars($dep) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-3">
+                        <label class="form-label mb-0 small text-muted">Operador SIM</label>
+                        <select id="filtroOperador" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <?php foreach ($operadoresFiltro as $op): ?>
+                                <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-2">
+                        <label class="form-label mb-0 small text-muted">SIM asignada</label>
+                        <select id="filtroSim" class="form-select form-select-sm">
+                            <option value="">Todas</option>
+                            <option value="con">Con SIM</option>
+                            <option value="sin">Sin SIM</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-12 col-md-2 d-flex">
+                        <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
+                    </div>
                 </div>
-                <div class="col-sm-3 col-md-3">
-                    <label class="form-label mb-0 small text-muted">Departamento</label>
-                    <select id="filtroDepartamento" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($departamentosFiltro as $dep): ?>
-                            <option value="<?= htmlspecialchars($dep) ?>"><?= htmlspecialchars($dep) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-3 col-md-3">
-                    <label class="form-label mb-0 small text-muted">Operador SIM</label>
-                    <select id="filtroOperador" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($operadoresFiltro as $op): ?>
-                            <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-3 col-md-2">
-                    <label class="form-label mb-0 small text-muted">SIM asignada</label>
-                    <select id="filtroSim" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        <option value="con">Con SIM</option>
-                        <option value="sin">Sin SIM</option>
-                    </select>
-                </div>
-                <div class="col-sm-12 col-md-2 d-flex">
-                    <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
-                </div>
-            </div>
+            </details>
         </div>
     </div>
 
@@ -372,7 +375,7 @@ $(document).ready(function () {
         // Traducción al castellano
         language: {
             search: "Buscar:",
-            searchPlaceholder: "Buscar en la tabla...",
+            searchPlaceholder: "Etiqueta, IMEI, usuario…",
             url: 'vendor/datatables/i18n/es-ES.json'
         }
     });

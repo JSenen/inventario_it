@@ -55,11 +55,11 @@ require_once 'includes/header.php';
 
 <div class="container mt-4">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
         <h2>Tarjeta SIM - <?= htmlspecialchars(($sim['etiqueta'] ? '['.$sim['etiqueta'].'] ' : '') . $sim['numero']) ?></h2>
 
         <div>
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-warning">Editar</a>
+            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <a href="sims_historial.php?id=<?= (int)$id ?>" class="btn btn-secondary">Historial</a>
 
             <?php if ($telefonoActual): ?>
@@ -83,6 +83,22 @@ require_once 'includes/header.php';
         </div>
     </div>
 
+    <section class="asset-summary" aria-label="Resumen de la SIM">
+        <dl>
+            <div><dt>Estado</dt><dd><?= htmlspecialchars($sim['estado']) ?></dd></div>
+            <div><dt>Operador</dt><dd><?= htmlspecialchars($sim['operador']) ?></dd></div>
+            <div><dt>Asignación actual</dt><dd>
+                <?php if ($telefonoActual): ?>
+                    <a href="telefonos_ver.php?id=<?= (int)$telefonoActual['id'] ?>">Teléfono asignado</a>
+                <?php elseif ($equipoActual): ?>
+                    <a href="equipo_ver.php?id=<?= (int)$equipoActual['id'] ?>">Equipo asignado</a>
+                <?php else: ?>
+                    Sin asignar
+                <?php endif; ?>
+            </dd></div>
+        </dl>
+    </section>
+
     <table class="table table-bordered">
         <tr><th>Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($sim['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
         <tr><th>Etiqueta</th> <td><span class="etiqueta-ok"><?= htmlspecialchars($sim['etiqueta'] ?? '') ?></span></td></tr>
@@ -105,7 +121,7 @@ require_once 'includes/header.php';
 
     <?php if ($telefonoActual): ?>
         <div class="alert alert-success mt-3">
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-warning">Editar</a>
+            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <b>SIM actualmente asignada a:</b><br>
             <a href="telefonos_ver.php?id=<?= (int)$telefonoActual['id'] ?>">
                 <?= htmlspecialchars($telefonoActual['marca'] . ' ' . $telefonoActual['modelo']) ?>
@@ -123,7 +139,7 @@ require_once 'includes/header.php';
         </div>
     <?php elseif ($equipoActual): ?>
         <div class="alert alert-success mt-3">
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-warning">Editar</a>
+            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <b>SIM actualmente asignada a equipo (PTI):</b><br>
             <a href="equipo_ver.php?id=<?= (int)$equipoActual['id'] ?>">
                 <?= htmlspecialchars(($equipoActual['etiqueta'] ? '['.$equipoActual['etiqueta'].'] ' : '') . ($equipoActual['marca'] ?? '') . ' ' . ($equipoActual['modelo'] ?? '')) ?>

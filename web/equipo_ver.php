@@ -337,8 +337,28 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="mt-4">
-    <h2>Detalle del Equipo</h2>
-    <hr>
+    <section class="asset-summary" aria-label="Resumen del equipo">
+        <h2 class="h4"><?= htmlspecialchars($equipo['etiqueta'] ?: ('EQ-' . $id_equipo)) ?></h2>
+        <dl>
+            <div><dt>Estado</dt><dd><span class="badge <?= $estadoClass ?>"><?= htmlspecialchars($estadoRaw ?: 'Sin estado') ?></span></dd></div>
+            <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($equipo['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>
+            <?php foreach (['Sustituye a' => [$sustituido, 'equipo_old_id'], 'Equipo de reemplazo' => [$reemplazo, 'equipo_new_id']] as $titulo => [$relacion, $campoId]): ?>
+                <?php if ($relacion): ?>
+                    <div>
+                        <dt><?= htmlspecialchars($titulo) ?></dt>
+                        <dd>
+                            <?php if ($relacion['id'] !== null): ?>
+                                <a href="equipo_ver.php?id=<?= (int)$relacion['id'] ?>"><?= htmlspecialchars($relacion['etiqueta'] ?: ('EQ-' . $relacion['id'])) ?></a>
+                                <?= htmlspecialchars(trim(($relacion['marca'] ?? '') . ' ' . ($relacion['modelo'] ?? ''))) ?>
+                            <?php else: ?>
+                                EQ-<?= (int)$relacion[$campoId] ?> (ficha no disponible)
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </dl>
+    </section>
 <?php if (!empty($movimientosTraslado)): ?>
     <div class="alert alert-info d-flex justify-content-between align-items-center">
         <div>
@@ -402,89 +422,6 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Control de inventario</strong>
-            <?php if ($ultimaVerificacion): ?>
-                <?php
-                    $fechaVerifObj = new DateTime($ultimaVerificacion['fecha']);
-                    $diasDiff = (int)(new DateTime())->diff($fechaVerifObj)->format('%a');
-                    $badgeClass = 'bg-danger';
-                    $badgeText  = 'Fuera de plazo';
-                    if ($diasDiff <= 60) {
-                        $badgeClass = 'bg-success';
-                        $badgeText  = 'Al día';
-                    } elseif ($diasDiff <= 90) {
-                        $badgeClass = 'bg-warning text-dark';
-                        $badgeText  = 'Revisar pronto';
-                    }
-                ?>
-                <span class="badge rounded-pill <?= $badgeClass ?>">
-                    <?= htmlspecialchars($badgeText) ?> · <?= htmlspecialchars($diasDiff) ?> días
-                </span>
-            <?php else: ?>
-                <span class="badge bg-secondary">Sin controles previos</span>
-            <?php endif; ?>
-        </div>
-        <div class="card-body">
-            <?php if ($ultimaVerificacion): ?>
-                <p class="small mb-3">
-                    Última verificación: <strong><?= htmlspecialchars($fechaVerifObj->format('Y-m-d H:i')) ?></strong>
-                    · Ubicación: <?= htmlspecialchars((string)$ultimaVerificacion['ubicacion'] ?? '-') ?>
-                    · Estado: <?= htmlspecialchars($ultimaVerificacion['estado_equipo'] ?? '-') ?>
-                    · IP: <?= htmlspecialchars($ultimaVerificacion['ip'] ?? '-') ?>
-                    · Sección: <?= htmlspecialchars($ultimaVerificacion['seccion'] ?? '-') ?>
-                    · Depto: <?= htmlspecialchars($ultimaVerificacion['departamento'] ?? '-') ?>
-                    · Verificado por: <?= htmlspecialchars($ultimaVerificacion['usuario_verificador'] ?? '-') ?>
-                    <?php if (!empty($ultimaVerificacion['notas'])): ?>
-                        <br><span class="text-muted">Notas: <?= nl2br(htmlspecialchars($ultimaVerificacion['notas'])) ?></span>
-                    <?php endif; ?>
-                </p>
-            <?php else: ?>
-                <p class="text-muted small mb-3">Aún no se ha registrado ninguna verificación para este equipo.</p>
-            <?php endif; ?>
-
-            <form method="post" class="row g-3">
-                <input type="hidden" name="registrar_verificacion" value="1">
-                <div class="col-md-4">
-                    <label class="form-label small mb-1">Ubicación verificada</label>
-                    <input
-                        type="text"
-                        name="ubicacion_verificada"
-                        class="form-control"
-                        value="<?= htmlspecialchars((string)$equipo['ubicacion']) ?>"
-                        required
-                    >
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small mb-1">Estado verificado</label>
-                    <select name="estado_verificado" class="form-select">
-                        <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado'] as $estadoOpt): ?>
-                            <option value="<?= $estadoOpt ?>" <?= $equipo['estado'] === $estadoOpt ? 'selected' : '' ?>>
-                                <?= $estadoOpt ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-12">
-                    <label class="form-label small mb-1">Notas de verificación (opcional)</label>
-                    <textarea name="notas_verificacion" rows="2" class="form-control" placeholder="Condición física, etiquetas, incidencias..."></textarea>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="1" id="actualizar_equipo" name="actualizar_equipo" checked>
-                        <label class="form-check-label" for="actualizar_equipo">
-                            Actualizar ficha del equipo con esta ubicación y estado
-                        </label>
-                    </div>
-                </div>
-                <div class="col-md-6 text-end">
-                    <button type="submit" class="btn btn-primary">Registrar verificación</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <h4>Información del equipo</h4>
     <table class="table table-bordered">
         <tr>
@@ -504,37 +441,6 @@ require_once __DIR__ . '/includes/header.php';
             </td>
         </tr>
     <?php endif; ?>
-        <?php if ($reemplazo): ?>
-            <tr>
-                <th>Equipo de reemplazo</th>
-                <td>
-                    <?php if ($reemplazo['id'] !== null): ?>
-                        <a href="equipo_ver.php?id=<?= (int)$reemplazo['id'] ?>">
-                            <?= htmlspecialchars($reemplazo['etiqueta'] ?: ('EQ-' . $reemplazo['id'])) ?>
-                        </a>
-                        <?= htmlspecialchars(trim(($reemplazo['marca'] ?? '') . ' ' . ($reemplazo['modelo'] ?? ''))) ?>
-                    <?php else: ?>
-                        <span class="text-muted">EQ-<?= (int)$reemplazo['equipo_new_id'] ?> (ficha no disponible)</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        <?php endif; ?>
-        <?php if ($sustituido): ?>
-            <tr>
-                <th>Sustituye a</th>
-                <td>
-                    <?php if ($sustituido['id'] !== null): ?>
-                        <a href="equipo_ver.php?id=<?= (int)$sustituido['id'] ?>">
-                            <?= htmlspecialchars($sustituido['etiqueta'] ?: ('EQ-' . $sustituido['id'])) ?>
-                        </a>
-                        <?= htmlspecialchars(trim(($sustituido['marca'] ?? '') . ' ' . ($sustituido['modelo'] ?? ''))) ?>
-                    <?php else: ?>
-                        <span class="text-muted">EQ-<?= (int)$sustituido['equipo_old_id'] ?> (ficha no disponible)</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        <?php endif; ?>
-
         <tr><th>Tipo</th> <td><?= htmlspecialchars($equipo['tipo']) ?></td></tr>
         <tr><th>Marca</th> <td><?= htmlspecialchars($equipo['marca']) ?></td></tr>
         <tr><th>Modelo</th> <td><?= htmlspecialchars($equipo['modelo']) ?></td></tr>
@@ -691,6 +597,89 @@ require_once __DIR__ . '/includes/header.php';
         </tr>
         <tr><th>Creado en</th> <td><?= htmlspecialchars($equipo['creado_en']) ?></td></tr>
     </table>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Control de inventario</strong>
+            <?php if ($ultimaVerificacion): ?>
+                <?php
+                    $fechaVerifObj = new DateTime($ultimaVerificacion['fecha']);
+                    $diasDiff = (int)(new DateTime())->diff($fechaVerifObj)->format('%a');
+                    $badgeClass = 'bg-danger';
+                    $badgeText  = 'Fuera de plazo';
+                    if ($diasDiff <= 60) {
+                        $badgeClass = 'bg-success';
+                        $badgeText  = 'Al día';
+                    } elseif ($diasDiff <= 90) {
+                        $badgeClass = 'bg-warning text-dark';
+                        $badgeText  = 'Revisar pronto';
+                    }
+                ?>
+                <span class="badge rounded-pill <?= $badgeClass ?>">
+                    <?= htmlspecialchars($badgeText) ?> · <?= htmlspecialchars($diasDiff) ?> días
+                </span>
+            <?php else: ?>
+                <span class="badge bg-secondary">Sin controles previos</span>
+            <?php endif; ?>
+        </div>
+        <div class="card-body">
+            <?php if ($ultimaVerificacion): ?>
+                <p class="small mb-3">
+                    Última verificación: <strong><?= htmlspecialchars($fechaVerifObj->format('Y-m-d H:i')) ?></strong>
+                    · Ubicación: <?= htmlspecialchars((string)$ultimaVerificacion['ubicacion'] ?? '-') ?>
+                    · Estado: <?= htmlspecialchars($ultimaVerificacion['estado_equipo'] ?? '-') ?>
+                    · IP: <?= htmlspecialchars($ultimaVerificacion['ip'] ?? '-') ?>
+                    · Sección: <?= htmlspecialchars($ultimaVerificacion['seccion'] ?? '-') ?>
+                    · Depto: <?= htmlspecialchars($ultimaVerificacion['departamento'] ?? '-') ?>
+                    · Verificado por: <?= htmlspecialchars($ultimaVerificacion['usuario_verificador'] ?? '-') ?>
+                    <?php if (!empty($ultimaVerificacion['notas'])): ?>
+                        <br><span class="text-muted">Notas: <?= nl2br(htmlspecialchars($ultimaVerificacion['notas'])) ?></span>
+                    <?php endif; ?>
+                </p>
+            <?php else: ?>
+                <p class="text-muted small mb-3">Aún no se ha registrado ninguna verificación para este equipo.</p>
+            <?php endif; ?>
+
+            <form method="post" class="row g-3">
+                <input type="hidden" name="registrar_verificacion" value="1">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Ubicación verificada</label>
+                    <input
+                        type="text"
+                        name="ubicacion_verificada"
+                        class="form-control"
+                        value="<?= htmlspecialchars((string)$equipo['ubicacion']) ?>"
+                        required
+                    >
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Estado verificado</label>
+                    <select name="estado_verificado" class="form-select">
+                        <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado'] as $estadoOpt): ?>
+                            <option value="<?= $estadoOpt ?>" <?= $equipo['estado'] === $estadoOpt ? 'selected' : '' ?>>
+                                <?= $estadoOpt ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label small mb-1">Notas de verificación (opcional)</label>
+                    <textarea name="notas_verificacion" rows="2" class="form-control" placeholder="Condición física, etiquetas, incidencias..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="1" id="actualizar_equipo" name="actualizar_equipo" checked>
+                        <label class="form-check-label" for="actualizar_equipo">
+                            Actualizar ficha del equipo con esta ubicación y estado
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <button type="submit" class="btn btn-primary">Registrar verificación</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <?php if (!empty($adjuntosEquipo)): ?>
         <div class="card mb-4">
             <div class="card-header"><strong>Adjuntos</strong></div>

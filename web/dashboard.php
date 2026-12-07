@@ -395,6 +395,13 @@ $ultimosEquipos = $pdo->query("
 
     <h1 class="h3 mb-3">Panel general de inventario</h1>
 
+    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Accesos rápidos">
+        <a href="index.php" class="btn btn-primary">Buscar equipos</a>
+        <a href="telefonos.php" class="btn btn-outline-primary">Teléfonos</a>
+        <a href="sims.php" class="btn btn-outline-primary">Tarjetas SIM</a>
+        <a href="averias_list.php" class="btn btn-outline-primary">Averías</a>
+        <a href="verificaciones.php" class="btn btn-outline-primary">Controles de inventario</a>
+    </nav>
     <!-- ========== FILA 1: CARDS KPI ========== -->
     <div class="row g-3">
 
