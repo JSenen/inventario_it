@@ -516,7 +516,7 @@ $isAverias = ($currentPage === 'averias_list.php') || str_starts_with($currentPa
 $isRevistas = ($currentPage === 'verificaciones.php');
 $isManual = ($currentPage === 'manual_usuario.php');
 $isUsuarioAsociado = ($currentPage === 'usuario_asociado.php');
-$isAdmin = ($currentPage === 'admin_catalogos.php') || ($currentPage === 'verificaciones_reportes.php');
+$isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php'], true);
 $isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
 $isLogs = ($currentPage === 'actividad_logs.php');
 ?>
@@ -604,6 +604,9 @@ $isLogs = ($currentPage === 'actividad_logs.php');
                 &#9881; Administración
             </a>
             <ul class="dropdown-menu <?= $isAdmin ? 'show' : '' ?>" aria-labelledby="adminDropdown">
+                <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+                    <li><a class="dropdown-item <?= $currentPage === 'admin_datos.php' ? 'active' : '' ?>" href="admin_datos.php">Editor de datos</a></li>
+                <?php endif; ?>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'usuarios' ? 'active' : '' ?>" href="admin_catalogos.php?tab=usuarios">Usuarios</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'puestos' ? 'active' : '' ?>" href="admin_catalogos.php?tab=Puestos">Puestos</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'ubicaciones' ? 'active' : '' ?>" href="admin_catalogos.php?tab=ubicaciones">Ubicaciones</a></li>

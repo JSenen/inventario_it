@@ -158,6 +158,29 @@ php -r "echo hash('sha3-256', 'TuClaveSegura') . PHP_EOL;"
 - Administración catálogos: `web/admin_catalogos.php`
 - Logs (solo admin): `web/actividad_logs.php`
 
+
+## Editor de datos
+
+Abre **Administración → Editor de datos** con una cuenta administradora. Puedes filtrar, ordenar y exportar las tablas a CSV, editar celdas, aplicar un valor común a las filas seleccionadas o pegar datos tabulados de Excel. Para pegar desde Excel, incluye la columna **id** y los nombres exactos de las columnas editables. Revisa los valores anteriores y nuevos y confirma el lote. Cada lote admite hasta 200 filas y 2000 celdas. Las relaciones, las asignaciones, los estados y los movimientos que necesitan reglas específicas se consultan en el editor y se modifican desde sus pantallas.
+
+### Consola SQL
+
+Crea una cuenta **dedicada y de solo lectura** en MariaDB. Concede únicamente SELECT sobre las tablas o columnas de inventario que necesites. Este ejemplo habilita un conjunto de columnas de equipos, teléfonos, SIM y materiales. Cambia la contraseña del ejemplo por una generada para tu instalación.
+
+~~~sql
+CREATE USER 'inventario_consulta'@'%' IDENTIFIED BY 'REEMPLAZAR_POR_UN_SECRETO';
+GRANT SELECT (id, etiqueta, marca, modelo, estado, ubicacion)
+    ON inventario_it.equipos TO 'inventario_consulta'@'%';
+GRANT SELECT (id, marca, modelo, estado, ubicacion)
+    ON inventario_it.telefonos TO 'inventario_consulta'@'%';
+GRANT SELECT (id, numero, operador, estado)
+    ON inventario_it.sims TO 'inventario_consulta'@'%';
+GRANT SELECT (id, referencia, descripcion, stock_actual, stock_minimo)
+    ON inventario_it.materiales TO 'inventario_consulta'@'%';
+~~~
+
+Configura **INVENTARIO_SQL_USER** e **INVENTARIO_SQL_PASSWORD** en el entorno del despliegue (por ejemplo, en el archivo local de variables de Docker Compose) y recrea el servicio PHP. **INVENTARIO_SQL_HOST** es opcional y utiliza `db` por defecto. Con permisos por columna, indica las columnas explícitamente en la consulta. La consola admite una consulta SELECT por ejecución, con un máximo de 500 filas y un límite de tiempo de 5 segundos. El editor de tablas funciona independientemente de esta cuenta.
+
 ## Logging y auditoría
 
 Helper central: `web/includes/logger.php`.

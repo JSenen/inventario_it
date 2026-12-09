@@ -15,7 +15,12 @@ if ($id_origen <= 0) {
 }
 
 // Equipo que se va a renovar
-$stmtOrigen = $pdo->prepare("SELECT * FROM equipos WHERE id = :id");
+$stmtOrigen = $pdo->prepare("
+    SELECT e.*, s.nombre AS seccion_nombre
+    FROM equipos e
+    LEFT JOIN secciones s ON s.id = e.seccion_id
+    WHERE e.id = :id
+");
 $stmtOrigen->execute([':id' => $id_origen]);
 $equipo_origen = $stmtOrigen->fetch(PDO::FETCH_ASSOC);
 
@@ -28,10 +33,27 @@ $equipoOrigenConMonitores = ($tipoOrigenUpper === 'PC')
     || (strpos($tipoOrigenUpper, 'PORTÁTIL') !== false)
     || ($tipoOrigenUpper === 'PTI');
 
-// IP principal del equipo origen (si existe)
-$stmtIpOrigen = $pdo->prepare("SELECT * FROM ips_equipos WHERE equipo_id = :id AND es_principal = 1 LIMIT 1");
-$stmtIpOrigen->execute([':id' => $id_origen]);
-$ip_origen = $stmtIpOrigen->fetch(PDO::FETCH_ASSOC);
+$stmtIpsOrigen = $pdo->prepare("
+    SELECT ie.ip, ie.mac, ie.es_principal, r.nombre AS red_nombre
+    FROM ips_equipos ie
+    LEFT JOIN redes r ON r.id = ie.red_id
+    WHERE ie.equipo_id = :id
+    ORDER BY ie.es_principal DESC, ie.id
+");
+$stmtIpsOrigen->execute([':id' => $id_origen]);
+$ips_origen = $stmtIpsOrigen->fetchAll(PDO::FETCH_ASSOC);
+$ip_origen = !empty($ips_origen[0]['es_principal']) ? $ips_origen[0] : null;
+
+// Las salidas de almacén permiten consultar el material utilizado en el equipo original.
+$stmtMateriales = $pdo->prepare("
+    SELECT m.id, m.referencia, m.descripcion, m.unidad, mm.cantidad, mm.fecha
+    FROM materiales_movimientos mm
+    JOIN materiales m ON m.id = mm.material_id
+    WHERE mm.equipo_id = :id AND mm.tipo = 'SALIDA'
+    ORDER BY mm.fecha DESC, mm.id DESC
+");
+$stmtMateriales->execute([':id' => $id_origen]);
+$materiales_origen = $stmtMateriales->fetchAll(PDO::FETCH_ASSOC);
 
 // Monitores asociados al equipo origen (solo aplica a PC/PORTÁTIL)
 $monitores_origen = [];
@@ -49,10 +71,12 @@ if ($equipoOrigenConMonitores) {
 
 // Candidatos a ser el nuevo equipo (excluye el actual y los dados de baja)
 $stmtCandidatos = $pdo->prepare("
-    SELECT id, etiqueta, numero_serie, marca, modelo, estado, tipo
-    FROM equipos
-    WHERE id <> :id AND (estado IS NULL OR estado <> 'Baja')
-    ORDER BY etiqueta ASC, id ASC
+    SELECT e.id, e.etiqueta, e.numero_serie, e.marca, e.modelo, e.estado, e.tipo,
+           (SELECT ie.ip FROM ips_equipos ie
+            WHERE ie.equipo_id = e.id AND ie.es_principal = 1 ORDER BY ie.id LIMIT 1) AS ip_principal
+    FROM equipos e
+    WHERE e.id <> :id AND (e.estado IS NULL OR e.estado NOT IN ('Baja', 'Baja definitiva'))
+    ORDER BY e.etiqueta ASC, e.id ASC
 ");
 $stmtCandidatos->execute([':id' => $id_origen]);
 $candidatos = $stmtCandidatos->fetchAll(PDO::FETCH_ASSOC);
@@ -92,7 +116,7 @@ $pdo->exec("
 ");
 
 $nuevo_equipo_id  = 0;
-$mantener_ip      = false;
+$mantener_ip      = $ip_origen !== null;
 $trasladar_licencias = false;
 $monitores_accion = 'trasladar';
 $monitor_libre_id = 0;
@@ -119,16 +143,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($monitores_accion, ['trasladar','baja','almacen'], true)) {
         $errores[] = "Acción de monitores no válida.";
     }
-    if (!in_array($trasladar_licencias, [true, false], true)) {
-        $trasladar_licencias = false;
-    }
-
     // Datos del equipo nuevo
     $stmtNuevo = $pdo->prepare("SELECT * FROM equipos WHERE id = :id");
     $stmtNuevo->execute([':id' => $nuevo_equipo_id]);
     $equipo_nuevo = $stmtNuevo->fetch(PDO::FETCH_ASSOC);
     if (!$equipo_nuevo) {
         $errores[] = "El equipo nuevo seleccionado no existe.";
+    } elseif (in_array($equipo_nuevo['estado'], ['Baja', 'Baja definitiva'], true)) {
+        $errores[] = "El equipo nuevo está dado de baja.";
     }
 
     // Si se quiere mantener la IP, verificar que el equipo nuevo no tenga ya principal
@@ -137,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtIpNuevo->execute([':id' => $nuevo_equipo_id]);
         $yaTieneIp = (int)$stmtIpNuevo->fetchColumn();
         if ($yaTieneIp > 0) {
-            $errores[] = "El equipo nuevo ya tiene una IP principal. Elige 'sin IP' o libera su IP antes de renovar.";
+            $errores[] = "El equipo nuevo ya tiene una IP principal. Selecciona «Conservar las IP de ambos equipos» o elige otro sustituto.";
         }
         if (!$ip_origen) {
             $errores[] = "El equipo original no tiene IP principal para trasladar.";
@@ -157,19 +179,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errores)) {
         try {
+            ensureRecibosSchema($pdo);
             $pdo->beginTransaction();
 
-            // 1) Trasladar IP principal si procede
-            if ($mantener_ip && $ip_origen) {
-                $stmtMoveIp = $pdo->prepare("
-                    UPDATE ips_equipos
-                    SET equipo_id = :nuevo
-                    WHERE equipo_id = :origen AND es_principal = 1
+            if ($mantener_ip) {
+                $stmtIps = $pdo->prepare("
+                    SELECT id, equipo_id, ip
+                    FROM ips_equipos
+                    WHERE equipo_id IN (:origen, :nuevo) AND es_principal = 1
+                    ORDER BY equipo_id, id
+                    FOR UPDATE
                 ");
-                $stmtMoveIp->execute([
-                    ':nuevo'  => $nuevo_equipo_id,
-                    ':origen' => $id_origen,
-                ]);
+                $stmtIps->execute([':origen' => $id_origen, ':nuevo' => $nuevo_equipo_id]);
+                $ipsPrincipales = $stmtIps->fetchAll(PDO::FETCH_ASSOC);
+                if (count($ipsPrincipales) !== 1
+                    || (int)$ipsPrincipales[0]['equipo_id'] !== $id_origen
+                    || $ipsPrincipales[0]['ip'] !== $ip_origen['ip']) {
+                    throw new RuntimeException('Las IP principales han cambiado o hay varias asignadas al mismo equipo. Revisa las asignaciones antes de renovar.');
+                }
+
+                // La IP y su red se conservan; la MAC pertenece al equipo de origen.
+                $stmtMoveIp = $pdo->prepare("UPDATE ips_equipos SET equipo_id = :nuevo, mac = NULL WHERE id = :id");
+                $stmtMoveIp->execute([':nuevo' => $nuevo_equipo_id, ':id' => $ipsPrincipales[0]['id']]);
             }
 
             // 2) Gestionar monitores del equipo origen (solo si era PC/PORTÁTIL)
@@ -267,7 +298,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':token'      => $firmaToken,
             ]);
             $renovacionId = (int)$pdo->lastInsertId();
-            ensureRecibosSchema($pdo);
             generarReciboRenovacionPdf($pdo, $renovacionId, false);
 
             $pdo->commit();
@@ -290,7 +320,62 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="container mt-4">
     <h2>Renovar equipo <?= htmlspecialchars($equipo_origen['etiqueta'] ?? $equipo_origen['id']) ?></h2>
-    <p class="text-muted">El equipo renovado mantendrá ubicación, departamento y sección del original.</p>
+    <p class="text-muted">El equipo sustituto heredará la ubicación, el departamento y la sección del original.</p>
+
+    <section class="asset-summary mb-4" aria-labelledby="datos-origen">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="h5 mb-0" id="datos-origen">Datos del equipo original</h3>
+            <a href="equipo_ver.php?id=<?= $id_origen ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Abrir ficha completa</a>
+        </div>
+        <dl>
+            <?php foreach ([
+                'Ubicación' => 'ubicacion',
+                'Departamento' => 'departamento',
+                'Sección' => 'seccion_nombre',
+                'Usuario asignado' => 'usuario_asignado',
+                'Licencias' => 'licencias',
+            ] as $etiqueta => $campo): ?>
+                <div>
+                    <dt><?= htmlspecialchars($etiqueta) ?></dt>
+                    <dd><?= htmlspecialchars(trim($equipo_origen[$campo] ?? '') ?: '—') ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+
+        <h4 class="h6 mt-3">Direcciones IP</h4>
+        <?php if ($ips_origen): ?>
+            <ul class="mb-0">
+                <?php foreach ($ips_origen as $ip): ?>
+                    <li>
+                        <strong><?= htmlspecialchars($ip['ip']) ?></strong>
+                        · <?= $ip['es_principal'] ? 'Principal' : 'Secundaria' ?>
+                        <?php if (!empty($ip['red_nombre'])): ?> · <?= htmlspecialchars($ip['red_nombre']) ?><?php endif; ?>
+                        <?php if (!empty($ip['mac'])): ?> · MAC <?= htmlspecialchars($ip['mac']) ?><?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="text-muted mb-0">No hay IP asignadas.</p>
+        <?php endif; ?>
+
+        <h4 class="h6 mt-3">Material asociado</h4>
+        <?php if ($materiales_origen): ?>
+            <p class="form-text mt-0">Las salidas de almacén se conservan en el historial del equipo original.</p>
+            <ul class="mb-0">
+                <?php foreach ($materiales_origen as $material): ?>
+                    <li>
+                        <a href="material_ver.php?id=<?= (int)$material['id'] ?>" target="_blank" rel="noopener">
+                            <?= htmlspecialchars(trim(($material['referencia'] ?? '') . ' ' . ($material['descripcion'] ?? ''))) ?>
+                        </a>
+                        · <?= htmlspecialchars(trim($material['cantidad'] . ' ' . ($material['unidad'] ?? ''))) ?>
+                        · <?= htmlspecialchars(date('d/m/Y', strtotime($material['fecha']))) ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="text-muted mb-0">No hay salidas de material asociadas.</p>
+        <?php endif; ?>
+    </section>
 
     <?php if ($errores): ?>
         <div class="alert alert-danger">
@@ -334,6 +419,7 @@ require_once __DIR__ . '/includes/header.php';
                         data-modelo="<?= htmlspecialchars($c['modelo'] ?? '') ?>"
                         data-tipo="<?= htmlspecialchars($c['tipo'] ?? '') ?>"
                         data-estado="<?= htmlspecialchars($c['estado'] ?? 'N/A') ?>"
+                        data-ip="<?= htmlspecialchars($c['ip_principal'] ?? '') ?>"
                         data-search="<?= htmlspecialchars($busqueda) ?>"
                         class="<?= $claseOpt ?>"
                         <?= (isset($nuevo_equipo_id) && $nuevo_equipo_id == $c['id']) ? 'selected' : '' ?>>
@@ -349,6 +435,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div><strong>Tipo / Estado:</strong> <span id="r-tipo">-</span> · <span id="r-estado">-</span></div>
                     <div><strong>Marca / Modelo:</strong> <span id="r-marca">-</span> <span id="r-modelo">-</span></div>
                     <div><strong>Serie:</strong> <span id="r-sn">-</span></div>
+                    <div><strong>IP principal:</strong> <span id="r-ip">-</span></div>
                 </div>
             </div>
         </div>
@@ -357,14 +444,19 @@ require_once __DIR__ . '/includes/header.php';
             <label class="form-label"><strong>IP principal</strong></label>
             <div class="form-check">
                 <input class="form-check-input" type="radio" name="mantener_ip" id="ip_si" value="si" <?= $mantener_ip ? 'checked' : '' ?> <?= !empty($ip_origen) ? '' : 'disabled' ?>>
-                <label class="form-check-label" for="ip_si">Trasladar la IP del equipo renovado al nuevo</label>
+                <label class="form-check-label" for="ip_si">Trasladar la IP principal al equipo sustituto</label>
             </div>
             <div class="form-check">
                 <input class="form-check-input" type="radio" name="mantener_ip" id="ip_no" value="no" <?= $mantener_ip ? '' : 'checked' ?>>
-                <label class="form-check-label" for="ip_no">El nuevo se queda sin IP (no se mueve la IP actual)</label>
+                <label class="form-check-label" for="ip_no">Conservar las IP de ambos equipos</label>
             </div>
-            <?php if (!$ip_origen): ?>
-                <small class="text-muted">El equipo original no tiene IP principal.</small>
+            <?php if ($ip_origen): ?>
+                <div class="form-text">Se traslada la IP con su red. La MAC del equipo sustituto se puede indicar en su ficha.</div>
+                <div class="form-text text-danger" id="aviso-conflicto-ip" role="status" hidden>
+                    El sustituto ya tiene IP principal. Selecciona «Conservar las IP de ambos equipos» o elige otro sustituto.
+                </div>
+            <?php else: ?>
+                <div class="form-text">El equipo original no tiene IP principal.</div>
             <?php endif; ?>
         </div>
 
@@ -381,7 +473,7 @@ require_once __DIR__ . '/includes/header.php';
         </div>
 
         <?php if ($equipoOrigenConMonitores): ?>
-        <div id="bloque-monitores-opciones" style="display:none;">
+        <div class="row g-3 mx-0">
             <div class="col-md-6">
                 <label class="form-label"><strong>Monitores actuales (<?= count($monitores_origen) ?>)</strong></label>
                 <?php if ($monitores_origen): ?>
@@ -428,7 +520,6 @@ require_once __DIR__ . '/includes/header.php';
                 <option value="Almacén" <?= ($estado_viejo ?? '') === 'Almacén' ? 'selected' : '' ?>>Almacén</option>
                 <option value="Baja" <?= ($estado_viejo ?? '') === 'Baja' ? 'selected' : '' ?>>Baja</option>
             </select>
-            <small class="text-muted">El nuevo heredará ubicación/departamento/sección del original.</small>
         </div>
 
         <div class="col-12 mt-3">
@@ -443,7 +534,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const filtro = document.getElementById('filtro_equipo');
     const select = document.getElementById('nuevo_equipo_id');
     const resumen = document.getElementById('resumen-nuevo');
-    const bloqueMonitores = document.getElementById('bloque-monitores-opciones');
+    const trasladarIp = document.getElementById('ip_si');
+    const avisoIp = document.getElementById('aviso-conflicto-ip');
     const campos = {
         etiqueta: document.getElementById('r-etiqueta'),
         tipo: document.getElementById('r-tipo'),
@@ -451,10 +543,14 @@ document.addEventListener('DOMContentLoaded', function () {
         marca: document.getElementById('r-marca'),
         modelo: document.getElementById('r-modelo'),
         sn: document.getElementById('r-sn'),
+        ip: document.getElementById('r-ip'),
     };
 
     function mostrarResumen() {
         const opt = select.options[select.selectedIndex];
+        if (avisoIp) {
+            avisoIp.hidden = !(opt && opt.dataset.ip && trasladarIp.checked);
+        }
         if (!opt || !opt.value) {
             resumen.style.display = 'none';
             return;
@@ -467,11 +563,8 @@ document.addEventListener('DOMContentLoaded', function () {
         campos.marca.textContent    = opt.dataset.marca || '';
         campos.modelo.textContent   = opt.dataset.modelo || '';
         campos.sn.textContent       = opt.dataset.sn || '-';
+        campos.ip.textContent       = opt.dataset.ip || 'Sin IP principal';
         resumen.style.display = 'block';
-        if (bloqueMonitores) {
-            bloqueMonitores.style.display = 'flex';
-            bloqueMonitores.classList.add('row', 'g-3');
-        }
     }
 
     function filtrarOpciones() {
@@ -491,6 +584,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (filtro && select) {
         filtro.addEventListener('input', filtrarOpciones);
         select.addEventListener('change', mostrarResumen);
+        document.querySelectorAll('input[name="mantener_ip"]').forEach(opcion => {
+            opcion.addEventListener('change', mostrarResumen);
+        });
         filtrarOpciones();
         mostrarResumen();
     }
