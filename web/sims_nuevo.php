@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $numeroAlfil = $_POST['numero_alfil'] ?? '';
     $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
     if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
-        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+        $errores['numero_alfil'] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
     }
     $numero      = trim($_POST['numero'] ?? '');
     $numeroCorto = trim($_POST['numero_corto'] ?? '');
@@ -110,38 +110,31 @@ $operadores = $pdo->query("
 require_once 'includes/header.php';
 ?>
 
-<div class="container mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-            <h2 class="mb-0">Nueva SIM</h2>
-            <div class="text-muted small">Alta de tarjeta SIM para inventario y asignación posterior.</div>
-        </div>
-        <a href="sims.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Volver al listado
-        </a>
-    </div>
+<div>
+    <header class="asset-create-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 class="h3 mb-0">Nueva SIM</h1>
+        <a href="sims.php" class="btn btn-outline-secondary btn-sm">← Volver al listado</a>
+    </header>
 
-    <?php if (!empty($errores)): ?>
-        <div class="alert alert-danger mb-3">
-            <div class="fw-semibold mb-1">No se ha podido guardar la SIM:</div>
-            <?php foreach ($errores as $e): ?>
-                <div>&bull; <?= htmlspecialchars($e) ?></div>
+    <?php if ($errores): ?>
+        <div class="alert alert-danger" role="alert">
+            <p class="mb-0 fw-semibold">Revisa los datos del formulario.</p>
+            <?php foreach ($errores as $campo => $mensaje): ?>
+                <?php if (is_int($campo)): ?>
+                    <div><?= htmlspecialchars($mensaje) ?></div>
+                <?php endif; ?>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
 
-    <form method="post" autocomplete="off" enctype="multipart/form-data">
+    <form class="asset-create-form" method="post" autocomplete="off" enctype="multipart/form-data">
         <div class="card mb-3">
-            <div class="card-header fw-semibold">Identificación y estado</div>
+            <h2 class="card-header">Identificación y estado</h2>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
-                        <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($old['numero_alfil']) ?>">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Etiqueta</label>
-                        <input
+                        <label class="form-label" for="etiqueta">Etiqueta</label>
+                        <input id="etiqueta"
                             type="text"
                             name="etiqueta"
                             class="form-control campo-etiqueta"
@@ -152,8 +145,15 @@ require_once 'includes/header.php';
                         <div class="form-text">Código interno visible en listados y búsquedas.</div>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Estado</label>
-                        <select name="estado" class="form-select">
+                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                        <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control<?= isset($errores['numero_alfil']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($old['numero_alfil']) ?>"<?= isset($errores['numero_alfil']) ? ' aria-invalid="true" aria-describedby="numero_alfil-error"' : '' ?>>
+                        <?php if (isset($errores['numero_alfil'])): ?>
+                            <div id="numero_alfil-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_alfil']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="estado">Estado</label>
+                        <select id="estado" name="estado" class="form-select">
                             <?php
                             $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada', 'Botiquín'];
                             foreach ($estados as $est):
@@ -168,13 +168,13 @@ require_once 'includes/header.php';
         </div>
 
         <div class="card mb-3">
-            <div class="card-header fw-semibold">Línea y operador</div>
+            <h2 class="card-header">Línea y operador</h2>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Número</label>
-                        <input
-                            type="text"
+                        <label class="form-label" for="numero">Número de línea</label>
+                        <input id="numero"
+                            type="tel"
                             name="numero"
                             class="form-control sim-numero-destacado"
                             value="<?= htmlspecialchars($old['numero']) ?>"
@@ -182,8 +182,8 @@ require_once 'includes/header.php';
                         >
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Número corto</label>
-                        <input
+                        <label class="form-label" for="numero_corto">Número corto</label>
+                        <input id="numero_corto"
                             type="text"
                             name="numero_corto"
                             class="form-control"
@@ -192,8 +192,8 @@ require_once 'includes/header.php';
                         >
                     </div>
                     <div class="col-md-5">
-                        <label class="form-label">ICCID</label>
-                        <input
+                        <label class="form-label" for="iccid">ICCID</label>
+                        <input id="iccid"
                             type="text"
                             name="iccid"
                             class="form-control"
@@ -202,8 +202,8 @@ require_once 'includes/header.php';
                         >
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Operador</label>
-                        <input
+                        <label class="form-label" for="operador">Operador</label>
+                        <input id="operador"
                             type="text"
                             name="operador"
                             class="form-control"
@@ -222,12 +222,12 @@ require_once 'includes/header.php';
         </div>
 
         <div class="card mb-3">
-            <div class="card-header fw-semibold">Seguridad y notas</div>
+            <h2 class="card-header">Seguridad y notas</h2>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">PIN</label>
-                        <input
+                    <div class="col-md-6">
+                        <label class="form-label" for="pin">PIN</label>
+                        <input id="pin"
                             type="text"
                             name="pin"
                             class="form-control"
@@ -235,9 +235,9 @@ require_once 'includes/header.php';
                             placeholder="PIN"
                         >
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">PUK</label>
-                        <input
+                    <div class="col-md-6">
+                        <label class="form-label" for="puk">PUK</label>
+                        <input id="puk"
                             type="text"
                             name="puk"
                             class="form-control"
@@ -246,8 +246,8 @@ require_once 'includes/header.php';
                         >
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Observaciones</label>
-                        <textarea
+                        <label class="form-label" for="observaciones">Observaciones</label>
+                        <textarea id="observaciones"
                             name="observaciones"
                             class="form-control"
                             rows="3"
@@ -259,19 +259,17 @@ require_once 'includes/header.php';
         </div>
 
         <div class="card mb-3">
-            <div class="card-header fw-semibold">Adjuntos</div>
+            <h2 class="card-header">Adjuntos</h2>
             <div class="card-body">
-                <label class="form-label">Subir uno o varios archivos</label>
-                <input type="file" name="adjuntos[]" class="form-control" multiple>
+                <label class="form-label" for="adjuntos">Subir uno o varios archivos</label>
+                <input id="adjuntos" type="file" name="adjuntos[]" class="form-control" multiple>
                 <div class="form-text">Puedes adjuntar contratos, documentación del operador o cualquier otro fichero.</div>
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-success">
-                <i class="bi bi-save"></i> Guardar SIM
-            </button>
-            <a href="sims.php" class="btn btn-secondary">Cancelar</a>
+        <div class="asset-create-actions d-flex flex-wrap justify-content-end gap-2">
+            <a href="sims.php" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-success">Crear SIM</button>
         </div>
     </form>
 </div>

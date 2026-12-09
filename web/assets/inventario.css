@@ -61,3 +61,54 @@ body {
     overflow-wrap: anywhere;
 }
 
+.asset-create-header {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #dfe6ef;
+}
+
+.asset-create-form > .card,
+.asset-create-form > .row .card {
+    border: 1px solid #dfe6ef;
+    border-radius: .75rem;
+    box-shadow: 0 .125rem .375rem rgb(23 36 59 / 6%);
+}
+
+.asset-create-form .card-header {
+    padding: .8rem 1rem;
+    background: #f0f4f9;
+    border-bottom-color: #dfe6ef;
+    color: #17243b;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.asset-create-form .form-label {
+    font-weight: 600;
+}
+
+.asset-create-form .asset-create-required {
+    color: #b02a37;
+}
+
+.asset-create-form .asset-create-conditional .form-label {
+    color: #245482;
+}
+
+.asset-create-form .asset-create-state-dot {
+    display: inline-block;
+    width: .625rem;
+    height: .625rem;
+    margin-right: .25rem;
+    border-radius: 50%;
+}
+
+.asset-create-form .sim-numero-destacado {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.asset-create-actions {
+    margin-top: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid #dfe6ef;
+}

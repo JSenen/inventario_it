@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $numeroAlfil = $_POST['numero_alfil'] ?? '';
     $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
     if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
-        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+        $errores['numero_alfil'] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
     }
     $num_serie  = trim($_POST['numero_serie'] ?? '');
     $usuario    = trim($_POST['usuario_asignado'] ?? '');
@@ -60,8 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $obs        = trim($_POST['observaciones'] ?? '');
     $sim_id_nueva = $_POST['sim_id'] ?? '';
 
-    if ($marca === '' || $modelo === '' || $imei === '') {
-        $errores[] = "Marca, Modelo e IMEI son obligatorios.";
+    foreach (['marca' => $marca, 'modelo' => $modelo, 'imei' => $imei] as $campo => $valor) {
+        if ($valor === '') {
+            $errores[$campo] = 'Este campo es obligatorio.';
+        }
     }
 
     // --- Gestión de imagen ---
@@ -84,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (move_uploaded_file($_FILES['imagen_nueva']['tmp_name'], $rutaFisica)) {
             $imagenRuta = $rutaRelativa;
         } else {
-            $errores[] = "No se pudo guardar la nueva imagen del teléfono.";
+            $errores['imagen_nueva'] = "No se pudo guardar la nueva imagen del teléfono.";
         }
     }
     // --- Fin gestión de imagen ---
@@ -155,221 +157,233 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-//$imagenSeleccionada = $_POST['imagen_existente'] ?? '';
+$imagenSeleccionada = $_POST['imagen_existente'] ?? '';
 
 require_once 'includes/header.php';
 ?>
 
-<div class="container mt-4">
-    <h2>Nuevo teléfono móvil</h2>
+<header class="asset-create-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Nuevo teléfono móvil</h1>
+    <a href="telefonos.php" class="btn btn-outline-secondary btn-sm">← Volver al listado</a>
+</header>
 
     <?php if ($errores): ?>
-        <div class="alert alert-danger">
-            <?php foreach ($errores as $e): ?>
-                <div><?= htmlspecialchars($e) ?></div>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-
-    <form method="post" enctype="multipart/form-data">
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
-                <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($numeroAlfil ?? '') ?>">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Etiqueta</label>
-                <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Marca</label>
-                <input type="text" name="marca" class="form-control" required>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Modelo</label>
-                <input type="text" name="modelo" class="form-control" required>
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">IMEI</label>
-                <input type="text" name="imei" class="form-control" required>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Número de serie</label>
-                <input type="text" name="numero_serie" class="form-control">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Usuario asignado</label>
-                <input type="text" name="usuario_asignado" class="form-control">
-            </div>
-            <div class="row">
-
-        <div class="col-md-4 mb-3">
-        <label class="form-label">Ubicación</label>
-        <select name="ubicacion" class="form-select">
-            <option value="">-- Seleccione ubicación --</option>
-            <?php foreach ($ubicaciones as $u): 
-                $nombre = $u['nombre'];
-                $selected = (isset($_POST['ubicacion']) && $_POST['ubicacion'] === $nombre) ? 'selected' : '';
-            ?>
-                <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
-                    <?= htmlspecialchars($nombre) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
+    <div class="alert alert-danger" role="alert">
+        <p class="mb-0 fw-semibold">Revisa los datos del formulario.</p>
+        <?php foreach ($errores as $campo => $mensaje): ?>
+            <?php if (is_int($campo)): ?>
+                <div><?= htmlspecialchars($mensaje) ?></div>
+            <?php endif; ?>
+        <?php endforeach; ?>
     </div>
-    
-    <div class="col-md-4 mb-3">
-        <label class="form-label">Departamento</label>
-        <select name="departamento" class="form-select">
-            <option value="">-- Seleccione departamento --</option>
-            <?php foreach ($departamentos as $d): 
-                $nombre = $d['nombre'];
-                $selected = (isset($_POST['departamento']) && $_POST['departamento'] === $nombre) ? 'selected' : '';
-            ?>
-                <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
-                    <?= htmlspecialchars($nombre) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
+<?php endif; ?>
 
-   
-
-    <div class="col-md-4 mb-3">
-        <label class="form-label">Sección</label>
-        <select name="seccion" class="form-select">
-            <option value="">-- Seleccione sección --</option>
-            <?php foreach ($secciones as $s): 
-                $nombre = $s['nombre'];
-                $selected = (isset($_POST['seccion']) && $_POST['seccion'] === $nombre) ? 'selected' : '';
-            ?>
-                <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
-                    <?= htmlspecialchars($nombre) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-</div>
-
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Estado</label>
-                <select name="estado" class="form-select">
-                    <option value="Activo">Activo</option>
-                    <option value="Almacén" selected>Almacén</option>
-                    <option value="Prestado">Prestado</option>
-                    <option value="Averiado">Averiado</option>
-                    <option value="Baja">Baja</option>
-                    <option value="Baja definitiva">Baja definitiva</option>
-                    <option value="Extraviado">Extraviado</option>
-                </select>
+<form class="asset-create-form" method="post" enctype="multipart/form-data">
+    <p class="form-text mt-0 mb-3">Los campos marcados con <span class="asset-create-required">*</span> son obligatorios.</p>
+    <section class="card mb-3">
+        <h2 class="card-header">Identificación</h2>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="etiqueta">Etiqueta</label>
+                    <input id="etiqueta" type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                    <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                    <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control<?= isset($errores['numero_alfil']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($numeroAlfil ?? '') ?>"<?= isset($errores['numero_alfil']) ? ' aria-invalid="true" aria-describedby="numero_alfil-error"' : '' ?>>
+                    <?php if (isset($errores['numero_alfil'])): ?>
+                        <div id="numero_alfil-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_alfil']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="marca">Marca <span class="asset-create-required" aria-hidden="true">*</span></label>
+                    <input id="marca" type="text" name="marca" class="form-control<?= isset($errores['marca']) ? ' is-invalid' : '' ?>" required value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>"<?= isset($errores['marca']) ? ' aria-invalid="true" aria-describedby="marca-error"' : '' ?>>
+                    <?php if (isset($errores['marca'])): ?>
+                        <div id="marca-error" class="invalid-feedback"><?= htmlspecialchars($errores['marca']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="modelo">Modelo <span class="asset-create-required" aria-hidden="true">*</span></label>
+                    <input id="modelo" type="text" name="modelo" class="form-control<?= isset($errores['modelo']) ? ' is-invalid' : '' ?>" required value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>"<?= isset($errores['modelo']) ? ' aria-invalid="true" aria-describedby="modelo-error"' : '' ?>>
+                    <?php if (isset($errores['modelo'])): ?>
+                        <div id="modelo-error" class="invalid-feedback"><?= htmlspecialchars($errores['modelo']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label" for="imei">IMEI <span class="asset-create-required" aria-hidden="true">*</span></label>
+                    <input id="imei" type="text" name="imei" class="form-control<?= isset($errores['imei']) ? ' is-invalid' : '' ?>" required value="<?= htmlspecialchars($_POST['imei'] ?? '') ?>"<?= isset($errores['imei']) ? ' aria-invalid="true" aria-describedby="imei-error"' : '' ?>>
+                    <?php if (isset($errores['imei'])): ?>
+                        <div id="imei-error" class="invalid-feedback"><?= htmlspecialchars($errores['imei']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" for="numero_serie">Número de serie</label>
+                    <input id="numero_serie" type="text" name="numero_serie" class="form-control" value="<?= htmlspecialchars($_POST['numero_serie'] ?? '') ?>">
+                </div>
             </div>
         </div>
+    </section>
 
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Fecha alta</label>
-                <input type="date" name="fecha_alta" class="form-control" value="<?= date('Y-m-d') ?>">
+    <section class="card mb-3">
+        <h2 class="card-header">Asignación y ubicación</h2>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="usuario_asignado">Usuario asignado</label>
+                    <input id="usuario_asignado" type="text" name="usuario_asignado" class="form-control" value="<?= htmlspecialchars($_POST['usuario_asignado'] ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="sim_id">Asignar SIM <span class="form-text fw-normal">(opcional)</span></label>
+                    <select id="sim_id" name="sim_id" class="form-select">
+                        <option value="">-- Sin SIM --</option>
+                        <?php foreach ($simsDisponibles as $sim): ?>
+                            <option value="<?= (int)$sim['id'] ?>" <?= (int)($_POST['sim_id'] ?? 0) === (int)$sim['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($sim['numero']) ?><?= ($sim['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($sim['etiqueta']) : '' ?> (<?= htmlspecialchars($sim['operador']) ?>)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="ubicacion">Ubicación</label>
+                    <select id="ubicacion" name="ubicacion" class="form-select">
+                        <option value="">-- Seleccione ubicación --</option>
+                        <?php foreach ($ubicaciones as $u):
+                            $nombre = $u['nombre'];
+                            $selected = (isset($_POST['ubicacion']) && $_POST['ubicacion'] === $nombre) ? 'selected' : '';
+                        ?>
+                            <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
+                                <?= htmlspecialchars($nombre) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="departamento">Departamento</label>
+                    <select id="departamento" name="departamento" class="form-select">
+                        <option value="">-- Seleccione departamento --</option>
+                        <?php foreach ($departamentos as $d):
+                            $nombre = $d['nombre'];
+                            $selected = (isset($_POST['departamento']) && $_POST['departamento'] === $nombre) ? 'selected' : '';
+                        ?>
+                            <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
+                                <?= htmlspecialchars($nombre) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="seccion">Sección</label>
+                    <select id="seccion" name="seccion" class="form-select">
+                        <option value="">-- Seleccione sección --</option>
+                        <?php foreach ($secciones as $s):
+                            $nombre = $s['nombre'];
+                            $selected = (isset($_POST['seccion']) && $_POST['seccion'] === $nombre) ? 'selected' : '';
+                        ?>
+                            <option value="<?= htmlspecialchars($nombre) ?>" <?= $selected ?>>
+                                <?= htmlspecialchars($nombre) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
-            <!-- <div class="col-md-4 mb-3">
-                <label class="form-label">Proveedor</label>
-                <input type="text" name="proveedor" class="form-control">
+        </div>
+    </section>
+
+    <section class="card mb-3">
+        <h2 class="card-header">Estado y seguimiento</h2>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="estado">Estado</label>
+                    <select id="estado" name="estado" class="form-select">
+                        <option value="Activo" <?= ($_POST['estado'] ?? 'Almacén') === 'Activo' ? 'selected' : '' ?>>Activo</option>
+                        <option value="Almacén" <?= ($_POST['estado'] ?? 'Almacén') === 'Almacén' ? 'selected' : '' ?>>Almacén</option>
+                        <option value="Prestado" <?= ($_POST['estado'] ?? 'Almacén') === 'Prestado' ? 'selected' : '' ?>>Prestado</option>
+                        <option value="Averiado" <?= ($_POST['estado'] ?? 'Almacén') === 'Averiado' ? 'selected' : '' ?>>Averiado</option>
+                        <option value="Baja" <?= ($_POST['estado'] ?? 'Almacén') === 'Baja' ? 'selected' : '' ?>>Baja</option>
+                        <option value="Baja definitiva" <?= ($_POST['estado'] ?? 'Almacén') === 'Baja definitiva' ? 'selected' : '' ?>>Baja definitiva</option>
+                        <option value="Extraviado" <?= ($_POST['estado'] ?? 'Almacén') === 'Extraviado' ? 'selected' : '' ?>>Extraviado</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="fecha_alta">Fecha alta</label>
+                    <input id="fecha_alta" type="date" name="fecha_alta" class="form-control" value="<?= htmlspecialchars($_POST['fecha_alta'] ?? date('Y-m-d')) ?>">
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="observaciones">Observaciones</label>
+                    <textarea id="observaciones" name="observaciones" class="form-control" rows="3"><?= htmlspecialchars($_POST['observaciones'] ?? '') ?></textarea>
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Coste (€)</label>
-                <input type="number" step="0.01" name="coste" class="form-control">
-            </div> -->
         </div>
+    </section>
 
-        <!-- Selección de SIM -->
-        <div class="mb-3">
-            <label class="form-label"><b>Asignar SIM (opcional)</b></label>
-            <select name="sim_id" class="form-select">
-                <option value="">-- Sin SIM --</option>
-                <?php foreach ($simsDisponibles as $sim): ?>
-                    <option value="<?= (int)$sim['id'] ?>">
-                        <?= htmlspecialchars($sim['numero']) ?><?= ($sim['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($sim['etiqueta']) : '' ?> (<?= htmlspecialchars($sim['operador']) ?>)
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Observaciones</label>
-            <textarea name="observaciones" class="form-control"></textarea>
-        </div>
-
-        <div class="card mb-3 shadow-sm">
-            <div class="card-header py-2">
-                <strong>Adjuntos</strong>
+    <section class="card mb-3">
+        <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h6 mb-0">Imagen y adjuntos</h2>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#galeriaImagenes">Elegir existente</button>
+                <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="limpiarImagen">Quitar selección</button>
             </div>
-            <div class="card-body">
-                <label class="form-label">Subir uno o varios archivos</label>
-                <input type="file" name="adjuntos[]" class="form-control" multiple>
+        </div>
+        <div class="card-body">
+            <input type="hidden" name="imagen_existente" id="imagen_existente" value="<?= htmlspecialchars($imagenSeleccionada ?? '') ?>">
+            <div class="text-center mb-3">
+                <img id="preview_img_editar" style="display:none;max-width:140px;border:1px solid #ccc;">
+                <img id="preview_img_nueva" style="display:none;max-width:140px;border:1px solid #ccc;margin-top:8px;">
+                <div class="text-muted small mt-1">Vista previa</div>
+            </div>
+
+            <div id="galeriaImagenes" class="collapse">
+                <div class="thumb-grid-wrapper">
+                    <div class="row row-cols-2 row-cols-md-3 g-2 thumb-grid mb-3 mt-2">
+                        <?php
+                        if (!empty($imagenes_existentes)):
+                            foreach ($imagenes_existentes as $img):
+                                $file  = basename($img);
+                                $label = preg_replace('/^\d+_/', '', $file);
+                                $isSel = (($imagenSeleccionada ?? '') === $file);
+                        ?>
+                            <div class="col">
+                                <button type="button"
+                                        class="btn btn-light w-100 h-100 seleccionar-imagen <?= $isSel ? 'active-selection' : '' ?>"
+                                        data-file="<?= htmlspecialchars($file) ?>">
+                                    <img src="uploads/telefonos/<?= htmlspecialchars($file) ?>" class="img-fluid" alt="<?= htmlspecialchars($label) ?>">
+                                    <div class="small text-truncate mt-1"><?= htmlspecialchars($label) ?></div>
+                                </button>
+                            </div>
+                        <?php
+                            endforeach;
+                        else:
+                        ?>
+                            <div class="col">
+                                <span class="text-muted small">No hay imágenes guardadas.</span>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <label class="form-label mb-1" for="imagen_nueva"><strong>O subir imagen nueva</strong></label>
+                <input type="file" name="imagen_nueva" id="imagen_nueva" accept="image/*" class="form-control<?= isset($errores['imagen_nueva']) ? ' is-invalid' : '' ?>"<?= isset($errores['imagen_nueva']) ? ' aria-invalid="true" aria-describedby="imagen_nueva-error"' : '' ?>>
+                <?php if (isset($errores['imagen_nueva'])): ?>
+                    <div id="imagen_nueva-error" class="invalid-feedback"><?= htmlspecialchars($errores['imagen_nueva']) ?></div>
+                <?php endif; ?>
+                <small class="form-text">Si subes una nueva, tendrá prioridad sobre la seleccionada.</small>
+            </div>
+            <div class="mt-4 pt-3 border-top">
+                <label class="form-label" for="adjuntos">Subir uno o varios archivos</label>
+                <input id="adjuntos" type="file" name="adjuntos[]" class="form-control" multiple>
                 <small class="form-text">Puedes adjuntar facturas, contratos, actas o cualquier otro documento.</small>
             </div>
         </div>
+    </section>
 
-        <div class="card mb-3 shadow-sm">
-            <div class="card-header py-2 d-flex justify-content-between align-items-center">
-                <strong>Imagen del teléfono</strong>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#galeriaImagenes">Elegir existente</button>
-                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="limpiarImagen">Quitar selección</button>
-                </div>
-            </div>
-            <div class="card-body">
-                <input type="hidden" name="imagen_existente" id="imagen_existente" value="<?= htmlspecialchars($imagenSeleccionada ?? '') ?>">
-                <div class="text-center mb-3">
-                    <img id="preview_img_editar" style="display:none;max-width:140px;border:1px solid #ccc;">
-                    <img id="preview_img_nueva" style="display:none;max-width:140px;border:1px solid #ccc;margin-top:8px;">
-                    <div class="text-muted small mt-1">Vista previa</div>
-                </div>
-
-                <div id="galeriaImagenes" class="collapse">
-                    <div class="thumb-grid-wrapper">
-                        <div class="row row-cols-2 row-cols-md-3 g-2 thumb-grid mb-3 mt-2">
-                            <?php
-                            if (!empty($imagenes_existentes)):
-                                foreach ($imagenes_existentes as $img):
-                                    $file  = basename($img);
-                                    $label = preg_replace('/^\d+_/', '', $file);
-                                    $isSel = (($imagenSeleccionada ?? '') === $file);
-                            ?>
-                                <div class="col">
-                                    <button type="button"
-                                            class="btn btn-light w-100 h-100 seleccionar-imagen <?= $isSel ? 'active-selection' : '' ?>"
-                                            data-file="<?= htmlspecialchars($file) ?>">
-                                        <img src="uploads/telefonos/<?= htmlspecialchars($file) ?>" class="img-fluid" alt="<?= htmlspecialchars($label) ?>">
-                                        <div class="small text-truncate mt-1"><?= htmlspecialchars($label) ?></div>
-                                    </button>
-                                </div>
-                            <?php
-                                endforeach;
-                            else:
-                            ?>
-                                <div class="col">
-                                    <span class="text-muted small">No hay imágenes guardadas.</span>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <label class="form-label mb-1"><strong>O subir imagen nueva</strong></label>
-                    <input type="file" name="imagen_nueva" id="imagen_nueva" accept="image/*" class="form-control">
-                    <small class="form-text">Si subes una nueva, tendrá prioridad sobre la seleccionada.</small>
-                </div>
-            </div>
-        </div>
-
+    <div class="asset-create-actions d-flex flex-wrap justify-content-end gap-2">
+        <a href="telefonos.php" class="btn btn-outline-secondary">Cancelar</a>
         <button type="submit" class="btn btn-success">Crear teléfono</button>
-        <a href="telefonos.php" class="btn btn-secondary">Cancelar</a>
-    </form>
-</div>
+    </div>
+</form>
 
 <script src="assets/js/gestion_imagenes.js"></script>
 <script>
