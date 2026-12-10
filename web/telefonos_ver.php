@@ -25,6 +25,7 @@ if (!$tel) {
 }
 
 $ubicacionSap = buscarUbicacionSap($pdo, $tel['ubicacion'] ?? null);
+$equivalenciaSap = buscarEquivalenciaSap($pdo, $tel['ubicacion'], $tel['departamento'], $tel['seccion']);
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
 $estadoKey = strtr(trim($estadoTelefono), [
@@ -160,7 +161,13 @@ require_once 'includes/header.php';
                         <?php endif; ?>
                     </td>
                 </tr>
-                <tr><th>Departamento</th>    <td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
+                <?php if ($equivalenciaSap): ?>
+                    <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
+                    <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
+                <?php else: ?>
+                    <tr><th>Departamento</th><td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
+                    <tr><th>Sección</th><td><?= htmlspecialchars($tel['seccion'] ?? '') ?></td></tr>
+                <?php endif; ?>
                 <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
                 <tr>
                     <th>Ubicación técnica de SAP</th>
@@ -172,7 +179,6 @@ require_once 'includes/header.php';
                         <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
                     </tr>
                 <?php endif; ?>
-                <tr><th>Sección</th>         <td><?= htmlspecialchars($tel['seccion'] ?? '') ?></td></tr>
                 <tr><th>Estado</th>          <td class="<?= $estadoClase ?>"><?= htmlspecialchars($estadoTelefono) ?></td></tr>
                 <tr><th>Fecha alta</th>      <td><?= htmlspecialchars($tel['fecha_alta'] ?? '') ?></td></tr>
                 <tr><th>Fecha baja</th>      <td><?= htmlspecialchars($tel['fecha_baja'] ?? '') ?></td></tr>

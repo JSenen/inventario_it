@@ -36,6 +36,7 @@ if (!$equipo) {
 }
 
 $ubicacionSap = buscarUbicacionSap($pdo, $equipo['ubicacion'] ?? null);
+$equivalenciaSap = buscarEquivalenciaSap($pdo, $equipo['ubicacion'], $equipo['departamento'], $equipo['seccion_nombre']);
 
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
 $estadoLower = strtolower($estadoRaw);
@@ -470,7 +471,13 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </td>
         </tr>
-        <tr><th>Departamento</th> <td><?= htmlspecialchars((string)$equipo['departamento']) ?></td></tr>
+        <?php if ($equivalenciaSap): ?>
+            <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
+            <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
+        <?php else: ?>
+            <tr><th>Departamento</th><td><?= htmlspecialchars($equipo['departamento'] ?? '') ?></td></tr>
+            <tr><th>Sección</th><td><?= htmlspecialchars($equipo['seccion_nombre'] ?? '') ?></td></tr>
+        <?php endif; ?>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <tr>
             <th>Ubicación técnica de SAP</th>

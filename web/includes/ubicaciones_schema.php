@@ -52,3 +52,50 @@ function buscarUbicacionSap(PDO $pdo, ?string $ubicacion): ?array
 
     return $resultado;
 }
+
+function ensureEquivalenciasSapSchema(PDO $pdo): void
+{
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS equivalencias_sap (
+            ubicacion VARCHAR(255) NOT NULL,
+            departamento VARCHAR(255) NOT NULL,
+            seccion VARCHAR(255) NOT NULL,
+            departamento_sap VARCHAR(100) NOT NULL,
+            seccion_sap VARCHAR(100) DEFAULT NULL,
+            PRIMARY KEY (ubicacion, departamento, seccion)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    ");
+}
+
+function buscarEquivalenciaSap(PDO $pdo, ?string $ubicacion, ?string $departamento, ?string $seccion): ?array
+{
+    try {
+        $stmt = $pdo->prepare("
+            SELECT d.codigo AS departamento_codigo, d.denominacion AS departamento_nombre,
+                   s.codigo AS seccion_codigo, s.denominacion AS seccion_nombre
+            FROM equivalencias_sap e
+            JOIN ubicaciones_tecnicas_sap d ON d.codigo = e.departamento_sap
+            LEFT JOIN ubicaciones_tecnicas_sap s ON s.codigo = e.seccion_sap
+            WHERE e.ubicacion = UPPER(TRIM(:ubicacion)) COLLATE utf8mb4_bin
+              AND e.departamento = UPPER(TRIM(:departamento)) COLLATE utf8mb4_bin
+              AND e.seccion = UPPER(TRIM(:seccion)) COLLATE utf8mb4_bin
+        ");
+        $stmt->execute([
+            ':ubicacion' => $ubicacion ?? '',
+            ':departamento' => $departamento ?? '',
+            ':seccion' => $seccion ?? '',
+        ]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') {
+            throw $e;
+        }
+        return null;
+    }
+}
+
+function mostrarUnidadSap(array $equivalencia, string $nivel): string
+{
+    $codigo = $equivalencia[$nivel . '_codigo'] ?? null;
+    return $codigo === null ? '—' : $codigo . ' — ' . $equivalencia[$nivel . '_nombre'];
+}

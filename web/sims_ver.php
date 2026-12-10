@@ -26,7 +26,7 @@ if (!$sim) {
 
 // Consultar si está asignada a algún teléfono
 $sqlTel = "
-    SELECT t.id, t.marca, t.modelo, t.imei, t.usuario_asignado, t.ubicacion
+    SELECT t.id, t.marca, t.modelo, t.imei, t.usuario_asignado, t.ubicacion, t.departamento, t.seccion
     FROM telefono_sim ts
     JOIN telefonos t ON t.id = ts.telefono_id
     WHERE ts.sim_id = :id
@@ -39,9 +39,10 @@ $telefonoActual = $stmtTel->fetch(PDO::FETCH_ASSOC);
 
 // Consultar si está asignada a un equipo PTI
 $sqlEquipo = "
-    SELECT e.id, e.marca, e.modelo, e.numero_serie, e.etiqueta, e.hostname, e.usuario_asignado, e.ubicacion
+    SELECT e.id, e.marca, e.modelo, e.numero_serie, e.etiqueta, e.hostname, e.usuario_asignado, e.ubicacion, e.departamento, s.nombre AS seccion
     FROM equipo_sim es
     JOIN equipos e ON e.id = es.equipo_id
+    LEFT JOIN secciones s ON s.id = e.seccion_id
     WHERE es.sim_id = :id
       AND es.fecha_liberacion IS NULL
     ORDER BY es.fecha_asignacion DESC
@@ -54,6 +55,12 @@ $equipoActual = $stmtEq->fetch(PDO::FETCH_ASSOC);
 $dispositivoActual = $telefonoActual ?: $equipoActual;
 $ubicacionSim = trim((string)($dispositivoActual['ubicacion'] ?? ''));
 $ubicacionSap = buscarUbicacionSap($pdo, $ubicacionSim);
+$equivalenciaSap = $dispositivoActual ? buscarEquivalenciaSap(
+    $pdo,
+    $ubicacionSim,
+    $dispositivoActual['departamento'],
+    $dispositivoActual['seccion']
+) : null;
 
 require_once 'includes/header.php';
 ?>
@@ -115,6 +122,13 @@ require_once 'includes/header.php';
         <tr><th>PIN</th> <td><?= htmlspecialchars($sim['pin'] ?: '-') ?></td></tr>
         <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
+        <?php if ($equivalenciaSap): ?>
+            <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
+            <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
+        <?php elseif ($dispositivoActual): ?>
+            <tr><th>Departamento</th><td><?= htmlspecialchars($dispositivoActual['departamento'] ?? '') ?></td></tr>
+            <tr><th>Sección</th><td><?= htmlspecialchars($dispositivoActual['seccion'] ?? '') ?></td></tr>
+        <?php endif; ?>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
         <tr>
             <th>Ubicación técnica de SAP</th>
