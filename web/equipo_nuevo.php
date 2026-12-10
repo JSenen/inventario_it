@@ -5,6 +5,7 @@ require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/traslados_sap_helper.php';
 require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureEquiposSchema($pdo);
@@ -236,6 +237,7 @@ if ($numero_serie !== '') {
     if (empty($errores)) {
         $adjuntosSubidos = [];
         try {
+            ensureTrasladosSapSchema($pdo);
             $pdo->beginTransaction();
 
             $sqlEquipo = "INSERT INTO equipos 
@@ -333,6 +335,21 @@ if ($numero_serie !== '') {
                 ]);
             }
 
+            registrarTrasladoSapEquipo(
+                $pdo,
+                $equipoId,
+                ['estado' => 'Almacén'],
+                [
+                    'estado' => $estado,
+                    'ubicacion' => $ubicacion,
+                    'departamento' => $departamento,
+                    'seccion' => $seccionesPorId[$seccion_id] ?? null,
+                    'marca' => $marca,
+                    'modelo' => $modelo,
+                    'numero_serie' => $numero_serie,
+                    'numero_alfil' => $numero_alfil,
+                ]
+            );
             $pdo->commit();
             logActividad($pdo, 'CREAR_EQUIPO', 'Nuevo equipo creado: ID=' . $equipoId);
 

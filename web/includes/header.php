@@ -517,7 +517,7 @@ $isRevistas = ($currentPage === 'verificaciones.php');
 $isManual = ($currentPage === 'manual_usuario.php');
 $isUsuarioAsociado = ($currentPage === 'usuario_asociado.php');
 $isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php'], true);
-$isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
+$isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'traslados_sap.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
 $isLogs = ($currentPage === 'actividad_logs.php');
 ?>
 
@@ -626,6 +626,7 @@ $isLogs = ($currentPage === 'actividad_logs.php');
             <ul class="dropdown-menu <?= $isRecibos ? 'show' : '' ?>" aria-labelledby="recibosMenu">
                 <li><a class="dropdown-item <?= $currentPage === 'renovaciones.php' || $currentPage === 'recibo_renovacion.php' || $currentPage === 'recibo_renovacion_telefono.php' ? 'active' : '' ?>" href="renovaciones.php">Recibos Renovación</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'movimientos.php' || $currentPage === 'recibo_movimiento.php' ? 'active' : '' ?>" href="movimientos.php">Recibos Movimiento</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'traslados_sap.php' ? 'active' : '' ?>" href="traslados_sap.php">Traslados pendientes SAP</a></li>
             </ul>
         </li>
 

@@ -6,6 +6,7 @@ require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/traslados_sap_helper.php';
 require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureEquiposSchema($pdo);
@@ -407,7 +408,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($errores)) {
                 $adjuntosSubidos = [];
                 try {
+                    ensureTrasladosSapSchema($pdo);
                     $pdo->beginTransaction();
+                    $stmtOrigenSap = $pdo->prepare("
+                        SELECT estado, ubicacion, departamento, seccion_id FROM equipos WHERE id = ? FOR UPDATE
+                    ");
+                    $stmtOrigenSap->execute([$id]);
+                    $origenSap = $stmtOrigenSap->fetch(PDO::FETCH_ASSOC);
+                    if (!$origenSap) {
+                        throw new RuntimeException('El equipo ya no existe.');
+                    }
+                    $origenSap['seccion'] = $seccionesPorId[$origenSap['seccion_id']] ?? null;
 
                     // Actualizar equipo
                     $sqlEquipo = "UPDATE equipos SET
@@ -681,6 +692,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 */
             }
+            registrarTrasladoSapEquipo(
+                $pdo,
+                $id_equipo,
+                $origenSap,
+                [
+                    'estado' => $estado,
+                    'ubicacion' => $ubicacion,
+                    'departamento' => $departamento,
+                    'seccion' => $seccionesPorId[$seccion_id] ?? null,
+                    'marca' => $marca,
+                    'modelo' => $modelo,
+                    'numero_serie' => $numero_serie,
+                    'numero_alfil' => $numero_alfil,
+                ]
+            );
             $pdo->commit();
             logActividad($pdo, 'EDITAR_EQUIPO', 'Equipo editado: ID=' . $id);
 
