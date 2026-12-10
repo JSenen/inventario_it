@@ -53,7 +53,7 @@ $equipoActual = $stmtEq->fetch(PDO::FETCH_ASSOC);
 
 $dispositivoActual = $telefonoActual ?: $equipoActual;
 $ubicacionSim = trim((string)($dispositivoActual['ubicacion'] ?? ''));
-$ubicacionTecnicaSap = buscarUbicacionTecnicaSap($pdo, $ubicacionSim);
+$ubicacionSap = buscarUbicacionSap($pdo, $ubicacionSim);
 
 require_once 'includes/header.php';
 ?>
@@ -116,7 +116,16 @@ require_once 'includes/header.php';
         <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
-        <tr><th>Ubicación técnica de SAP</th><td><?= htmlspecialchars($ubicacionTecnicaSap ?? '—') ?></td></tr>
+        <tr>
+            <th>Ubicación técnica de SAP</th>
+            <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
+        </tr>
+        <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
+            <tr>
+                <th>Ubicación superior de SAP</th>
+                <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
+            </tr>
+        <?php endif; ?>
         <tr><th>Fecha alta</th> <td><?= htmlspecialchars($sim['fecha_alta']) ?></td></tr>
         <tr><th>Fecha baja</th> <td><?= htmlspecialchars($sim['fecha_baja'] ?: '-') ?></td></tr>
 

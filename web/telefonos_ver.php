@@ -24,7 +24,7 @@ if (!$tel) {
     die("Teléfono no encontrado.");
 }
 
-$ubicacionTecnicaSap = buscarUbicacionTecnicaSap($pdo, $tel['ubicacion'] ?? null);
+$ubicacionSap = buscarUbicacionSap($pdo, $tel['ubicacion'] ?? null);
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
 $estadoKey = strtr(trim($estadoTelefono), [
@@ -162,7 +162,16 @@ require_once 'includes/header.php';
                 </tr>
                 <tr><th>Departamento</th>    <td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
                 <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
-                <tr><th>Ubicación técnica de SAP</th><td><?= htmlspecialchars($ubicacionTecnicaSap ?? '—') ?></td></tr>
+                <tr>
+                    <th>Ubicación técnica de SAP</th>
+                    <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
+                </tr>
+                <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
+                    <tr>
+                        <th>Ubicación superior de SAP</th>
+                        <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
+                    </tr>
+                <?php endif; ?>
                 <tr><th>Sección</th>         <td><?= htmlspecialchars($tel['seccion'] ?? '') ?></td></tr>
                 <tr><th>Estado</th>          <td class="<?= $estadoClase ?>"><?= htmlspecialchars($estadoTelefono) ?></td></tr>
                 <tr><th>Fecha alta</th>      <td><?= htmlspecialchars($tel['fecha_alta'] ?? '') ?></td></tr>

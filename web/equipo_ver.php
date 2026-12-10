@@ -35,7 +35,7 @@ if (!$equipo) {
     die('Equipo no encontrado');
 }
 
-$ubicacionTecnicaSap = buscarUbicacionTecnicaSap($pdo, $equipo['ubicacion'] ?? null);
+$ubicacionSap = buscarUbicacionSap($pdo, $equipo['ubicacion'] ?? null);
 
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
 $estadoLower = strtolower($estadoRaw);
@@ -472,7 +472,16 @@ require_once __DIR__ . '/includes/header.php';
         </tr>
         <tr><th>Departamento</th> <td><?= htmlspecialchars((string)$equipo['departamento']) ?></td></tr>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
-        <tr><th>Ubicación técnica de SAP</th> <td><?= htmlspecialchars($ubicacionTecnicaSap ?? '—') ?></td></tr>
+        <tr>
+            <th>Ubicación técnica de SAP</th>
+            <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
+        </tr>
+        <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
+            <tr>
+                <th>Ubicación superior de SAP</th>
+                <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
+            </tr>
+        <?php endif; ?>
         <?php if ($simActual): ?>
             <tr>
                 <th>SIM (PTI)</th>

@@ -178,7 +178,10 @@ if (!in_array($tab, $validTabs)) {
             <?php if ($ubicaciones): ?>
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4>Ubicaciones</h4>
-                    <a href="ubicacion_nuevo.php" class="btn btn-primary btn-sm">Añadir ubicación</a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="ubicaciones_sap_revision.php" class="btn btn-outline-primary btn-sm">Revisar equivalencias SAP</a>
+                        <a href="ubicacion_nuevo.php" class="btn btn-primary btn-sm">Añadir ubicación</a>
+                    </div>
                 </div>
 
                 <table class="table table-striped table-sm" id="tablaUbicaciones">
