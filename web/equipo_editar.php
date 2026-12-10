@@ -6,6 +6,7 @@ require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureEquiposSchema($pdo);
 ensureAssetFilesSchema($pdo);
@@ -44,6 +45,7 @@ $ubicaciones = $ubicacionesStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones desde la tabla secciones
 $seccionesStmt = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC");
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 $seccionesPorId = [];
 foreach ($secciones as $sec) {
     $seccionesPorId[(int)$sec['id']] = (string)$sec['nombre'];
@@ -52,6 +54,8 @@ $seccionOriginalNombre = strtoupper(trim((string)($seccionesPorId[$seccionOrigin
 // Cargar departamentos desde la tabla departamentos
 $departamentosStmt = $pdo->query("SELECT nombre FROM departamentos ORDER BY nombre ASC");       
 $departamentos = $departamentosStmt->fetchAll(PDO::FETCH_ASSOC);
+conservarOpcionInventario($departamentos, $equipo['departamento'] ?? null);
+conservarOpcionInventario($ubicaciones, $equipo['ubicacion'] ?? null);
 
 // Tabla de relación SIM↔equipo (PTI) por si aún no existe
 $pdo->exec("
@@ -387,6 +391,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $empresaExtDb     = $esGestionInterna
                 ? ($empresa_ext !== '' ? $empresa_ext : 'GATI (INTERNA)')
                 : ($empresa_ext !== '' ? $empresa_ext : 'PENDIENTE RAU');
+
+            if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
+                || !seccionPermitida(
+                    $relacionesSecciones,
+                    $ubicacion,
+                    $departamento,
+                    $seccionesPorId[$seccion_id],
+                    [$ubicacionOriginal, $departamentoOriginal, $seccionOriginalNombre]
+                ))) {
+                $errores[] = 'Selecciona una sección asociada al departamento.';
+            }
 
             // Si no hay errores, proceder a actualizar
             if (empty($errores)) {
@@ -1025,7 +1040,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="col-md-3">
     <label class="form-label bi-grid-3x3-gap"> Sección</label>
-    <select name="seccion_id" class="form-select campo-destacado">
+    <select name="seccion_id" data-secciones-departamento class="form-select campo-destacado">
         <option value="">-- Selecciona sección --</option>
         <?php foreach ($secciones as $sec): ?>
             <?php
@@ -1965,4 +1980,5 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <?php
+require __DIR__ . '/includes/secciones_departamento_form.php';
 require_once __DIR__ . '/includes/footer.php';

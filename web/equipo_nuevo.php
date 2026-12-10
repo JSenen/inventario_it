@@ -5,6 +5,7 @@ require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureEquiposSchema($pdo);
 ensureAssetFilesSchema($pdo);
@@ -33,6 +34,7 @@ $redes = $redesStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones para el select
 $seccionesStmt = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC");   
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // Tabla de relación SIM↔equipo (para PTI) por si aún no existe
 $pdo->exec("
@@ -225,12 +227,11 @@ if ($numero_serie !== '') {
         $errores['numero_serie'] = "El número de serie $numero_serie ya existe en otro equipo.";
     }
 }
-    // Si no hay errores, proceder a guardar
-    
-    // Justo arriba del if (empty($errores))
-    $seccion_id = isset($_POST['seccion_id']) && $_POST['seccion_id'] !== ''
-    ? (int) $_POST['seccion_id']
-    : null;
+    $seccionesPorId = array_column($secciones, 'nombre', 'id');
+    if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
+        || !seccionPermitida($relacionesSecciones, $ubicacion, $departamento, $seccionesPorId[$seccion_id]))) {
+        $errores['seccion_id'] = 'Selecciona una sección asociada al departamento.';
+    }
 
     if (empty($errores)) {
         $adjuntosSubidos = [];
@@ -570,7 +571,7 @@ usort($imagenes_existentes, function ($a, $b) {
                         </div>
                         <div class="col-md-6">
                             <label class="form-label bi-grid-3x3-gap" for="seccion_id">Sección <span class="asset-create-required" aria-hidden="true">*</span></label>
-                            <select id="seccion_id" name="seccion_id" class="form-control campo-destacado" required>
+                            <select id="seccion_id" name="seccion_id" data-secciones-departamento class="form-control campo-destacado" required>
                                 <option value="">-- Selecciona sección --</option>
                                 <?php
                                 $seccionPost = $_POST['seccion_id'] ?? '';
@@ -963,4 +964,5 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php
+require __DIR__ . '/includes/secciones_departamento_form.php';
 require_once __DIR__ . '/includes/footer.php';

@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureAssetFilesSchema($pdo);
 
@@ -24,6 +25,7 @@ $ubicaciones = $ubicStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones
 $seccionesStmt = $pdo->query("SELECT nombre FROM secciones ORDER BY nombre ASC");
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // 1) Cargar datos del teléfono
 $stmtTel = $pdo->prepare("SELECT * FROM telefonos WHERE id = :id");
@@ -34,6 +36,10 @@ $adjuntosTelefono = listEntityAttachments($pdo, 'telefono', $id);
 if (!$telefono) {
     die("Teléfono no encontrado.");
 }
+
+conservarOpcionInventario($departamentos, $telefono['departamento'] ?? null);
+conservarOpcionInventario($ubicaciones, $telefono['ubicacion'] ?? null);
+conservarOpcionInventario($secciones, $telefono['seccion'] ?? null);
 
 // 2) Cargar SIM actual (si la hay): último registro sin fecha_liberacion
 $sqlSimActual = "
@@ -87,6 +93,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $depart     = trim($_POST['departamento'] ?? '');
     $ubicacion  = trim($_POST['ubicacion'] ?? '');
     $seccion    = trim($_POST['seccion'] ?? '');
+    if (!seccionPermitida(
+        $relacionesSecciones,
+        $ubicacion,
+        $depart,
+        $seccion,
+        [$telefono['ubicacion'], $telefono['departamento'], $telefono['seccion']]
+    )) {
+        $errores[] = 'Selecciona una sección asociada al departamento.';
+    }
     $estado     = trim($_POST['estado'] ?? 'Activo');
     $fecha_alta = $_POST['fecha_alta'] ?? $telefono['fecha_alta'];
     $fecha_baja = $_POST['fecha_baja'] ?? $telefono['fecha_baja'];
@@ -428,7 +443,7 @@ require_once 'includes/header.php';
 
     <div class="col-md-4 mb-3">
         <label class="form-label">Sección</label>
-        <select name="seccion" class="form-select">
+        <select name="seccion" data-secciones-departamento class="form-select">
             <option value="">-- Seleccione sección --</option>
             <?php 
             $valorSec = isset($_POST['seccion']) 
@@ -632,4 +647,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<?php require __DIR__ . '/includes/secciones_departamento_form.php'; ?>
 <?php require_once 'includes/footer.php'; ?>

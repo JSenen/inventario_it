@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureAssetFilesSchema($pdo);
 
@@ -19,6 +20,7 @@ $ubicaciones = $ubicStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones
 $seccionesStmt = $pdo->query("SELECT nombre FROM secciones ORDER BY nombre ASC");
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // Cargar SIMs disponibles para el select
 $simStmt = $pdo->query("SELECT id, numero, etiqueta, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
@@ -53,6 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $depart     = trim($_POST['departamento'] ?? '');
     $ubicacion  = trim($_POST['ubicacion'] ?? '');
     $seccion    = trim($_POST['seccion'] ?? '');
+    if (!seccionPermitida($relacionesSecciones, $ubicacion, $depart, $seccion)) {
+        $errores['seccion'] = 'Selecciona una sección asociada al departamento.';
+    }
     $estado     = trim($_POST['estado'] ?? 'Activo');
     $fecha_alta = $_POST['fecha_alta'] ?? date('Y-m-d');
     $proveedor  = trim($_POST['proveedor'] ?? '');
@@ -273,7 +278,7 @@ require_once 'includes/header.php';
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="seccion">Sección</label>
-                    <select id="seccion" name="seccion" class="form-select">
+                    <select id="seccion" name="seccion" data-secciones-departamento class="form-select">
                         <option value="">-- Seleccione sección --</option>
                         <?php foreach ($secciones as $s):
                             $nombre = $s['nombre'];
@@ -400,4 +405,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<?php require __DIR__ . '/includes/secciones_departamento_form.php'; ?>
 <?php require_once 'includes/footer.php'; ?>
