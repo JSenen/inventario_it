@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
 
 ensureAssetFilesSchema($pdo);
 
@@ -22,6 +23,8 @@ $adjuntosTelefono = listEntityAttachments($pdo, 'telefono', $id);
 if (!$tel) {
     die("Teléfono no encontrado.");
 }
+
+$ubicacionTecnicaSap = buscarUbicacionTecnicaSap($pdo, $tel['ubicacion'] ?? null);
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
 $estadoKey = strtr(trim($estadoTelefono), [
@@ -159,6 +162,7 @@ require_once 'includes/header.php';
                 </tr>
                 <tr><th>Departamento</th>    <td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
                 <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
+                <tr><th>Ubicación técnica de SAP</th><td><?= htmlspecialchars($ubicacionTecnicaSap ?? '—') ?></td></tr>
                 <tr><th>Sección</th>         <td><?= htmlspecialchars($tel['seccion'] ?? '') ?></td></tr>
                 <tr><th>Estado</th>          <td class="<?= $estadoClase ?>"><?= htmlspecialchars($estadoTelefono) ?></td></tr>
                 <tr><th>Fecha alta</th>      <td><?= htmlspecialchars($tel['fecha_alta'] ?? '') ?></td></tr>

@@ -3,6 +3,7 @@ require_once 'auth.php';
 require_once 'config.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
 
 ensureSimsSchema($pdo);
 ensureAssetFilesSchema($pdo);
@@ -25,7 +26,7 @@ if (!$sim) {
 
 // Consultar si está asignada a algún teléfono
 $sqlTel = "
-    SELECT t.id, t.marca, t.modelo, t.imei, t.usuario_asignado
+    SELECT t.id, t.marca, t.modelo, t.imei, t.usuario_asignado, t.ubicacion
     FROM telefono_sim ts
     JOIN telefonos t ON t.id = ts.telefono_id
     WHERE ts.sim_id = :id
@@ -38,7 +39,7 @@ $telefonoActual = $stmtTel->fetch(PDO::FETCH_ASSOC);
 
 // Consultar si está asignada a un equipo PTI
 $sqlEquipo = "
-    SELECT e.id, e.marca, e.modelo, e.numero_serie, e.etiqueta, e.hostname, e.usuario_asignado
+    SELECT e.id, e.marca, e.modelo, e.numero_serie, e.etiqueta, e.hostname, e.usuario_asignado, e.ubicacion
     FROM equipo_sim es
     JOIN equipos e ON e.id = es.equipo_id
     WHERE es.sim_id = :id
@@ -49,6 +50,10 @@ $sqlEquipo = "
 $stmtEq = $pdo->prepare($sqlEquipo);
 $stmtEq->execute([':id' => $id]);
 $equipoActual = $stmtEq->fetch(PDO::FETCH_ASSOC);
+
+$dispositivoActual = $telefonoActual ?: $equipoActual;
+$ubicacionSim = trim((string)($dispositivoActual['ubicacion'] ?? ''));
+$ubicacionTecnicaSap = buscarUbicacionTecnicaSap($pdo, $ubicacionSim);
 
 require_once 'includes/header.php';
 ?>
@@ -110,6 +115,8 @@ require_once 'includes/header.php';
         <tr><th>PIN</th> <td><?= htmlspecialchars($sim['pin'] ?: '-') ?></td></tr>
         <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
+        <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
+        <tr><th>Ubicación técnica de SAP</th><td><?= htmlspecialchars($ubicacionTecnicaSap ?? '—') ?></td></tr>
         <tr><th>Fecha alta</th> <td><?= htmlspecialchars($sim['fecha_alta']) ?></td></tr>
         <tr><th>Fecha baja</th> <td><?= htmlspecialchars($sim['fecha_baja'] ?: '-') ?></td></tr>
 
