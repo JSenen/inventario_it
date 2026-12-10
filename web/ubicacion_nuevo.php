@@ -1,12 +1,20 @@
 <?php
+require_once 'auth.php';
 require_once 'config.php';
-require_once 'includes/header.php';
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
+
+ensureUbicacionesSchema($pdo);
 
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre = trim($_POST['nombre'] ?? '');
     $descripcion = trim($_POST['descripcion'] ?? '');
+    $ubicacionTecnicaSap = trim($_POST['ubicacion_tecnica_sap'] ?? '');
+
+    if (!preg_match('/\A.{0,100}\z/us', $ubicacionTecnicaSap)) {
+        $errores[] = "La ubicación técnica de SAP debe tener como máximo 100 caracteres válidos.";
+    }
 
     if ($nombre === '') {
         $errores[] = "El nombre es obligatorio.";
@@ -14,16 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errores) {
         $stmt = $pdo->prepare(
-            "INSERT INTO ubicaciones (nombre, descripcion)
-             VALUES (?, ?)"
+            "INSERT INTO ubicaciones (nombre, descripcion, ubicacion_tecnica_sap)
+             VALUES (?, ?, ?)"
         );
-        $stmt->execute([$nombre, $descripcion ?: null]);
+        $stmt->execute([$nombre, $descripcion ?: null, $ubicacionTecnicaSap === '' ? null : $ubicacionTecnicaSap]);
 
         header("Location: admin_catalogos.php?tab=ubicaciones");
         exit;
     }
 }
 ?>
+<?php require_once __DIR__ . '/includes/header.php'; ?>
 
 <div class="container mt-4">
     <h2>Nueva ubicación</h2>
@@ -37,12 +46,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="post">
         <div class="mb-3">
             <label class="form-label">Nombre</label>
-            <input type="text" name="nombre" class="form-control" required>
+            <input type="text" name="nombre" class="form-control" value="<?= htmlspecialchars($nombre ?? '') ?>" required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Descripción (opcional)</label>
-            <textarea name="descripcion" class="form-control" rows="3"></textarea>
+            <textarea name="descripcion" class="form-control" rows="3"><?= htmlspecialchars($descripcion ?? '') ?></textarea>
+        </div>
+
+        <div class="mb-3">
+            <label for="ubicacion_tecnica_sap" class="form-label">Ubicación técnica de SAP (opcional)</label>
+            <input id="ubicacion_tecnica_sap" type="text" name="ubicacion_tecnica_sap" class="form-control"
+                   maxlength="100" value="<?= htmlspecialchars($ubicacionTecnicaSap ?? '') ?>">
         </div>
 
         <button class="btn btn-success">Guardar</button>

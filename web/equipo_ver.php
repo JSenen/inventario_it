@@ -6,7 +6,10 @@ require_once __DIR__ . '/includes/verificaciones.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
+
 ensureEquiposSchema($pdo);
+ensureUbicacionesSchema($pdo);
 ensureAssetFilesSchema($pdo);
 
 // 👇 AÑADE ESTO
@@ -20,7 +23,13 @@ $id = $id_equipo;
 
 // Obtener datos del equipo (incluye seccion)
 $stmt = $pdo->prepare("
-    SELECT e.*, s.nombre AS seccion_nombre
+    SELECT e.*, s.nombre AS seccion_nombre,
+        (SELECT u.ubicacion_tecnica_sap
+         FROM ubicaciones u
+         WHERE UPPER(TRIM(u.nombre)) = UPPER(TRIM(e.ubicacion))
+           AND TRIM(e.ubicacion) <> ''
+         ORDER BY u.id
+         LIMIT 1) AS ubicacion_tecnica_sap
     FROM equipos e
     LEFT JOIN secciones s ON s.id = e.seccion_id
     WHERE e.id = :id
@@ -468,6 +477,7 @@ require_once __DIR__ . '/includes/header.php';
         </tr>
         <tr><th>Departamento</th> <td><?= htmlspecialchars((string)$equipo['departamento']) ?></td></tr>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
+        <tr><th>Ubicación técnica de SAP</th> <td><?= htmlspecialchars($equipo['ubicacion_tecnica_sap'] ?? '—') ?></td></tr>
         <?php if ($simActual): ?>
             <tr>
                 <th>SIM (PTI)</th>

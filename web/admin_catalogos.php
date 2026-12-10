@@ -4,6 +4,7 @@ require_once 'config.php';              // Conexión a BD ($pdo)
 require_once 'auth.php';                // Autenticación / sesión
 require_once 'includes/header.php';     // Cabecera HTML + menú
 require_once __DIR__ . '/includes/secciones_helper.php';
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
 
 ensureSeccionesCorreo($pdo);
 
@@ -166,6 +167,7 @@ if (!in_array($tab, $validTabs)) {
             <?php
             $ubicaciones = [];
             try {
+                ensureUbicacionesSchema($pdo);
                 $ubicaciones = $pdo->query("SELECT * FROM ubicaciones ORDER BY nombre ASC")
                                    ->fetchAll(PDO::FETCH_ASSOC);
             } catch (PDOException $e) {
@@ -185,6 +187,7 @@ if (!in_array($tab, $validTabs)) {
                         <th>ID</th>
                         <th>Nombre</th>
                         <th>Descripción</th>
+                        <th>Ubicación técnica de SAP</th>
                         <th>Acciones</th>
                     </tr>
                     </thead>
@@ -194,6 +197,7 @@ if (!in_array($tab, $validTabs)) {
                             <td><?= htmlspecialchars($u['id']) ?></td>
                             <td><?= htmlspecialchars($u['nombre']) ?></td>
                             <td><?= htmlspecialchars($u['descripcion']??'') ?></td>
+                            <td><?= htmlspecialchars($u['ubicacion_tecnica_sap'] ?? '') ?></td>
                             <td>
                                 <a href="ubicacion_editar.php?id=<?= $u['id'] ?>"
                                    class="btn btn-sm btn-warning">Editar</a>

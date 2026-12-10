@@ -257,7 +257,8 @@ ADD CONSTRAINT fk_equipos_seccion
 CREATE TABLE ubicaciones (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
-    descripcion VARCHAR(255) DEFAULT NULL
+    descripcion VARCHAR(255) DEFAULT NULL,
+    ubicacion_tecnica_sap VARCHAR(100) DEFAULT NULL
 );
 
 INSERT INTO `ubicaciones` (`id`, `nombre`, `descripcion`) VALUES
