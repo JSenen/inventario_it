@@ -36,13 +36,13 @@ if (!$equipo) {
 }
 
 $ubicacionSap = buscarUbicacionSap($pdo, $equipo['ubicacion'] ?? null);
-$equivalenciaSap = buscarEquivalenciaSap($pdo, $equipo['ubicacion'], $equipo['departamento'], $equipo['seccion_nombre']);
+$nombreDepartamento = $equipo['departamento'] ?? '';
 $nombreSeccion = $equipo['seccion_nombre'] ?? '';
-$seccionSap = buscarJerarquiaSeccionSap(
+[$departamentoSap, $seccionSap] = unidadesSapParaFicha(
     $pdo,
-    $equivalenciaSap['seccion_codigo'] ?? null,
-    $nombreSeccion,
-    departamentoSapParaSeccion($equivalenciaSap, $equipo['ubicacion'] ?? null, $equipo['departamento'] ?? null)
+    $equipo['ubicacion'] ?? null,
+    $nombreDepartamento,
+    $nombreSeccion
 );
 
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
@@ -350,7 +350,12 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="mt-4">
     <section class="asset-summary" aria-label="Resumen del equipo">
-        <h2 class="h4"><?= htmlspecialchars($equipo['etiqueta'] ?: ('EQ-' . $id_equipo)) ?></h2>
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h2 class="h4 mb-0"><?= htmlspecialchars($equipo['etiqueta'] ?: ('EQ-' . $id_equipo)) ?></h2>
+            <a href="equipo_editar.php?id=<?= (int)$id_equipo ?>&amp;desde=ficha" class="btn btn-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar equipo
+            </a>
+        </div>
         <dl>
             <div><dt>Estado</dt><dd><span class="badge <?= $estadoClass ?>"><?= htmlspecialchars($estadoRaw ?: 'Sin estado') ?></span></dd></div>
             <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($equipo['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>
@@ -478,11 +483,6 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </td>
         </tr>
-        <?php if ($equivalenciaSap): ?>
-            <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-        <?php else: ?>
-            <tr><th>Departamento</th><td><?= htmlspecialchars($equipo['departamento'] ?? '') ?></td></tr>
-        <?php endif; ?>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <tr>

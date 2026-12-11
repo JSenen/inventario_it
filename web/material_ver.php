@@ -43,11 +43,13 @@ include 'includes/header.php';
 ?>
 
 <div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <h2>Material: <?= htmlspecialchars($mat['descripcion']) ?></h2>
         <div>
             <a href="material_movimiento.php?id=<?= (int)$mat['id'] ?>" class="btn btn-success">Nuevo movimiento</a>
-            <a href="material_editar.php?id=<?= (int)$mat['id'] ?>" class="btn btn-warning">Editar</a>
+            <a href="material_editar.php?id=<?= (int)$mat['id'] ?>" class="btn btn-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar material
+            </a>
             <a href="materiales.php" class="btn btn-secondary">Volver</a>
         </div>
     </div>

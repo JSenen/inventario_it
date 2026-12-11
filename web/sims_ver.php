@@ -55,19 +55,14 @@ $equipoActual = $stmtEq->fetch(PDO::FETCH_ASSOC);
 $dispositivoActual = $telefonoActual ?: $equipoActual;
 $ubicacionSim = trim((string)($dispositivoActual['ubicacion'] ?? ''));
 $ubicacionSap = buscarUbicacionSap($pdo, $ubicacionSim);
-$equivalenciaSap = $dispositivoActual ? buscarEquivalenciaSap(
-    $pdo,
-    $ubicacionSim,
-    $dispositivoActual['departamento'],
-    $dispositivoActual['seccion']
-) : null;
+$nombreDepartamento = $dispositivoActual['departamento'] ?? null;
 $nombreSeccion = $dispositivoActual['seccion'] ?? null;
-$seccionSap = buscarJerarquiaSeccionSap(
+[$departamentoSap, $seccionSap] = $dispositivoActual ? unidadesSapParaFicha(
     $pdo,
-    $equivalenciaSap['seccion_codigo'] ?? null,
-    $nombreSeccion,
-    departamentoSapParaSeccion($equivalenciaSap, $dispositivoActual['ubicacion'] ?? null, $dispositivoActual['departamento'] ?? null)
-);
+    $dispositivoActual['ubicacion'] ?? null,
+    $nombreDepartamento,
+    $nombreSeccion
+) : [null, null];
 
 require_once 'includes/header.php';
 ?>
@@ -78,7 +73,9 @@ require_once 'includes/header.php';
         <h2>Tarjeta SIM - <?= htmlspecialchars(($sim['etiqueta'] ? '['.$sim['etiqueta'].'] ' : '') . $sim['numero']) ?></h2>
 
         <div>
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
+            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar SIM
+            </a>
             <a href="sims_historial.php?id=<?= (int)$id ?>" class="btn btn-secondary">Historial</a>
 
             <?php if ($telefonoActual): ?>
@@ -129,11 +126,6 @@ require_once 'includes/header.php';
         <tr><th>PIN</th> <td><?= htmlspecialchars($sim['pin'] ?: '-') ?></td></tr>
         <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
-        <?php if ($equivalenciaSap): ?>
-            <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-        <?php elseif ($dispositivoActual): ?>
-            <tr><th>Departamento</th><td><?= htmlspecialchars($dispositivoActual['departamento'] ?? '') ?></td></tr>
-        <?php endif; ?>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
         <tr>
@@ -157,7 +149,6 @@ require_once 'includes/header.php';
 
     <?php if ($telefonoActual): ?>
         <div class="alert alert-success mt-3">
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <b>SIM actualmente asignada a:</b><br>
             <a href="telefonos_ver.php?id=<?= (int)$telefonoActual['id'] ?>">
                 <?= htmlspecialchars($telefonoActual['marca'] . ' ' . $telefonoActual['modelo']) ?>
@@ -175,7 +166,6 @@ require_once 'includes/header.php';
         </div>
     <?php elseif ($equipoActual): ?>
         <div class="alert alert-success mt-3">
-            <a href="sims_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
             <b>SIM actualmente asignada a equipo (PTI):</b><br>
             <a href="equipo_ver.php?id=<?= (int)$equipoActual['id'] ?>">
                 <?= htmlspecialchars(($equipoActual['etiqueta'] ? '['.$equipoActual['etiqueta'].'] ' : '') . ($equipoActual['marca'] ?? '') . ' ' . ($equipoActual['modelo'] ?? '')) ?>

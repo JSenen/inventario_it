@@ -18,6 +18,8 @@ if ($id <= 0) {
     exit;
 }
 $id_equipo = $id;
+$desdeFicha = ($_GET['desde'] ?? '') === 'ficha';
+$urlFicha = 'equipo_ver.php?id=' . $id;
 // Cargar equipo
 $stmtEq = $pdo->prepare("SELECT * FROM equipos WHERE id = :id");
 $stmtEq->execute([':id' => $id]);
@@ -189,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (in_array($estado, $estadosRequierenUsuario, true) && $usuario_asignado === '') {
         // Mensaje de error muy simple. Puedes usar tu sistema de flasheo si ya tienes.
         $_SESSION['error'] = "Para poner el equipo en estado '{$estado}' debes indicar un usuario asignado.";
-        header('Location: equipo_editar.php?id=' . $id_equipo);
+        header('Location: equipo_editar.php?id=' . $id_equipo . ($desdeFicha ? '&desde=ficha' : ''));
         exit;
     }
 
@@ -778,7 +780,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($averiaId) {
                 header('Location: averia_parte.php?id=' . $averiaId);
             } else {
-                header('Location: index.php?msg=ok');
+                header('Location: ' . ($desdeFicha ? $urlFicha : 'index.php?msg=ok'));
             }
             exit;
 
@@ -1480,7 +1482,7 @@ $mostrarAveria   = (strcasecmp($equipo['estado'] ?? '', 'Averiado') === 0);
 
     <div class="form-actions-fixed mt-3">
         <div class="container d-flex justify-content-end gap-2">
-            <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
+            <a href="<?= htmlspecialchars($desdeFicha ? $urlFicha : 'index.php') ?>" class="btn btn-outline-secondary">Cancelar</a>
             <button type="submit" class="btn btn-success">Guardar cambios</button>
         </div>
     </div>

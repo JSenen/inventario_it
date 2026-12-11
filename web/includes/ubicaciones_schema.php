@@ -163,3 +163,22 @@ function departamentoSapParaSeccion(?array $equivalencia, ?string $ubicacion, ?s
             : null
     );
 }
+
+function unidadesSapParaFicha(PDO $pdo, ?string $ubicacion, ?string $departamento, ?string $seccion): array
+{
+    $equivalencia = buscarEquivalenciaSap($pdo, $ubicacion, $departamento, $seccion);
+    $codigoDepartamento = departamentoSapParaSeccion($equivalencia, $ubicacion, $departamento);
+    $departamentoSap = buscarJerarquiaSeccionSap($pdo, $codigoDepartamento, $departamento);
+    $codigoDepartamento = $departamentoSap['codigo'] ?? $codigoDepartamento;
+    $codigoSeccion = $equivalencia['seccion_codigo'] ?? null;
+
+    // En Zona se usa también «Automovilismo» como nombre local de Equipo Conductores.
+    if ($codigoSeccion === null && $codigoDepartamento === '20700800'
+        && strtoupper(trim($ubicacion ?? '')) === 'ZONA'
+        && strtoupper(trim($departamento ?? '')) === 'AUTOMOVILISMO'
+        && strtoupper(trim($seccion ?? '')) === 'AUTOMOVILISMO') {
+        $codigoSeccion = '20700800A';
+    }
+
+    return [$departamentoSap, buscarJerarquiaSeccionSap($pdo, $codigoSeccion, $seccion, $codigoDepartamento)];
+}

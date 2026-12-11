@@ -1,7 +1,21 @@
+<?php if ($nombreDepartamento !== null || $departamentoSap): ?>
+    <tr>
+        <th><?php if ($departamentoSap): ?><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> <?php endif; ?>Departamento</th>
+        <td>
+            <?= htmlspecialchars(trim($nombreDepartamento ?? '') ?: ($departamentoSap['denominacion'] ?? '')) ?>
+            <?php if ($departamentoSap): ?>
+                <span class="fw-semibold" title="<?= htmlspecialchars($departamentoSap['denominacion']) ?>">· <?= htmlspecialchars($departamentoSap['codigo']) ?></span>
+            <?php endif; ?>
+        </td>
+    </tr>
+<?php endif; ?>
 <?php if ($seccionSap): ?>
     <tr>
-        <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Sección SAP</th>
-        <td><?= htmlspecialchars($seccionSap['denominacion'] . ' — ' . $seccionSap['codigo']) ?></td>
+        <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Sección</th>
+        <td>
+            <?= htmlspecialchars(trim($nombreSeccion ?? '') ?: $seccionSap['denominacion']) ?>
+            <span class="fw-semibold" title="<?= htmlspecialchars($seccionSap['denominacion']) ?>">· <?= htmlspecialchars($seccionSap['codigo']) ?></span>
+        </td>
     </tr>
     <?php if ($seccionSap['superior_codigo'] !== null): ?>
         <tr>

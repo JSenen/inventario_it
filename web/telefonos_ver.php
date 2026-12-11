@@ -25,13 +25,13 @@ if (!$tel) {
 }
 
 $ubicacionSap = buscarUbicacionSap($pdo, $tel['ubicacion'] ?? null);
-$equivalenciaSap = buscarEquivalenciaSap($pdo, $tel['ubicacion'], $tel['departamento'], $tel['seccion']);
+$nombreDepartamento = $tel['departamento'] ?? '';
 $nombreSeccion = $tel['seccion'] ?? '';
-$seccionSap = buscarJerarquiaSeccionSap(
+[$departamentoSap, $seccionSap] = unidadesSapParaFicha(
     $pdo,
-    $equivalenciaSap['seccion_codigo'] ?? null,
-    $nombreSeccion,
-    departamentoSapParaSeccion($equivalenciaSap, $tel['ubicacion'] ?? null, $tel['departamento'] ?? null)
+    $tel['ubicacion'] ?? null,
+    $nombreDepartamento,
+    $nombreSeccion
 );
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
@@ -111,7 +111,9 @@ require_once 'includes/header.php';
             <?= htmlspecialchars($tel['marca'] . ' ' . $tel['modelo']) ?>
         </h2>
         <div>
-            <a href="telefonos_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">Editar</a>
+            <a href="telefonos_editar.php?id=<?= (int)$id ?>" class="btn btn-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar teléfono
+            </a>
             <a href="telefono_historial.php?id=<?= (int)$id ?>" class="btn btn-info">Historial SIM</a>
            
            <a href="telefono_parte.php?id=<?= (int)$id ?>" 
@@ -168,11 +170,6 @@ require_once 'includes/header.php';
                         <?php endif; ?>
                     </td>
                 </tr>
-                <?php if ($equivalenciaSap): ?>
-                    <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-                <?php else: ?>
-                    <tr><th>Departamento</th><td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
-                <?php endif; ?>
                 <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
                 <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
                 <tr>
