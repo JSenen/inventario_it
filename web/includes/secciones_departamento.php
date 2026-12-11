@@ -9,7 +9,7 @@ function claveSeccionInventario(?string $valor): string
 
 function cargarSeccionesPorDepartamento(PDO $pdo): array
 {
-    $relaciones = ['registradas' => [], 'sap' => []];
+    $relaciones = ['registradas' => [], 'locales' => [], 'sap' => []];
     $registros = $pdo->query("
         SELECT DISTINCT e.departamento, s.nombre AS seccion
         FROM equipos e JOIN secciones s ON s.id = e.seccion_id
@@ -21,6 +21,28 @@ function cargarSeccionesPorDepartamento(PDO $pdo): array
         $seccion = claveSeccionInventario($fila['seccion']);
         if ($departamento !== '' && $seccion !== '') {
             $relaciones['registradas'][$departamento][$seccion] = true;
+        }
+    }
+
+    try {
+        $configuradas = $pdo->query("
+            SELECT d.nombre AS departamento, s.nombre AS seccion
+            FROM departamentos d
+            LEFT JOIN departamentos_secciones ds ON ds.departamento_id = d.id
+            LEFT JOIN secciones s ON s.id = ds.seccion_id
+            WHERE d.secciones_configuradas = 1
+        ");
+        foreach ($configuradas as $fila) {
+            $departamento = claveSeccionInventario($fila['departamento']);
+            $relaciones['locales'][$departamento] ??= [];
+            $seccion = claveSeccionInventario($fila['seccion']);
+            if ($seccion !== '') {
+                $relaciones['locales'][$departamento][$seccion] = true;
+            }
+        }
+    } catch (PDOException $e) {
+        if (!in_array($e->getCode(), ['42S02', '42S22'], true)) {
+            throw $e;
         }
     }
 
@@ -61,8 +83,8 @@ function seccionPermitida(
         return true;
     }
 
-    $opciones = $relaciones['sap'][$sede][$dep] ?? $relaciones['registradas'][$dep] ?? [];
-    return isset($opciones[$sec]);
+    $locales = $relaciones['locales'][$dep] ?? $relaciones['registradas'][$dep] ?? [];
+    return isset($locales[$sec]) || isset($relaciones['sap'][$sede][$dep][$sec]);
 }
 
 function conservarOpcionInventario(array &$opciones, ?string $nombre): void
@@ -71,4 +93,20 @@ function conservarOpcionInventario(array &$opciones, ?string $nombre): void
     if ($clave !== '' && !in_array($clave, array_map('claveSeccionInventario', array_column($opciones, 'nombre')), true)) {
         $opciones[] = ['nombre' => $nombre];
     }
+}
+
+function ensureSeccionesDepartamentoSchema(PDO $pdo): void
+{
+    if (!$pdo->query("SHOW COLUMNS FROM departamentos WHERE Field = 'secciones_configuradas'")->fetch()) {
+        $pdo->exec("ALTER TABLE departamentos ADD COLUMN IF NOT EXISTS secciones_configuradas TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS departamentos_secciones (
+            departamento_id INT NOT NULL,
+            seccion_id INT NOT NULL,
+            PRIMARY KEY (departamento_id, seccion_id),
+            FOREIGN KEY (departamento_id) REFERENCES departamentos(id) ON DELETE CASCADE,
+            FOREIGN KEY (seccion_id) REFERENCES secciones(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
 }

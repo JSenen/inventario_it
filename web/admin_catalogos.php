@@ -150,6 +150,9 @@ if (!in_array($tab, $validTabs)) {
                             <td>
                                 <a href="departamento_editar.php?id=<?= $d['id'] ?>"
                                    class="btn btn-sm btn-warning">Editar</a>
+                                <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+                                    <a href="departamentos_secciones.php?id=<?= (int)$d['id'] ?>" class="btn btn-sm btn-outline-primary">Secciones</a>
+                                <?php endif; ?>
                                 <a href="departamento_borrar.php?id=<?= $d['id'] ?>"
                                    class="btn btn-sm btn-danger"
                                    data-confirm-message="¿Borrar este departamento?">
@@ -328,7 +331,10 @@ if (!in_array($tab, $validTabs)) {
             <?php if ($secciones): ?>
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4>Tipos de secciones</h4>
-                    <a href="secciones_nuevo.php" class="btn btn-primary btn-sm">Añadir tipo</a>
+                    <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+                        <a href="departamentos_secciones.php" class="btn btn-sm btn-outline-primary ms-auto me-2">Secciones por departamento</a>
+                    <?php endif; ?>
+                    <a href="secciones_nuevo.php class="btn btn-primary btn-sm">Añadir tipo</a>
                 </div>
 
                 <table class="table table-striped table-sm" id="tablaTiposSecciones">

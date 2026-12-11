@@ -99,3 +99,67 @@ function mostrarUnidadSap(array $equivalencia, string $nivel): string
     $codigo = $equivalencia[$nivel . '_codigo'] ?? null;
     return $codigo === null ? '—' : $codigo . ' — ' . $equivalencia[$nivel . '_nombre'];
 }
+
+function buscarJerarquiaSeccionSap(
+    PDO $pdo,
+    ?string $codigo,
+    ?string $nombre,
+    ?string $departamentoCodigo = null
+): ?array
+{
+    $nombre = trim($nombre ?? '');
+    if ($codigo === null && $nombre === '') {
+        return null;
+    }
+
+    $condicion = $codigo !== null
+        ? 's.codigo = :valor'
+        : "REGEXP_REPLACE(TRIM(s.denominacion), '[[:space:]]+', ' ') =
+           REGEXP_REPLACE(TRIM(:valor), '[[:space:]]+', ' ')";
+
+    $ambito = '';
+    $params = [':valor' => $codigo ?? $nombre];
+    if ($codigo === null && $departamentoCodigo !== null) {
+        $ambito = "
+            WITH RECURSIVE unidades AS (
+                SELECT codigo FROM ubicaciones_tecnicas_sap WHERE codigo_superior = :departamento
+                UNION DISTINCT
+                SELECT s.codigo FROM ubicaciones_tecnicas_sap s JOIN unidades u ON s.codigo_superior = u.codigo
+            )
+        ";
+        $condicion .= ' AND s.codigo IN (SELECT codigo FROM unidades)';
+        $params[':departamento'] = $departamentoCodigo;
+    }
+
+    try {
+        $stmt = $pdo->prepare("
+            $ambito
+            SELECT s.codigo, s.denominacion,
+                   p.codigo AS superior_codigo, p.denominacion AS superior_nombre,
+                   a.codigo AS segundo_superior_codigo, a.denominacion AS segundo_superior_nombre
+            FROM ubicaciones_tecnicas_sap s
+            LEFT JOIN ubicaciones_tecnicas_sap p ON p.codigo = s.codigo_superior
+            LEFT JOIN ubicaciones_tecnicas_sap a ON a.codigo = p.codigo_superior
+            WHERE $condicion
+            LIMIT 2
+        ");
+        $stmt->execute($params);
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return count($filas) === 1 ? $filas[0] : null;
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') {
+            throw $e;
+        }
+        return null;
+    }
+}
+
+function departamentoSapParaSeccion(?array $equivalencia, ?string $ubicacion, ?string $departamento): ?string
+{
+    return $equivalencia['departamento_codigo'] ?? (
+        strtoupper(trim($ubicacion ?? '')) === 'ZONA'
+        && strtoupper(trim($departamento ?? '')) === 'AUTOMOVILISMO'
+            ? '20700800'
+            : null
+    );
+}

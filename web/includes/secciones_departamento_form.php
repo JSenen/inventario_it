@@ -28,7 +28,8 @@ $datosSecciones = json_encode($relacionesSecciones, JSON_HEX_TAG | JSON_INVALID_
         const ubicacion = normalizar(sede.value);
         const dep = normalizar(departamento.value);
         const deSede = obtener(relaciones.sap, ubicacion) ?? {};
-        const disponibles = obtener(deSede, dep) ?? obtener(relaciones.registradas, dep) ?? {};
+        const locales = obtener(relaciones.locales, dep) ?? obtener(relaciones.registradas, dep) ?? {};
+        const disponibles = Object.assign(Object.create(null), locales, obtener(deSede, dep));
         const conservaInicial = ubicacion === inicial.sede && dep === inicial.departamento;
         const seleccion = campo.value || (conservaInicial ? inicial.seccion : '');
 

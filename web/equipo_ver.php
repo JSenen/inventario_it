@@ -37,6 +37,13 @@ if (!$equipo) {
 
 $ubicacionSap = buscarUbicacionSap($pdo, $equipo['ubicacion'] ?? null);
 $equivalenciaSap = buscarEquivalenciaSap($pdo, $equipo['ubicacion'], $equipo['departamento'], $equipo['seccion_nombre']);
+$nombreSeccion = $equipo['seccion_nombre'] ?? '';
+$seccionSap = buscarJerarquiaSeccionSap(
+    $pdo,
+    $equivalenciaSap['seccion_codigo'] ?? null,
+    $nombreSeccion,
+    departamentoSapParaSeccion($equivalenciaSap, $equipo['ubicacion'] ?? null, $equipo['departamento'] ?? null)
+);
 
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
 $estadoLower = strtolower($estadoRaw);
@@ -473,11 +480,10 @@ require_once __DIR__ . '/includes/header.php';
         </tr>
         <?php if ($equivalenciaSap): ?>
             <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-            <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
         <?php else: ?>
             <tr><th>Departamento</th><td><?= htmlspecialchars($equipo['departamento'] ?? '') ?></td></tr>
-            <tr><th>Sección</th><td><?= htmlspecialchars($equipo['seccion_nombre'] ?? '') ?></td></tr>
         <?php endif; ?>
+        <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <tr>
             <th>Ubicación técnica de SAP</th>

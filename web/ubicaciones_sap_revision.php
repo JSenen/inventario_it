@@ -100,6 +100,7 @@ $codigosGuardados = $pdo->query("
 ")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $porSeccion = [
+    'AUTOMOVILISMO' => ['EQUIPO CONDUCTORES' => '20700800A'],
     'PLANA MAYOR' => ['PERSONAL' => '20700101', 'OPERACIONES' => '20700102', 'LOGISTICO' => '20700103'],
     'POLICIA JUDICIAL' => ['LABORATORIO CRIMINALISTICA' => '20701220', 'GOA' => '20701200F'],
 ];
@@ -137,10 +138,6 @@ foreach ($gruposPorClave as &$grupo) {
     $grupo['departamento_propuesto'] = $esSeccion ? ($catalogo[$candidato]['codigo_superior'] ?? null) : $candidato;
     $grupo['seccion_propuesta'] = $esSeccion ? $candidato : null;
     $grupo['actual'] = $actual;
-    $grupo['codigo'] = $candidato ?? $actual;
-    $grupo['estado'] = $candidato !== null && $candidato !== $actual
-        ? 'Por validar'
-        : ($actual !== null ? 'Código de sede existente' : 'Pendiente');
 }
 unset($grupo);
 
@@ -149,81 +146,240 @@ require_once 'includes/header.php';
 
 <div class="container-fluid mt-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2>Equivalencias de ubicación y unidades SAP</h2>
+        <h2 class="mb-0">Equivalencias SAP</h2>
         <div class="d-flex flex-wrap gap-2">
             <?php if ($esAdmin): ?>
-                <a href="ubicaciones_sap_catalogo.php" class="btn btn-outline-primary">Editar catálogo y superiores SAP</a>
+                <a href="ubicaciones_sap_catalogo.php" class="btn btn-outline-primary">Editar catálogo SAP</a>
             <?php endif; ?>
-            <a href="admin_catalogos.php?tab=ubicaciones" class="btn btn-secondary">Volver a ubicaciones</a>
+            <a href="admin_catalogos.php?tab=ubicaciones" class="btn btn-outline-secondary">Volver a ubicaciones</a>
         </div>
     </div>
-    <p>Revisa las propuestas por ubicación, departamento y sección. Los recuentos incluyen equipos y teléfonos registrados. Las SIM toman la ubicación del dispositivo asignado.</p>
+
     <?php if ($error !== null): ?>
         <div class="alert alert-danger" role="alert"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
+
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div class="flex-grow-1">
+                <label for="buscar-grupo-sap" class="form-label">Buscar grupo o código SAP</label>
+                <input id="buscar-grupo-sap" type="search" class="form-control" placeholder="Ej. Conductores, Zona o 20700800A">
+            </div>
+            <div>
+                <label for="estado-grupo-sap" class="form-label">Estado</label>
+                <select id="estado-grupo-sap" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="propuesta">Por validar</option>
+                    <option value="pendiente">Sin equivalencia</option>
+                    <option value="sede">Solo código de sede</option>
+                    <option value="confirmada">Confirmada</option>
+                </select>
+            </div>
+            <div id="recuento-grupos-sap" class="small text-muted pb-2" aria-live="polite"><?= count($gruposPorClave) ?> grupos</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" class="ps-3">Grupo del inventario</th>
+                        <th scope="col">Registros</th>
+                        <th scope="col">Equivalencia SAP</th>
+                        <th scope="col">Estado</th>
+                        <?php if ($esAdmin): ?><th scope="col" class="pe-3 text-end">Acción</th><?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($gruposPorClave as $claveGrupo => $grupoActual): ?>
+                        <?php
+                        $confirmada = $confirmadas[$claveGrupo] ?? null;
+                        $depSap = $confirmada ? $confirmada['departamento_sap'] : $grupoActual['departamento_propuesto'];
+                        $secSap = $confirmada ? $confirmada['seccion_sap'] : $grupoActual['seccion_propuesta'];
+                        $estado = $confirmada ? 'confirmada' : ($depSap !== null ? 'propuesta' : ($grupoActual['actual'] !== null ? 'sede' : 'pendiente'));
+                        [$estadoTexto, $color] = match ($estado) {
+                            'confirmada' => ['Confirmada', 'success'],
+                            'propuesta' => ['Por validar', 'warning'],
+                            'sede' => ['Solo código de sede', 'info'],
+                            default => ['Sin equivalencia', 'secondary'],
+                        };
+                        $sede = $grupoActual['ubicacion'] !== '' ? $grupoActual['ubicacion'] : 'Sin ubicación';
+                        $unidadLocal = implode(' / ', array_filter([$grupoActual['departamento'], $grupoActual['seccion']], 'strlen'));
+                        ?>
+                        <tr id="grupo-<?= $claveGrupo ?>" data-grupo-sap data-estado="<?= $estado ?>">
+                            <td class="ps-3">
+                                <div class="fw-semibold"><?= htmlspecialchars($sede) ?></div>
+                                <div class="small text-muted"><?= htmlspecialchars($unidadLocal ?: 'Sin departamento ni sección') ?></div>
+                            </td>
+                            <td class="small text-nowrap">
+                                <div><?= (int)$grupoActual['equipos'] ?> equipos</div>
+                                <div><?= (int)$grupoActual['telefonos'] ?> teléfonos</div>
+                            </td>
+                            <td>
+                                <?php if ($depSap !== null): ?>
+                                    <div><span class="fw-semibold"><?= htmlspecialchars($depSap) ?></span> <?= htmlspecialchars($catalogo[$depSap]['denominacion'] ?? '') ?></div>
+                                <?php endif; ?>
+                                <?php if ($secSap !== null): ?>
+                                    <div class="small"><span class="fw-semibold"><?= htmlspecialchars($secSap) ?></span> <?= htmlspecialchars($catalogo[$secSap]['denominacion'] ?? '') ?></div>
+                                <?php endif; ?>
+                                <?php $unidadSap = $catalogo[$secSap ?? $depSap ?? ''] ?? []; ?>
+                                <?php if (!empty($unidadSap['codigo_superior']) && $unidadSap['codigo_superior'] !== $depSap): ?>
+                                    <div class="small text-muted">Superior <?= htmlspecialchars($unidadSap['codigo_superior'] . ' ' . ($unidadSap['superior'] ?? '')) ?></div>
+                                <?php endif; ?>
+                                <?php if ($grupoActual['actual'] !== null): ?>
+                                    <div class="small text-muted">Sede <?= htmlspecialchars($grupoActual['actual']) ?> <?= htmlspecialchars($catalogo[$grupoActual['actual']]['denominacion'] ?? '') ?></div>
+                                <?php elseif ($depSap === null): ?>
+                                    <span class="text-muted">—</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><span class="badge text-bg-<?= $color ?>"><?= $estadoTexto ?></span></td>
+                            <?php if ($esAdmin): ?>
+                                <td class="pe-3 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-editar-sap="<?= $claveGrupo ?>"
+                                            data-titulo="<?= htmlspecialchars($sede . ($unidadLocal === '' ? '' : ' · ' . $unidadLocal)) ?>"
+                                            data-departamento="<?= htmlspecialchars($depSap ?? '') ?>"
+                                            data-seccion="<?= htmlspecialchars($secSap ?? '') ?>"
+                                            data-confirmada="<?= $confirmada ? '1' : '0' ?>">
+                                        <?= $confirmada ? 'Editar' : ($depSap === null ? 'Asignar' : 'Revisar') ?>
+                                    </button>
+                                </td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                    <tr id="sin-grupos-sap" hidden><td colspan="<?= $esAdmin ? 5 : 4 ?>" class="p-4 text-center text-muted">No hay grupos que coincidan con los filtros.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<?php if ($esAdmin): ?>
+    <dialog id="editar-equivalencia-sap" class="border-0 rounded shadow p-0" style="width:min(36rem, calc(100% - 2rem))" aria-labelledby="titulo-equivalencia-sap">
+        <form method="post" class="p-4">
+            <h3 id="titulo-equivalencia-sap" class="h5 mb-1">Equivalencia SAP</h3>
+            <p class="text-muted mb-3" id="grupo-elegido-sap"></p>
+            <?php if ($error !== null): ?>
+                <p class="text-danger" id="error-editor-sap"><?= htmlspecialchars($error) ?></p>
+            <?php endif; ?>
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['equivalencias_sap_csrf']) ?>">
+            <input type="hidden" name="grupo">
+            <div class="mb-3">
+                <label for="departamento-sap" class="form-label">Departamento SAP</label>
+                <input id="departamento-sap" name="departamento_sap" list="catalogo-sap" class="form-control" maxlength="100" required placeholder="Busca por código o nombre" aria-describedby="nombre-departamento-sap">
+                <div id="nombre-departamento-sap" class="form-text"></div>
+            </div>
+            <div class="mb-3">
+                <label for="seccion-sap" class="form-label">Sección SAP <span class="text-muted">(opcional)</span></label>
+                <input id="seccion-sap" name="seccion_sap" list="secciones-sap" class="form-control" maxlength="100" placeholder="Elige una sección del departamento" aria-describedby="nombre-seccion-sap">
+                <div id="nombre-seccion-sap" class="form-text"></div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <button class="btn btn-outline-danger me-auto" name="accion" value="quitar" formnovalidate hidden>Quitar equivalencia</button>
+                <button type="button" class="btn btn-outline-secondary" id="cerrar-equivalencia-sap">Cancelar</button>
+                <button class="btn btn-primary">Guardar equivalencia</button>
+            </div>
+        </form>
+    </dialog>
     <datalist id="catalogo-sap">
         <?php foreach ($catalogo as $codigoSap => $unidad): ?>
             <option value="<?= htmlspecialchars((string)$codigoSap) ?>"><?= htmlspecialchars($unidad['denominacion']) ?></option>
         <?php endforeach; ?>
     </datalist>
-    <div class="table-responsive">
-        <table class="table table-sm table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>Ubicación</th><th>Departamento</th><th>Sección</th>
-                    <th>Equipos</th><th>Teléfonos</th><th>Código de sede</th>
-                    <th>Ubicación técnica SAP</th><th>Superior SAP</th><th>Revisión</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($gruposPorClave as $clave => $grupo): ?>
-                    <?php
-                    $confirmada = $confirmadas[$clave] ?? null;
-                    $depSap = $confirmada ? $confirmada['departamento_sap'] : $grupo['departamento_propuesto'];
-                    $secSap = $confirmada ? $confirmada['seccion_sap'] : $grupo['seccion_propuesta'];
-                    $codigo = $confirmada ? ($secSap ?? $depSap) : $grupo['codigo'];
-                    $sap = $catalogo[$codigo] ?? [];
-                    ?>
-                    <tr id="grupo-<?= $clave ?>">
-                        <td><?= htmlspecialchars($grupo['ubicacion'] !== '' ? $grupo['ubicacion'] : 'Sin ubicación') ?></td>
-                        <td><?= htmlspecialchars($grupo['departamento'] !== '' ? $grupo['departamento'] : '—') ?></td>
-                        <td><?= htmlspecialchars($grupo['seccion'] !== '' ? $grupo['seccion'] : '—') ?></td>
-                        <td><?= (int)$grupo['equipos'] ?></td>
-                        <td><?= (int)$grupo['telefonos'] ?></td>
-                        <td><?= htmlspecialchars($grupo['actual'] ?? '—') ?></td>
-                        <td><?= htmlspecialchars($codigo ?? '—') ?> <?= htmlspecialchars($sap['denominacion'] ?? '') ?></td>
-                        <td><?= htmlspecialchars($sap['codigo_superior'] ?? '—') ?> <?= htmlspecialchars($sap['superior'] ?? '') ?></td>
-                        <td>
-                            <?= htmlspecialchars($confirmada ? 'Confirmada' : $grupo['estado']) ?>
-                            <?php if ($esAdmin): ?>
-                                <form method="post" class="mt-2">
-                                    <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['equivalencias_sap_csrf']) ?>">
-                                    <input type="hidden" name="grupo" value="<?= htmlspecialchars($clave) ?>">
-                                    <label for="dep-<?= $clave ?>" class="form-label mb-1">Departamento SAP</label>
-                                    <input id="dep-<?= $clave ?>" type="text" name="departamento_sap" list="catalogo-sap"
-                                           class="form-control form-control-sm mb-2" maxlength="100" required
-                                           value="<?= htmlspecialchars($depSap ?? '') ?>">
-                                    <label for="sec-<?= $clave ?>" class="form-label mb-1">Sección SAP (opcional)</label>
-                                    <input id="sec-<?= $clave ?>" type="text" name="seccion_sap" list="catalogo-sap"
-                                           class="form-control form-control-sm mb-2" maxlength="100"
-                                           value="<?= htmlspecialchars($secSap ?? '') ?>">
-                                    <button class="btn btn-primary btn-sm">Guardar equivalencia</button>
-                                    <?php if ($confirmada): ?>
-                                        <button class="btn btn-outline-secondary btn-sm" name="accion" value="quitar" formnovalidate>Quitar</button>
-                                    <?php endif; ?>
-                                </form>
-                            <?php elseif ($confirmada): ?>
-                                <div>Departamento SAP <?= htmlspecialchars($depSap) ?></div>
-                                <?php if ($secSap !== null): ?>
-                                    <div>Sección SAP <?= htmlspecialchars($secSap) ?></div>
-                                <?php endif; ?>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+    <datalist id="secciones-sap"></datalist>
+<?php endif; ?>
+
+<script>
+(() => {
+    const buscar = document.getElementById('buscar-grupo-sap');
+    const estado = document.getElementById('estado-grupo-sap');
+    const filas = [...document.querySelectorAll('[data-grupo-sap]')];
+    const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const textos = filas.map(fila => normalizar(fila.textContent).replace(/\s+/g, ' '));
+
+    function filtrar() {
+        const terminos = normalizar(buscar.value).split(/\s+/).filter(Boolean);
+        let visibles = 0;
+        filas.forEach((fila, i) => {
+            fila.hidden = Boolean(estado.value && fila.dataset.estado !== estado.value)
+                || !terminos.every(termino => textos[i].includes(termino));
+            if (!fila.hidden) visibles++;
+        });
+        document.getElementById('recuento-grupos-sap').textContent = visibles + (visibles === 1 ? ' grupo' : ' grupos');
+        document.getElementById('sin-grupos-sap').hidden = visibles !== 0;
+    }
+    buscar.addEventListener('input', filtrar);
+    estado.addEventListener('change', filtrar);
+    filtrar();
+
+    const dialogo = document.getElementById('editar-equivalencia-sap');
+    if (!dialogo) return;
+
+    const catalogo = <?= json_encode((object)$catalogo, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) ?>;
+    const formulario = dialogo.querySelector('form');
+    const dep = formulario.elements.departamento_sap;
+    const sec = formulario.elements.seccion_sap;
+    const lista = document.getElementById('secciones-sap');
+    const errorEditor = document.getElementById('error-editor-sap');
+    const obtener = codigo => Object.hasOwn(catalogo, codigo) ? catalogo[codigo] : null;
+
+    function mostrarNombre(campo, destino) {
+        const unidad = obtener(campo.value.trim());
+        document.getElementById(destino).textContent = unidad
+            ? unidad.denominacion + (unidad.codigo_superior ? ' · Superior ' + unidad.codigo_superior + ' ' + (unidad.superior ?? '') : '')
+            : '';
+    }
+
+    function actualizarSecciones() {
+        const codigoDep = dep.value.trim();
+        mostrarNombre(dep, 'nombre-departamento-sap');
+        lista.replaceChildren();
+        if (obtener(codigoDep)) {
+            for (const [codigo, unidad] of Object.entries(catalogo)) {
+                if (codigo === codigoDep) continue;
+                let superior = unidad.codigo_superior;
+                const visitados = new Set();
+                while (superior && superior !== codigoDep && !visitados.has(superior)) {
+                    visitados.add(superior);
+                    superior = obtener(superior)?.codigo_superior;
+                }
+                if (superior === codigoDep) {
+                    const opcion = document.createElement('option');
+                    opcion.value = codigo;
+                    opcion.textContent = unidad.denominacion;
+                    lista.append(opcion);
+                }
+            }
+        }
+        mostrarNombre(sec, 'nombre-seccion-sap');
+    }
+
+    function abrir(boton, datos = null) {
+        formulario.elements.grupo.value = boton.dataset.editarSap;
+        document.getElementById('grupo-elegido-sap').textContent = boton.dataset.titulo;
+        dep.value = datos?.departamento ?? boton.dataset.departamento;
+        sec.value = datos?.seccion ?? boton.dataset.seccion;
+        formulario.querySelector('[value="quitar"]').hidden = boton.dataset.confirmada !== '1';
+        if (errorEditor) errorEditor.hidden = !datos;
+        actualizarSecciones();
+        dialogo.showModal();
+        dep.focus();
+    }
+
+    document.querySelectorAll('[data-editar-sap]').forEach(boton => boton.addEventListener('click', () => abrir(boton)));
+    document.getElementById('cerrar-equivalencia-sap').addEventListener('click', () => dialogo.close());
+    dep.addEventListener('input', actualizarSecciones);
+    sec.addEventListener('input', () => mostrarNombre(sec, 'nombre-seccion-sap'));
+
+    <?php if ($error !== null && isset($clave, $gruposPorClave[$clave])): ?>
+        const botonAnterior = document.querySelector('#grupo-<?= $clave ?> [data-editar-sap]');
+        if (botonAnterior) abrir(botonAnterior, <?= json_encode([
+            'departamento' => $departamentoSap,
+            'seccion' => $seccionSap,
+        ], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) ?>);
+    <?php endif; ?>
+})();
+</script>
 
 <?php require_once 'includes/footer.php'; ?>

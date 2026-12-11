@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 <div class="container mt-4">
-    <h2>Editar tipo de equipo</h2>
+    <h2>Editar departamento</h2>
 
     <?php if ($errores): ?>
         <div class="alert alert-danger">
@@ -54,6 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <button class="btn btn-success">Guardar cambios</button>
+        <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+            <a href="departamentos_secciones.php?id=<?= $id ?>" class="btn btn-outline-primary">Gestionar secciones</a>
+        <?php endif; ?>
         <a href="admin_catalogos.php?tab=departamentos" class="btn btn-secondary">Volver</a>
     </form>
 </div>

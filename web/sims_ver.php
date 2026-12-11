@@ -61,6 +61,13 @@ $equivalenciaSap = $dispositivoActual ? buscarEquivalenciaSap(
     $dispositivoActual['departamento'],
     $dispositivoActual['seccion']
 ) : null;
+$nombreSeccion = $dispositivoActual['seccion'] ?? null;
+$seccionSap = buscarJerarquiaSeccionSap(
+    $pdo,
+    $equivalenciaSap['seccion_codigo'] ?? null,
+    $nombreSeccion,
+    departamentoSapParaSeccion($equivalenciaSap, $dispositivoActual['ubicacion'] ?? null, $dispositivoActual['departamento'] ?? null)
+);
 
 require_once 'includes/header.php';
 ?>
@@ -124,11 +131,10 @@ require_once 'includes/header.php';
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
         <?php if ($equivalenciaSap): ?>
             <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-            <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
         <?php elseif ($dispositivoActual): ?>
             <tr><th>Departamento</th><td><?= htmlspecialchars($dispositivoActual['departamento'] ?? '') ?></td></tr>
-            <tr><th>Sección</th><td><?= htmlspecialchars($dispositivoActual['seccion'] ?? '') ?></td></tr>
         <?php endif; ?>
+        <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
         <tr>
             <th>Ubicación técnica de SAP</th>

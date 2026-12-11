@@ -26,6 +26,13 @@ if (!$tel) {
 
 $ubicacionSap = buscarUbicacionSap($pdo, $tel['ubicacion'] ?? null);
 $equivalenciaSap = buscarEquivalenciaSap($pdo, $tel['ubicacion'], $tel['departamento'], $tel['seccion']);
+$nombreSeccion = $tel['seccion'] ?? '';
+$seccionSap = buscarJerarquiaSeccionSap(
+    $pdo,
+    $equivalenciaSap['seccion_codigo'] ?? null,
+    $nombreSeccion,
+    departamentoSapParaSeccion($equivalenciaSap, $tel['ubicacion'] ?? null, $tel['departamento'] ?? null)
+);
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
 $estadoKey = strtr(trim($estadoTelefono), [
@@ -163,11 +170,10 @@ require_once 'includes/header.php';
                 </tr>
                 <?php if ($equivalenciaSap): ?>
                     <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
-                    <tr><th>Sección SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'seccion')) ?></td></tr>
                 <?php else: ?>
                     <tr><th>Departamento</th><td><?= htmlspecialchars($tel['departamento'] ?? '') ?></td></tr>
-                    <tr><th>Sección</th><td><?= htmlspecialchars($tel['seccion'] ?? '') ?></td></tr>
                 <?php endif; ?>
+                <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
                 <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
                 <tr>
                     <th>Ubicación técnica de SAP</th>
