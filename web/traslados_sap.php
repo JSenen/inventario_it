@@ -53,7 +53,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="container-fluid mt-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h1 class="h4 mb-0">Traslados de equipos en SAP</h1>
+        <h1 class="h4 mb-0"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Traslados de equipos en SAP</h1>
         <a href="movimientos.php" class="btn btn-sm btn-secondary">Ver recibos de movimiento</a>
     </div>
 
@@ -71,8 +71,8 @@ require_once __DIR__ . '/includes/header.php';
             <table class="table table-striped table-sm align-middle">
                 <thead>
                     <tr>
-                        <th>Fecha</th><th>Movimiento</th><th>Equipo</th><th>N.º ALFIL</th>
-                        <th>Origen</th><th>Destino</th><th>Estado SAP</th>
+                        <th>Fecha</th><th>Movimiento</th><th>Equipo</th><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> N.º ALFIL</th>
+                        <th>Origen</th><th>Destino</th><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Estado SAP</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -92,12 +92,12 @@ require_once __DIR__ . '/includes/header.php';
                             <td>
                                 <?= htmlspecialchars($movimiento['origen'] ?: '—') ?>
                                 <?php if ($movimiento['origen_sap']): ?>
-                                    <div class="small">SAP <?= htmlspecialchars($movimiento['origen_sap']) ?></div>
+                                    <div class="small"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> SAP <?= htmlspecialchars($movimiento['origen_sap']) ?></div>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?= htmlspecialchars($movimiento['destino']) ?>
-                                <div class="small"><?= $movimiento['destino_sap'] ? 'SAP ' . htmlspecialchars($movimiento['destino_sap']) : 'Código SAP por confirmar' ?></div>
+                                <div class="small"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> <?= $movimiento['destino_sap'] ? 'SAP ' . htmlspecialchars($movimiento['destino_sap']) : 'Código SAP por confirmar' ?></div>
                             </td>
                             <td>
                                 <form method="post">
@@ -110,7 +110,7 @@ require_once __DIR__ . '/includes/header.php';
                                         </div>
                                         <button class="btn btn-sm btn-outline-secondary" name="accion" value="reabrir">Volver a pendientes</button>
                                     <?php else: ?>
-                                        <button class="btn btn-sm btn-outline-success" name="accion" value="tramitar">✓ Hecho en SAP</button>
+                                        <button class="btn btn-sm btn-outline-success" name="accion" value="tramitar"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ✓ Hecho en SAP</button>
                                     <?php endif; ?>
                                 </form>
                             </td>

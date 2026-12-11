@@ -146,10 +146,10 @@ require_once 'includes/header.php';
 
 <div class="container-fluid mt-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="mb-0">Equivalencias SAP</h2>
+        <h2 class="mb-0"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Equivalencias SAP</h2>
         <div class="d-flex flex-wrap gap-2">
             <?php if ($esAdmin): ?>
-                <a href="ubicaciones_sap_catalogo.php" class="btn btn-outline-primary">Editar catálogo SAP</a>
+                <a href="ubicaciones_sap_catalogo.php" class="btn btn-outline-primary"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Editar catálogo SAP</a>
             <?php endif; ?>
             <a href="admin_catalogos.php?tab=ubicaciones" class="btn btn-outline-secondary">Volver a ubicaciones</a>
         </div>
@@ -162,7 +162,7 @@ require_once 'includes/header.php';
     <div class="card mb-3">
         <div class="card-body d-flex flex-wrap align-items-end gap-3">
             <div class="flex-grow-1">
-                <label for="buscar-grupo-sap" class="form-label">Buscar grupo o código SAP</label>
+                <label for="buscar-grupo-sap" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Buscar grupo o código SAP</label>
                 <input id="buscar-grupo-sap" type="search" class="form-control" placeholder="Ej. Conductores, Zona o 20700800A">
             </div>
             <div>
@@ -186,7 +186,7 @@ require_once 'includes/header.php';
                     <tr>
                         <th scope="col" class="ps-3">Grupo del inventario</th>
                         <th scope="col">Registros</th>
-                        <th scope="col">Equivalencia SAP</th>
+                        <th scope="col"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Equivalencia SAP</th>
                         <th scope="col">Estado</th>
                         <?php if ($esAdmin): ?><th scope="col" class="pe-3 text-end">Acción</th><?php endif; ?>
                     </tr>
@@ -258,7 +258,7 @@ require_once 'includes/header.php';
 <?php if ($esAdmin): ?>
     <dialog id="editar-equivalencia-sap" class="border-0 rounded shadow p-0" style="width:min(36rem, calc(100% - 2rem))" aria-labelledby="titulo-equivalencia-sap">
         <form method="post" class="p-4">
-            <h3 id="titulo-equivalencia-sap" class="h5 mb-1">Equivalencia SAP</h3>
+            <h3 id="titulo-equivalencia-sap" class="h5 mb-1"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Equivalencia SAP</h3>
             <p class="text-muted mb-3" id="grupo-elegido-sap"></p>
             <?php if ($error !== null): ?>
                 <p class="text-danger" id="error-editor-sap"><?= htmlspecialchars($error) ?></p>
@@ -266,12 +266,12 @@ require_once 'includes/header.php';
             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['equivalencias_sap_csrf']) ?>">
             <input type="hidden" name="grupo">
             <div class="mb-3">
-                <label for="departamento-sap" class="form-label">Departamento SAP</label>
+                <label for="departamento-sap" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</label>
                 <input id="departamento-sap" name="departamento_sap" list="catalogo-sap" class="form-control" maxlength="100" required placeholder="Busca por código o nombre" aria-describedby="nombre-departamento-sap">
                 <div id="nombre-departamento-sap" class="form-text"></div>
             </div>
             <div class="mb-3">
-                <label for="seccion-sap" class="form-label">Sección SAP <span class="text-muted">(opcional)</span></label>
+                <label for="seccion-sap" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Sección SAP <span class="text-muted">(opcional)</span></label>
                 <input id="seccion-sap" name="seccion_sap" list="secciones-sap" class="form-control" maxlength="100" placeholder="Elige una sección del departamento" aria-describedby="nombre-seccion-sap">
                 <div id="nombre-seccion-sap" class="form-text"></div>
             </div>

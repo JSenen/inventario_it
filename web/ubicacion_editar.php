@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div class="mb-3">
-            <label for="ubicacion_tecnica_sap" class="form-label">Ubicación técnica de SAP (opcional)</label>
+            <label for="ubicacion_tecnica_sap" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP (opcional)</label>
             <input id="ubicacion_tecnica_sap" type="text" name="ubicacion_tecnica_sap" class="form-control"
                    maxlength="100" value="<?= htmlspecialchars($ubicacionTecnicaSap ?? $u['ubicacion_tecnica_sap'] ?? '') ?>">
         </div>

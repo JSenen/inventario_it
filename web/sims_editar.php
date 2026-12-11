@@ -218,7 +218,7 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                        <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
                         <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($form['numero_alfil']) ?>">
                     </div>
                     <div class="col-md-4">

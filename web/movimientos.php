@@ -25,7 +25,7 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Movimientos de equipos</h1>
         <div class="d-flex gap-2">
-            <a href="traslados_sap.php" class="btn btn-sm btn-outline-primary">Traslados pendientes SAP</a>
+            <a href="traslados_sap.php" class="btn btn-sm btn-outline-primary"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Traslados pendientes SAP</a>
             <a href="index.php" class="btn btn-sm btn-secondary">← Volver al dashboard</a>
         </div>
     </div>

@@ -114,7 +114,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['secciones_departamento_csrf']) ?>">
                 <h3 class="h5"><?= htmlspecialchars($departamento['nombre']) ?></h3>
-                <p class="small text-muted">Marca las secciones locales que deben aparecer al elegir este departamento. También se mostrarán las secciones con una equivalencia SAP confirmada para la sede elegida.</p>
+                <p class="small text-muted"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Marca las secciones locales que deben aparecer al elegir este departamento. También se mostrarán las secciones con una equivalencia SAP confirmada para la sede elegida.</p>
                 <?php if (!$departamento['secciones_configuradas']): ?>
                     <p class="small text-muted">La selección inicial recoge las secciones que ya se usan en el inventario para este departamento.</p>
                 <?php endif; ?>

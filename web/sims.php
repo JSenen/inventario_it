@@ -111,7 +111,7 @@ $operadores = $pdo->query("
     <table id="tablaSims" class="table table-striped table-bordered">
         <thead>
             <tr>
-                <th>ALFIL</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Número</th>
                 <th>Número corto</th>

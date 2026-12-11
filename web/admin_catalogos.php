@@ -182,7 +182,7 @@ if (!in_array($tab, $validTabs)) {
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4>Ubicaciones</h4>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="ubicaciones_sap_revision.php" class="btn btn-outline-primary btn-sm">Revisar equivalencias SAP</a>
+                        <a href="ubicaciones_sap_revision.php" class="btn btn-outline-primary btn-sm"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Revisar equivalencias SAP</a>
                         <a href="ubicacion_nuevo.php" class="btn btn-primary btn-sm">Añadir ubicación</a>
                     </div>
                 </div>
@@ -193,7 +193,7 @@ if (!in_array($tab, $validTabs)) {
                         <th>ID</th>
                         <th>Nombre</th>
                         <th>Descripción</th>
-                        <th>Ubicación técnica de SAP</th>
+                        <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
                         <th>Acciones</th>
                     </tr>
                     </thead>

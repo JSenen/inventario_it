@@ -429,7 +429,7 @@ require_once __DIR__ . '/includes/header.php';
     <table id="tablaEquipos" style="width:100%" class="table table-striped table-sm align-middle table-hover table-sticky">
         <thead>
             <tr>
-                <th>ALFIL</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Imagen</th>
                 <th>Nº serie</th>

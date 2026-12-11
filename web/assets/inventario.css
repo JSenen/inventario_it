@@ -112,3 +112,11 @@ body {
     padding: 1rem 0;
     border-top: 1px solid #dfe6ef;
 }
+
+.sap-logo-icon {
+    display: inline-block;
+    width: 26px;
+    height: auto;
+    margin-inline-end: .25em;
+    vertical-align: -.05em;
+}

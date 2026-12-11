@@ -119,7 +119,7 @@ require_once 'includes/header.php';
     </section>
 
     <table class="table table-bordered">
-        <tr><th>Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($sim['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
+        <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($sim['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
         <tr><th>Etiqueta</th> <td><span class="etiqueta-ok"><?= htmlspecialchars($sim['etiqueta'] ?? '') ?></span></td></tr>
         <tr><th>Número</th> <td><span class="sim-numero-destacado"><?= htmlspecialchars($sim['numero']) ?></span></td></tr>
         <tr><th>Número corto</th><td><span class="sim-numero-corto"><?= htmlspecialchars($sim['numero_corto'] ?: '-') ?></span></td></tr>
@@ -130,19 +130,19 @@ require_once 'includes/header.php';
         <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
         <?php if ($equivalenciaSap): ?>
-            <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
+            <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
         <?php elseif ($dispositivoActual): ?>
             <tr><th>Departamento</th><td><?= htmlspecialchars($dispositivoActual['departamento'] ?? '') ?></td></tr>
         <?php endif; ?>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
         <tr>
-            <th>Ubicación técnica de SAP</th>
+            <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
             <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
         </tr>
         <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
             <tr>
-                <th>Ubicación superior de SAP</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación superior de SAP</th>
                 <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
             </tr>
         <?php endif; ?>

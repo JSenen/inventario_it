@@ -76,7 +76,7 @@ require_once 'includes/header.php';
 
 <div class="container mt-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2>Catálogo de ubicaciones técnicas SAP</h2>
+        <h2><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Catálogo de ubicaciones técnicas SAP</h2>
         <a class="btn btn-secondary" href="ubicaciones_sap_revision.php">Volver a equivalencias</a>
     </div>
 
@@ -89,7 +89,7 @@ require_once 'includes/header.php';
     <form method="post" class="row g-3 mb-4 align-items-end">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['catalogo_sap_csrf']) ?>">
         <div class="col-md-3">
-            <label for="codigo" class="form-label">Código SAP</label>
+            <label for="codigo" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Código SAP</label>
             <input id="codigo" name="codigo" type="text" class="form-control" maxlength="100" required
                    value="<?= htmlspecialchars($codigo) ?>" <?= $codigoEditar !== '' ? 'readonly' : '' ?>>
         </div>
@@ -99,7 +99,7 @@ require_once 'includes/header.php';
                    value="<?= htmlspecialchars($denominacion) ?>">
         </div>
         <div class="col-md-5">
-            <label for="codigo_superior" class="form-label">Ubicación superior SAP</label>
+            <label for="codigo_superior" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación superior SAP</label>
             <select id="codigo_superior" name="codigo_superior" class="form-select">
                 <option value="">Sin ubicación superior</option>
                 <?php foreach ($catalogo as $opcion => $datos): ?>
@@ -111,9 +111,9 @@ require_once 'includes/header.php';
             </select>
         </div>
         <div class="col-12">
-            <button type="submit" class="btn btn-primary"><?= $codigoEditar === '' ? 'Añadir ubicación SAP' : 'Guardar cambios' ?></button>
+            <button type="submit" class="btn btn-primary"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> <?= $codigoEditar === '' ? 'Añadir ubicación SAP' : 'Guardar cambios' ?></button>
             <?php if ($codigoEditar !== ''): ?>
-                <a class="btn btn-outline-secondary" href="ubicaciones_sap_catalogo.php">Nueva ubicación SAP</a>
+                <a class="btn btn-outline-secondary" href="ubicaciones_sap_catalogo.php"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Nueva ubicación SAP</a>
             <?php endif; ?>
         </div>
     </form>
@@ -121,7 +121,7 @@ require_once 'includes/header.php';
     <div class="table-responsive">
         <table class="table table-sm table-striped align-middle">
             <thead>
-                <tr><th>Código SAP</th><th>Denominación</th><th>Ubicación superior SAP</th><th>Acciones</th></tr>
+                <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Código SAP</th><th>Denominación</th><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación superior SAP</th><th>Acciones</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($catalogo as $clave => $datos): ?>

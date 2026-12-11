@@ -145,7 +145,7 @@ require_once 'includes/header.php';
                         <div class="form-text">Código interno visible en listados y búsquedas.</div>
                     </div>
                     <div class="col-md-4">
-                        <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                        <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
                         <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control<?= isset($errores['numero_alfil']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($old['numero_alfil']) ?>"<?= isset($errores['numero_alfil']) ? ' aria-invalid="true" aria-describedby="numero_alfil-error"' : '' ?>>
                         <?php if (isset($errores['numero_alfil'])): ?>
                             <div id="numero_alfil-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_alfil']) ?></div>

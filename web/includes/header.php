@@ -626,7 +626,7 @@ $isLogs = ($currentPage === 'actividad_logs.php');
             <ul class="dropdown-menu <?= $isRecibos ? 'show' : '' ?>" aria-labelledby="recibosMenu">
                 <li><a class="dropdown-item <?= $currentPage === 'renovaciones.php' || $currentPage === 'recibo_renovacion.php' || $currentPage === 'recibo_renovacion_telefono.php' ? 'active' : '' ?>" href="renovaciones.php">Recibos Renovación</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'movimientos.php' || $currentPage === 'recibo_movimiento.php' ? 'active' : '' ?>" href="movimientos.php">Recibos Movimiento</a></li>
-                <li><a class="dropdown-item <?= $currentPage === 'traslados_sap.php' ? 'active' : '' ?>" href="traslados_sap.php">Traslados pendientes SAP</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'traslados_sap.php' ? 'active' : '' ?>" href="traslados_sap.php"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Traslados pendientes SAP</a></li>
             </ul>
         </li>
 

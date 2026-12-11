@@ -194,7 +194,7 @@ require_once 'includes/header.php';
                     <input id="etiqueta" type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
                 </div>
                 <div class="col-md-6">
-                    <label for="numero_alfil" class="form-label">Número ALFIL (SAP 7.70)</label>
+                    <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
                     <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control<?= isset($errores['numero_alfil']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($numeroAlfil ?? '') ?>"<?= isset($errores['numero_alfil']) ? ' aria-invalid="true" aria-describedby="numero_alfil-error"' : '' ?>>
                     <?php if (isset($errores['numero_alfil'])): ?>
                         <div id="numero_alfil-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_alfil']) ?></div>

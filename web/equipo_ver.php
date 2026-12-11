@@ -437,7 +437,7 @@ require_once __DIR__ . '/includes/header.php';
     <h4>Información del equipo</h4>
     <table class="table table-bordered">
         <tr>
-            <th>Número ALFIL (SAP 7.70)</th>
+            <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th>
             <td><?= htmlspecialchars($equipo['numero_alfil'] ?? 'Sin asignar') ?></td>
         </tr>
         <tr>
@@ -479,19 +479,19 @@ require_once __DIR__ . '/includes/header.php';
             </td>
         </tr>
         <?php if ($equivalenciaSap): ?>
-            <tr><th>Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
+            <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Departamento SAP</th><td><?= htmlspecialchars(mostrarUnidadSap($equivalenciaSap, 'departamento')) ?></td></tr>
         <?php else: ?>
             <tr><th>Departamento</th><td><?= htmlspecialchars($equipo['departamento'] ?? '') ?></td></tr>
         <?php endif; ?>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <tr>
-            <th>Ubicación técnica de SAP</th>
+            <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
             <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
         </tr>
         <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
             <tr>
-                <th>Ubicación superior de SAP</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación superior de SAP</th>
                 <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
             </tr>
         <?php endif; ?>
