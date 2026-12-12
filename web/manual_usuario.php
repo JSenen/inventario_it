@@ -1,40 +1,64 @@
 <?php
 require_once 'auth.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="container mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Manual de usuario</h1>
-        <div class="text-muted small">Inventario IT</div>
+        <div class="text-muted small">Inventario IT · Revisado el 12/12/2026</div>
     </div>
 
     <div class="card mb-3 shadow-sm">
         <div class="card-body">
             <p class="mb-2">
                 Esta guía explica el uso diario de la aplicación: alta y gestión de equipos, móviles/SIM, redes, averías,
-                verificaciones, reportes y recibos.
+                verificaciones, reportes, recibos, organización SAP y directorio privado por TIP.
             </p>
             <p class="mb-0 text-muted small">
-                Consejo: usa la barra superior para moverte por módulos y la opción de búsqueda/filtros en cada listado.
+                Consejo: usa el menú lateral para moverte por módulos y la opción de búsqueda/filtros en cada listado.
             </p>
         </div>
     </div>
 
+    <nav class="card mb-3 shadow-sm" aria-label="Índice del manual">
+        <div class="card-body"><h2 class="h6">Ir a una tarea</h2><ol class="row row-cols-1 row-cols-md-2 row-cols-xl-3 mb-0">
+            <li class="col mb-1"><a href="#manual-1">Acceso y menú principal</a></li>
+            <li class="col mb-1"><a href="#manual-2">Gestión de equipos</a></li>
+            <li class="col mb-1"><a href="#manual-3">Redes e IPs</a></li>
+            <li class="col mb-1"><a href="#manual-4">Móviles y SIM</a></li>
+            <li class="col mb-1"><a href="#manual-5">Material / fungibles</a></li>
+            <li class="col mb-1"><a href="#manual-6">Activos por TIP</a></li>
+            <li class="col mb-1"><a href="#manual-7">Averías</a></li>
+            <li class="col mb-1"><a href="#manual-8">Controles de inventario</a></li>
+            <li class="col mb-1"><a href="#manual-9">Recibos y firma</a></li>
+            <li class="col mb-1"><a href="#manual-10">Administración y catálogos</a></li>
+            <li class="col mb-1"><a href="#manual-11">Buenas prácticas</a></li>
+            <li class="col mb-1"><a href="#manual-12">Copias de seguridad y traslado a otro equipo</a></li>
+            <li class="col mb-1"><a href="#manual-13">Organizar ubicaciones con SAP / Alfil</a></li>
+            <li class="col mb-1"><a href="#manual-14">Secciones propias y eliminación por rama</a></li>
+            <li class="col mb-1"><a href="#manual-15">Correo y extensiones de departamentos y secciones</a></li>
+            <li class="col mb-1"><a href="#manual-16">Directorio privado por TIP</a></li>
+            <li class="col mb-1"><a href="#manual-17">Contraseña y gestión de superusuarios</a></li>
+            <li class="col mb-1"><a href="#manual-18">Adjuntos y actualización del servidor</a></li>
+        </ol></div>
+    </nav>
+
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>1. Acceso y menú principal</strong></div>
+        <div class="card-header"><h2 id="manual-1" class="h6 mb-0">1. Acceso y menú principal</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Inicia sesión con tu TIP y contraseña.</li>
                 <li>En el menú lateral tienes los módulos: Equipos, Redes, Telefonía, Material, Averías, Controles de inventario, Activos por TIP, Bajas definitivas, Administración y Recibos.</li>
                 <li>Si accedes al módulo de <strong>Portátiles formación (laptop-loans)</strong> desde Inventario IT con sesión activa, entrarás por SSO con tu TIP sin volver a autenticarte.</li>
-                <li>Tu usuario y rol aparecen arriba a la derecha.</li>
+                <li>Tu TIP y el nivel de acceso aparecen en el menú lateral. Desde allí puedes abrir «Mi cuenta / cambiar contraseña».</li>
             </ul>
         </div>
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>2. Gestión de equipos</strong></div>
+        <div class="card-header"><h2 id="manual-2" class="h6 mb-0">2. Gestión de equipos</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li><strong>Alta:</strong> entra en Equipos y pulsa nuevo equipo. Completa tipo, etiqueta, serie, ubicación, departamento, sección, estado y usuario si procede.</li>
@@ -50,7 +74,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>3. Redes e IPs</strong></div>
+        <div class="card-header"><h2 id="manual-3" class="h6 mb-0">3. Redes e IPs</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li><strong>Control IPs:</strong> visualiza estados y disponibilidad de direcciones.</li>
@@ -61,7 +85,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>4. Móviles y SIM</strong></div>
+        <div class="card-header"><h2 id="manual-4" class="h6 mb-0">4. Móviles y SIM</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Gestiona teléfonos y tarjetas SIM desde su menú específico.</li>
@@ -77,7 +101,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>5. Material / fungibles</strong></div>
+        <div class="card-header"><h2 id="manual-5" class="h6 mb-0">5. Material / fungibles</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>En <strong>Nuevo movimiento de stock</strong>, al asociar a equipo tienes un buscador por etiqueta, hostname, serie, usuario, tipo, marca, modelo, departamento y ubicación.</li>
@@ -87,7 +111,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>6. Activos por TIP</strong></div>
+        <div class="card-header"><h2 id="manual-6" class="h6 mb-0">6. Activos por TIP</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Desde <strong>Activos por TIP</strong> puedes ver en una sola pantalla todo lo asociado a un usuario: equipos, teléfonos y SIMs activas.</li>
@@ -98,7 +122,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>7. Averías</strong></div>
+        <div class="card-header"><h2 id="manual-7" class="h6 mb-0">7. Averías</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Abre una avería desde el equipo o desde el listado de averías.</li>
@@ -109,7 +133,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>8. Controles de inventario</strong></div>
+        <div class="card-header"><h2 id="manual-8" class="h6 mb-0">8. Controles de inventario</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>En <strong>Controles de inventario</strong> puedes registrar verificaciones rápidas de inventario.</li>
@@ -120,7 +144,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>9. Recibos y firma</strong></div>
+        <div class="card-header"><h2 id="manual-9" class="h6 mb-0">9. Recibos y firma</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Consulta recibos de movimientos y renovaciones desde el menú <strong>Recibos</strong>.</li>
@@ -135,18 +159,18 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>10. Administración y catálogos</strong></div>
+        <div class="card-header"><h2 id="manual-10" class="h6 mb-0">10. Administración y catálogos</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Gestiona maestros: usuarios, tipos de equipo, servicios, ubicaciones, departamentos y secciones.</li>
                 <li>Mantener estos catálogos actualizados mejora la calidad de datos en toda la aplicación.</li>
-                <li>Revisa el correo de cada sección para habilitar envíos automáticos de recibos cuando corresponda.</li>
+                <li>Departamentos y secciones admiten correo electrónico y extensión opcionales en sus formularios y catálogos. El envío de recibos depende también de la configuración de correo del servidor.</li>
             </ul>
         </div>
     </div>
 
     <div class="card shadow-sm">
-        <div class="card-header"><strong>11. Buenas prácticas</strong></div>
+        <div class="card-header"><h2 id="manual-11" class="h6 mb-0">11. Buenas prácticas</h2></div>
         <div class="card-body">
             <ul class="mb-0">
                 <li>Aunque la aplicación lo autogestiona, antes de crear un equipo, revisa si ya existe por número de serie o etiqueta.</li>
@@ -158,16 +182,95 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-3 shadow-sm">
-        <div class="card-header"><strong>12. Copias de seguridad y traslado a otro equipo</strong></div>
+        <div class="card-header"><h2 id="manual-12" class="h6 mb-0">12. Copias de seguridad y traslado a otro equipo</h2></div>
         <div class="card-body">
             <ul class="mb-0">
-                <li>Antes de mover el sistema a otro equipo, genera siempre dos copias SQL: <code>inventario_it.sql</code> y <code>laptop_loans.sql</code>.</li>
-                <li>Para que la imagenes de los dispòsitivos contninuen. No olvide copiar tambien el directorio <code>/var/www/html/web/uploads/equipo</code> al nuevo equipo.</li>
-                <li>Exporta las imagenes Docker del entorno y copia el archivo resultante junto a los SQL al nuevo equipo.</li>
-                <li>En el nuevo equipo, carga las imagenes Docker, arranca <code>docker compose up -d</code> y restaura las dos bases.</li>
-                <li>Tras crear <code>laptop_loans</code>, concede permisos a <code>inventario_user</code> para operar sobre esa base con este GRANT:</li>
-                <li><code>GRANT ALL PRIVILEGES ON laptop_loans.* TO 'inventario_user'@'%'; FLUSH PRIVILEGES;</code></li>
+                <li>Conserva la base <code>inventario_it</code>, el código y la configuración del servidor.</li>
+                <li>Copia toda la carpeta <code>web/uploads/</code> del proyecto: contiene imágenes, adjuntos y recibos. Dentro del contenedor corresponde a <code>/var/www/html/uploads/</code>.</li>
+                <li>Si utilizas Portátiles formación, conserva también su base <code>laptop_loans</code>, configuración y carpeta de almacenamiento.</li>
+                <li>Restaura bases y archivos en el destino, ajusta la conexión y permisos de escritura, y comprueba el acceso y los adjuntos.</li>
+                <li>Una copia completa de la base conserva los permisos de superusuario. Subir solo archivos PHP no transfiere los permisos de otro servidor.</li>
+                <li>No es necesario exportar las imágenes Docker si puedes reconstruir o descargar el entorno en el destino.</li>
             </ul>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-13" class="h6 mb-0">13. Organizar ubicaciones con SAP / Alfil</h2></div>
+        <div class="card-body">
+            <p>Entra en <strong>Administración → Ubicaciones → Equivalencias SAP</strong>. El selector «Organizar vista» permite ver el árbol de tu inventario, el árbol según SAP / Alfil o una tabla. Usa la búsqueda, los filtros de estado y los botones para desplegar o plegar ramas.</p>
+            <ol>
+                <li>Pulsa <strong>Asignar SAP</strong>, <strong>Revisar SAP</strong> o <strong>Editar SAP</strong> en el grupo.</li>
+                <li>Elige el departamento desde el árbol SAP o introduce su código. Si necesitas sección, cambia el selector del árbol a «Sección» y elige una descendiente del departamento.</li>
+                <li>Revisa <strong>Adoptar los nombres SAP en el inventario</strong>, que está marcado inicialmente: cambia el departamento de toda esa ubicación y la sección de ese grupo si eliges sección SAP. Sin sección SAP conserva el nombre local. Desmárcalo para guardar solo la relación.</li>
+                <li>Guarda la equivalencia. Las propuestas «Por validar» no se confirman hasta guardar.</li>
+            </ol>
+            <p>Con <strong>Corregir nombres</strong> puedes corregir una sección de un departamento y ubicación, un departamento dentro de su ubicación o una ubicación completa. La pantalla indica cuántos grupos abarca el cambio, incluidos los ocultos por los filtros.</p>
+            <p class="mb-0">Los nombres iguales se agrupan dentro del ámbito elegido. Las secciones homónimas de otros departamentos permanecen intactas. Si hay equivalencias, códigos de sede o extensiones particulares incompatibles, debes revisarlos antes de agrupar.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-14" class="h6 mb-0">14. Secciones propias y eliminación por rama</h2></div>
+        <div class="card-body">
+            <p><strong>Añadir sección propia</strong> crea una sección en la ubicación y departamento del grupo sin necesitar código SAP. Por ejemplo, puedes tener «Equipo Conductores» asociado a SAP y añadir «Jefe Conductores» para tu organización interna. La sección aparece aunque no tenga equipos ni teléfonos.</p>
+            <ul>
+                <li><strong>Eliminar sección:</strong> si está vacía, puede eliminarse sin traslado. Si tiene equipos o teléfonos, exige otra sección del mismo departamento y ubicación como destino.</li>
+                <li><strong>Eliminar departamento:</strong> afecta a toda esa rama de la ubicación. Si contiene secciones, equipos o teléfonos, exige otro departamento de la misma ubicación para trasladarlos.</li>
+                <li>Si no hay destino disponible, cancela y prepara primero el departamento o la sección receptora. Los filtros no limitan el alcance de la operación.</li>
+                <li>Al trasladar se retiran las equivalencias SAP del origen y se mantienen las del destino. Las secciones con igual nombre se agrupan.</li>
+                <li>Se conservan los homónimos de otras ramas y el catálogo SAP. Los accesos «Eliminar en árbol» de los catálogos llevan a esta gestión por ámbito.</li>
+            </ul>
+            <p class="mb-0">Los cambios se aplican al guardar o confirmar en el diálogo. Elegir un destino o abrir el editor todavía no modifica los registros.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-15" class="h6 mb-0">15. Correo y extensiones de departamentos y secciones</h2></div>
+        <div class="card-body">
+            <p>En el alta o edición de un departamento o sección puedes indicar <strong>correo electrónico</strong> y <strong>extensión telefónica</strong>, ambos opcionales. Se muestran en los catálogos.</p>
+            <p>El correo y la extensión del catálogo pertenecen a la entrada compartida. Si dos secciones con el mismo nombre necesitan extensiones diferentes, pulsa <strong>Extensión telefónica</strong> en el árbol y elige el departamento de esa ubicación o la sección de ese departamento y ubicación.</p>
+            <p class="mb-0">La extensión particular tiene prioridad sobre la del catálogo. Si guardas el campo vacío, esa rama queda sin extensión. Los contactos particulares se conservan al renombrar; una fusión con extensiones distintas requiere revisarlas antes.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-16" class="h6 mb-0">16. Directorio privado por TIP</h2></div>
+        <div class="card-body">
+            <p>Solo los <strong>superusuarios</strong> pueden abrir <strong>Administración → Directorio privado por TIP</strong>. Al entrar aparece el listado por TIP ascendente, con páginas de 50 fichas. «Anterior» y «Siguiente» permiten recorrerlo completo.</p>
+            <ul>
+                <li>Busca por TIP, rango, nombre o apellidos. La búsqueda se conserva al cambiar de página; <strong>Ver listado</strong> vuelve a la vista inicial.</li>
+                <li>Con <strong>Nueva ficha</strong> registra TIP, nombre y apellidos. Rango/empleo, correo, móvil y extensión son opcionales.</li>
+                <li>En <strong>Consultar / editar</strong> puedes actualizar o eliminar la ficha personal, o consultar sus activos por TIP.</li>
+                <li>Desde la ficha de equipo y Activos por TIP, los superusuarios tienen el acceso <strong>Consultar ficha privada</strong>.</li>
+                <li>Crear una ficha no crea una cuenta de acceso ni cambia las asignaciones. Eliminarla tampoco borra equipos, teléfonos o asignaciones por TIP.</li>
+            </ul>
+            <p class="mb-0">El inventario, sus recibos y exportaciones habituales siguen utilizando la TIP. Las consultas y cambios del directorio se auditan. Esta restricción se aplica al acceso desde la aplicación; la base de datos y sus copias contienen los datos personales.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-17" class="h6 mb-0">17. Contraseña y gestión de superusuarios</h2></div>
+        <div class="card-body">
+            <p>Cualquier usuario, incluido el superusuario, puede entrar en <strong>Mi cuenta / cambiar contraseña</strong>. Introduce la contraseña actual, una nueva de 8–72 caracteres y su confirmación. Cambiarla no modifica tus permisos.</p>
+            <p>Las listas de usuarios distinguen <strong>Usuario</strong>, <strong>Administrador</strong> y <strong>Superusuario</strong>. Ser administrador no concede por sí solo acceso al directorio privado ni a la consola SQL.</p>
+            <ol>
+                <li>Para nombrar a otro superusuario, entra con una cuenta que ya tenga ese permiso y abre <strong>Administración → Usuarios → Editar</strong> en la cuenta elegida.</li>
+                <li>Conserva el rol <strong>Administrador</strong> y marca <strong>Superusuario</strong>.</li>
+                <li>Introduce tu propia contraseña actual y guarda. El permiso tiene efecto inmediato.</li>
+                <li>Para retirarlo, desmarca la opción y confirma del mismo modo. La web impide retirar el permiso al último superusuario.</li>
+            </ol>
+            <p class="mb-0">La primera autorización de cada servidor la realiza su responsable por consola. Un administrador ordinario no puede modificar ni borrar una cuenta protegida. Los cambios de permisos quedan registrados.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-18" class="h6 mb-0">18. Adjuntos y actualización del servidor</h2></div>
+        <div class="card-body">
+            <p><strong>Adjuntos:</strong> desde la ficha de un equipo o teléfono, pulsa el nombre del archivo. Se solicita abrirlo en una pestaña nueva: PDF, TXT e imágenes suelen visualizarse; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta opción. La sección Ficheros utiliza descarga forzada.</p>
+            <p><strong>Actualizar:</strong> tras una copia de seguridad, el responsable del servidor debe subir todos los archivos nuevos y modificados respetando sus carpetas, conservando la configuración y las subidas del servidor. Con el código montado como volumen normalmente no hace falta reiniciar Docker por un cambio PHP; con código dentro de una imagen o cambios de dependencias/configuración, hay que aplicar también el despliegue correspondiente.</p>
+            <p>Después, haz una recarga completa (<kbd>Ctrl</kbd>+<kbd>F5</kbd> o <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>). No necesitas reiniciar el navegador. Los campos y tablas auxiliares se preparan al abrir sus pantallas, con los permisos de base de datos adecuados; la primera activación del directorio privado debe ejecutarse en ese servidor.</p>
+            <p class="mb-0">No vuelvas a importar el esquema inicial sobre una base en uso como forma de actualizar. Las instrucciones técnicas y el comando de activación están en el README del proyecto.</p>
         </div>
     </div>
 </div>

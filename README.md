@@ -1,5 +1,7 @@
 # Inventario IT
 
+Documentación revisada el **12 de diciembre de 2026**.
+
 Aplicación web en PHP para la gestión interna de inventario IT: equipos, redes/IP, móviles/SIM, averías, materiales, verificaciones, recibos con firma y trazabilidad operativa.
 
 ## Estado actual del proyecto
@@ -46,7 +48,12 @@ Implementado:
   - Fallback a `mailto:` si falla el envío desde servidor.
 - Administración:
   - Catálogos (usuarios, tipos, servicios, ubicaciones, departamentos, secciones).
-  - Secciones con campo de correo electrónico.
+  - Correo y extensión opcionales en departamentos y secciones.
+  - Árbol del inventario y jerarquía SAP/Alfil, con equivalencias, adopción de nombres SAP y secciones propias.
+  - Corrección de nombres y eliminación por rama con traslado de los registros.
+  - Directorio privado por TIP con permiso independiente de superusuario.
+  - Cambio de contraseña propia y concesión/revocación de superusuarios desde Usuarios → Editar.
+- Archivos adjuntos en las fichas de equipos y teléfonos, con apertura en una pestaña nueva.
 - Manual de usuario:
   - `manual_usuario.php` accesible desde barra de navegación.
 - Dashboard y logs de actividad.
@@ -95,19 +102,24 @@ docker compose up -d --build
 - App: `http://localhost:8080`
 - phpMyAdmin: `http://localhost:8081`
 
-3. Base de datos por defecto (`docker-compose.yml`):
+3. Revisa las credenciales de MariaDB en `docker-compose.yml` y la conexión de `web/config.php`; deben coincidir con las del servidor. El servicio de base de datos se llama `db` y el contenedor `inventario_db`.
+4. La base principal es `inventario_it`. Los scripts de `db/` se ejecutan al inicializar un volumen vacío; no se vuelven a aplicar automáticamente a un volumen existente.
+5. No se crea una cuenta administradora activa por defecto. Prepara la primera cuenta en `usuarios` con rol `admin` y un hash generado mediante `password_hash` de PHP. Después puedes gestionar las cuentas desde la aplicación.
+6. Si utilizas Portátiles formación, instala y configura también `laptop_loans` siguiendo su [README](laptop-loans/README.md). El Compose actual monta el módulo, pero los scripts de `db/` no crean esa segunda base.
 
-- DB principal: `inventario_it`
-- DB mÃ³dulo portÃ¡tiles: `laptop_loans`
-- Usuario: `inventario_user`
-- Password: `InventarioPass123!`
-- Root: `rootpass123`
+Para una instalación Apache/PHP sin Docker, publica `web/` como raíz de la aplicación, configura `web/config.php` y permite al proceso PHP escribir en `web/uploads/`. Las instrucciones y nombres de contenedor de este documento corresponden al Compose del repositorio.
 
-Notas:
+## Actualizar un servidor existente
 
-- En primer arranque, los scripts de `db/` inicializan ambas bases y conceden permisos de `inventario_user` sobre `inventario_it` y `laptop_loans`.
-- Si el volumen `db_data` ya existÃ­a de antes (sin este cambio), aplica una vez:
-  `GRANT ALL PRIVILEGES ON laptop_loans.* TO 'inventario_user'@'%'; FLUSH PRIVILEGES;`
+1. Haz una copia de la base de datos, del código actual y de los archivos subidos. Conserva también la configuración propia del servidor.
+2. Sube **todos los archivos modificados y los nuevos** de la versión, manteniendo las carpetas. No sustituyas `web/config.php` por las credenciales de otro entorno ni sobrescribas `web/uploads/` con los archivos del equipo de desarrollo.
+3. Con el volumen `./web:/var/www/html` del Compose actual, los cambios PHP se leen desde los archivos montados. No suele hacer falta reiniciar contenedores por cambiar código. Si despliegas el código dentro de una imagen, reconstruye/recrea el servicio; si has cambiado variables de entorno o dependencias, aplica también esos cambios.
+4. Abre Administración → Ubicaciones → Equivalencias SAP y los catálogos de departamentos/secciones. Sus helpers crean o amplían las tablas auxiliares y los campos de contacto que falten. La cuenta de base de datos de la aplicación necesita permisos para esos ajustes.
+5. Si es la primera instalación del directorio privado en ese servidor, provisiona su primer superusuario con el comando de la sección siguiente. Subir archivos no copia los permisos de la base local.
+6. Recarga completamente el navegador (`Ctrl+F5` o `Cmd+Shift+R`). No es necesario cerrar y volver a abrir el navegador.
+7. Comprueba el acceso, el árbol, los contactos y el directorio con las cuentas adecuadas. Si PHP conserva código anterior mediante OPcache, recarga el servicio PHP/Apache según la configuración del servidor.
+
+No importes de nuevo `db/inventario_schema.sql` sobre una base en uso como procedimiento de actualización: es un esquema de instalación y contiene sentencias no idempotentes. El esquema del directorio y sus campos opcionales también puede prepararse ejecutando de nuevo el comando de provisión para una cuenta ya autorizada.
 
 ## Configuración de correo
 
@@ -125,17 +137,61 @@ En el entorno Docker local actual está desactivado por defecto:
 
 Esto permite probar el flujo funcional (popup, logs, fallback `mailto:`) sin depender de un servidor SMTP real.
 
-## Autenticación
+## Cuentas, contraseñas y superusuarios
 
-- Login contra tabla `usuarios`.
-- La contraseña se valida con hash `sha3-256` (64 caracteres hex).
-- `inventario_schema.sql` no deja un admin activo por defecto (insert comentado).
+El acceso usa la tabla `usuarios`. Las contraseñas nuevas usan `password_hash` y se verifican con `password_verify`; siguen admitiéndose los hashes SHA3-256 heredados. La columna de hashes se amplía a `VARCHAR(255)` cuando corresponde, conservando las contraseñas existentes.
 
-Ejemplo para generar hash:
+Cualquier cuenta autenticada puede usar **Mi cuenta / cambiar contraseña**, indicando su contraseña actual y repitiendo la nueva (8–72 caracteres). No cambia su rol ni sus permisos.
 
-```bash
-php -r "echo hash('sha3-256', 'TuClaveSegura') . PHP_EOL;"
+El permiso de **Superusuario** es independiente del rol base `admin`: un administrador ordinario no obtiene acceso al directorio privado ni a la consola SQL. Las listas de cuentas muestran **Usuario**, **Administrador** o **Superusuario** según corresponda.
+
+Para conceder el primer permiso en cada servidor, la cuenta debe existir y tener rol Administrador. Sustituye `TIP_AUTORIZADA` por su TIP:
+
+```sh
+docker exec inventario_php php /var/www/html/tools/directorio_tip_acceso.php --tip=TIP_AUTORIZADA
 ```
+
+El comando crea las tablas del directorio y prepara sus campos si faltan. Solo se ejecuta por consola; no puede usarse a través del navegador. No concede permisos automáticamente a otras cuentas.
+
+Después, un superusuario puede ir a **Administración → Usuarios → Editar**, mantener el rol Administrador, marcar o desmarcar **Superusuario** y confirmar con su propia contraseña actual. La gestión web impide retirar el permiso al último superusuario. Un administrador ordinario no puede modificar ni borrar una cuenta protegida. Los cambios de permiso tienen efecto inmediato y quedan auditados.
+
+## Organización de ubicaciones y equivalencias SAP / Alfil
+
+Desde **Administración → Ubicaciones → Equivalencias SAP**, elige **Árbol de mi inventario**, **Árbol según SAP / Alfil** o **Tabla**. Puedes buscar por nombre/código, filtrar por estado y desplegar o plegar las ramas.
+
+| Acción | Alcance y resultado |
+| --- | --- |
+| Asignar / Revisar / Editar SAP | Selecciona departamento y sección descendiente desde el árbol o por código. Las propuestas no se confirman hasta guardar. |
+| Adoptar los nombres SAP | Marcado inicialmente: cambia el departamento en toda esa ubicación y la sección del grupo seleccionado si eliges sección SAP. Sin sección SAP conserva el nombre local. Desmárcalo para guardar solo la equivalencia. |
+| Corregir nombres | Corrige una sección dentro de su ubicación/departamento, un departamento dentro de su ubicación o una ubicación completa. Incluye los grupos ocultos por los filtros. |
+| Añadir sección propia | Crea una sección sin código SAP, disponible aunque aún no tenga equipos ni teléfonos. |
+| Eliminar sección | Solo afecta a esa rama. Si tiene registros, exige trasladarlos a otra sección de la misma ubicación/departamento. |
+| Eliminar departamento | Solo afecta a esa ubicación. Si contiene secciones, equipos o teléfonos, exige trasladarlos a otro departamento de la misma ubicación. |
+| Extensión telefónica | Asigna una extensión particular al departamento de esa ubicación o a la sección de ese departamento y ubicación. |
+
+Las secciones y departamentos homónimos de otras ramas se conservan. Los nombres existentes se agrupan al corregirlos; las equivalencias SAP, códigos de sede o extensiones particulares incompatibles bloquean la fusión. Las operaciones de traslado y corrección se guardan en transacciones.
+
+Al eliminar una rama se retiran sus equivalencias SAP del origen y se mantienen las del destino. No se borra el catálogo SAP ni la entrada compartida del catálogo local. Las exclusiones evitan volver a ofrecer esa rama eliminada en los formularios de su ámbito.
+
+**Correo y extensión son opcionales** en los formularios y listados de departamentos y secciones. El correo pertenece a la entrada compartida del catálogo; la extensión admite además una asignación por rama desde el árbol. Una extensión particular vacía indica que esa rama no tiene extensión. Al renombrar creando una entrada nueva se conservan correo y extensión anteriores.
+
+## Directorio privado por TIP
+
+En **Administración → Directorio privado por TIP**, los superusuarios pueden crear, consultar, editar y eliminar fichas con **TIP, nombre y apellidos**, además de **rango/empleo, correo, móvil y extensión opcionales**.
+
+Al entrar se muestra el listado ordenado por TIP ascendente. Incluye los contactos y se pagina en bloques de 50 fichas. La búsqueda por TIP, rango, nombre o apellidos se conserva al pasar de página; **Ver listado** recupera la vista inicial.
+
+Los equipos, teléfonos, recibos y exportaciones habituales continúan usando la TIP. Desde la ficha de equipo y Activos por TIP, solo los superusuarios ven **Consultar ficha privada**. Añadir una persona al directorio no crea una cuenta de acceso ni modifica las asignaciones de dispositivos. Eliminar su ficha tampoco las borra.
+
+El acceso se comprueba en el servidor en cada petición. La búsqueda privada usa POST y las respuestas impiden el almacenamiento en caché. La auditoría privada registra cuenta, acción, TIP cuando procede y fecha, sin copiar nombres, correos ni términos de búsqueda. Las tablas privadas no están disponibles en el editor general de datos.
+
+Esta restricción protege el acceso mediante la aplicación: los datos se almacenan sin cifrado adicional en MariaDB y están incluidos en sus copias de seguridad. Las personas con acceso directo al servidor o a la base pueden acceder a ellos.
+
+## Archivos adjuntos
+
+Las fichas de equipos y teléfonos permiten abrir sus adjuntos en otra pestaña. PDF, TXT e imágenes suelen visualizarse en el navegador; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta apertura. La sección Ficheros/recursos usa su propio enlace de descarga forzada.
+
+Conserva todo `web/uploads/` en las copias y traslados: incluye imágenes, adjuntos y recibos, no solo fotografías de equipos.
 
 ## Módulos principales (rutas)
 
@@ -156,6 +212,12 @@ php -r "echo hash('sha3-256', 'TuClaveSegura') . PHP_EOL;"
 - Recibo renovación teléfono: `web/recibo_renovacion_telefono.php`
 - Manual de usuario: `web/manual_usuario.php`
 - Administración catálogos: `web/admin_catalogos.php`
+- Árbol y equivalencias SAP: `web/ubicaciones_sap_revision.php`
+- Catálogo técnico SAP: `web/ubicaciones_sap_catalogo.php`
+- Traslados pendientes SAP: `web/traslados_sap.php`
+- Directorio privado: `web/directorio_tip.php`
+- Contraseña propia: `web/mi_cuenta.php`
+- Bajas definitivas: `web/bajas_definitivas.php`
 - Logs (solo admin): `web/actividad_logs.php`
 
 
@@ -165,7 +227,7 @@ Abre **Administración → Editor de datos** con una cuenta administradora. Pued
 
 ### Consola SQL
 
-Crea una cuenta **dedicada y de solo lectura** en MariaDB. Concede únicamente SELECT sobre las tablas o columnas de inventario que necesites. Este ejemplo habilita un conjunto de columnas de equipos, teléfonos, SIM y materiales. Cambia la contraseña del ejemplo por una generada para tu instalación.
+El acceso a la consola requiere **Superusuario**, además de una cuenta SQL **dedicada y de solo lectura** en MariaDB. Concede únicamente SELECT sobre las tablas o columnas de inventario que necesites. Este ejemplo habilita un conjunto de columnas de equipos, teléfonos, SIM y materiales. Cambia la contraseña del ejemplo por una generada para tu instalación.
 
 ~~~sql
 CREATE USER 'inventario_consulta'@'%' IDENTIFIED BY 'REEMPLAZAR_POR_UN_SECRETO';
@@ -203,6 +265,12 @@ Eventos destacados:
   - `ENVIO_CORREO_RECIBO_RENOV_TEL`
   - `ENVIO_CORREO_RECIBO_RENOV_TEL_FALLO`
 
+## Copias de seguridad, pruebas y documentación
+
+Las copias deben incluir `inventario_it`, todos los archivos de `web/uploads/` y la configuración del despliegue. Si utilizas Portátiles formación, añade su base `laptop_loans`, configuración y almacenamiento de recibos. Los permisos del directorio se guardan en la base de datos; una copia completa los conserva, mientras que subir solo el código no los transfiere.
+
+Consulta [web/README.md](web/README.md) para comandos de copia/restauración, tablas auxiliares y pruebas. El [manual integrado](web/manual_usuario.php) está orientado al uso diario e incluye un índice por tareas. El módulo de portátiles mantiene su [documentación propia](laptop-loans/README.md).
+
 ## Notas importantes
 
 - Configuración DB actual en `web/config.php`.
@@ -214,5 +282,5 @@ Eventos destacados:
 
 1. Mover credenciales y configuración a `.env` gestionado por entorno.
 2. Consolidar migraciones SQL versionadas.
-3. Añadir tests automáticos para flujos críticos (renovaciones, verificaciones, exportes y firmas).
+3. Ampliar las pruebas existentes de ramas, contactos, directorio y cuentas a renovaciones, verificaciones, exportaciones y firmas.
 4. Integrar envío SMTP corporativo (relay interno) para no depender de `mail()` local.
