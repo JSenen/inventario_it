@@ -140,7 +140,7 @@ ALTER TABLE redes
 CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tip VARCHAR(20) NOT NULL UNIQUE,
-    password_hash CHAR(64) NOT NULL,   -- SHA3-256 en hex = 64 chars
+    password_hash VARCHAR(255) NOT NULL, -- Hash moderno; se admite SHA3-256 heredado
     rol ENUM('admin','usuario') NOT NULL DEFAULT 'usuario',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -480,6 +480,9 @@ require_once __DIR__ . '/includes/header.php';
                     <a class="btn btn-sm btn-outline-primary ms-2" href="usuario_asociado.php?tip=<?= urlencode($usuarioAsignado) ?>">
                         Ver todo por TIP
                     </a>
+                    <?php if ($puedeVerDirectorioTip): ?>
+                    <a class="btn btn-sm btn-outline-secondary" href="directorio_tip.php?tip=<?= rawurlencode($usuarioAsignado) ?>">Consultar ficha privada</a>
+                    <?php endif; ?>
                 <?php endif; ?>
             </td>
         </tr>

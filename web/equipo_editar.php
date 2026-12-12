@@ -395,6 +395,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? ($empresa_ext !== '' ? $empresa_ext : 'GATI (INTERNA)')
                 : ($empresa_ext !== '' ? $empresa_ext : 'PENDIENTE RAU');
 
+            if (!departamentoPermitido($relacionesSecciones, $ubicacion, $departamento)) {
+                $errores['departamento'] = 'Este departamento se ha eliminado de la ubicación seleccionada.';
+            }
             if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
                 || !seccionPermitida(
                     $relacionesSecciones,

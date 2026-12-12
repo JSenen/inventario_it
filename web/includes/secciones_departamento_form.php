@@ -10,6 +10,7 @@ $datosSecciones = json_encode($relacionesSecciones, JSON_HEX_TAG | JSON_INVALID_
     const sede = campo.form.elements.namedItem('ubicacion');
     const departamento = campo.form.elements.namedItem('departamento');
     const normalizar = valor => valor.trim().toUpperCase();
+    const opcionesDepartamento = Array.from(departamento.options);
     const primera = campo.options[0];
     const opciones = Array.from(campo.options).slice(1).map(opcion => ({
         opcion,
@@ -26,10 +27,16 @@ $datosSecciones = json_encode($relacionesSecciones, JSON_HEX_TAG | JSON_INVALID_
 
     function actualizar() {
         const ubicacion = normalizar(sede.value);
+        const seleccionDepartamento = departamento.value;
+        const excluidosDep = obtener(relaciones.departamentos_excluidos ?? {}, ubicacion) ?? {};
+        departamento.replaceChildren(...opcionesDepartamento.filter(opcion => !obtener(excluidosDep, normalizar(opcion.value))));
+        departamento.value = Array.from(departamento.options).some(opcion => opcion.value === seleccionDepartamento) ? seleccionDepartamento : '';
         const dep = normalizar(departamento.value);
         const deSede = obtener(relaciones.sap, ubicacion) ?? {};
         const locales = obtener(relaciones.locales, dep) ?? obtener(relaciones.registradas, dep) ?? {};
-        const disponibles = Object.assign(Object.create(null), locales, obtener(deSede, dep));
+        const disponibles = Object.assign(Object.create(null), locales, obtener(obtener(relaciones.ramas ?? {}, ubicacion) ?? {}, dep), obtener(deSede, dep));
+        const excluidas = obtener(obtener(relaciones.excluidas ?? {}, ubicacion) ?? {}, dep) ?? {};
+        for (const clave of Object.keys(excluidas)) delete disponibles[clave];
         const conservaInicial = ubicacion === inicial.sede && dep === inicial.departamento;
         const seleccion = campo.value || (conservaInicial ? inicial.seccion : '');
 

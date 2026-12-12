@@ -1,5 +1,7 @@
 <?php
 // includes/header.php
+require_once __DIR__ . '/directorio_tip.php';
+$puedeVerDirectorioTip = isset($pdo) && $pdo instanceof PDO && puedeDirectorioTip($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -516,7 +518,7 @@ $isAverias = ($currentPage === 'averias_list.php') || str_starts_with($currentPa
 $isRevistas = ($currentPage === 'verificaciones.php');
 $isManual = ($currentPage === 'manual_usuario.php');
 $isUsuarioAsociado = ($currentPage === 'usuario_asociado.php');
-$isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php'], true);
+$isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php', 'directorio_tip.php'], true);
 $isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'traslados_sap.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
 $isLogs = ($currentPage === 'actividad_logs.php');
 ?>
@@ -607,6 +609,9 @@ $isLogs = ($currentPage === 'actividad_logs.php');
                 <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
                     <li><a class="dropdown-item <?= $currentPage === 'admin_datos.php' ? 'active' : '' ?>" href="admin_datos.php">Editor de datos</a></li>
                 <?php endif; ?>
+                <?php if ($puedeVerDirectorioTip): ?>
+                    <li><a class="dropdown-item <?= $currentPage === 'directorio_tip.php' ? 'active' : '' ?>" href="directorio_tip.php">Directorio privado por TIP</a></li>
+                <?php endif; ?>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'usuarios' ? 'active' : '' ?>" href="admin_catalogos.php?tab=usuarios">Usuarios</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'puestos' ? 'active' : '' ?>" href="admin_catalogos.php?tab=Puestos">Puestos</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'ubicaciones' ? 'active' : '' ?>" href="admin_catalogos.php?tab=ubicaciones">Ubicaciones</a></li>
@@ -646,7 +651,8 @@ $isLogs = ($currentPage === 'actividad_logs.php');
 
     <?php if (!empty($_SESSION['tip'])): ?>
         <div class="sidebar-footer">
-            <div class="small mb-2"><?= htmlspecialchars($_SESSION['tip']) ?> (<?= htmlspecialchars($_SESSION['rol']) ?>)</div>
+            <a class="btn btn-sm btn-outline-secondary mb-2" href="mi_cuenta.php">Mi cuenta / cambiar contraseña</a>
+            <div class="small mb-2"><?= htmlspecialchars($_SESSION['tip']) ?> (<?= $puedeVerDirectorioTip ? 'Superusuario' : htmlspecialchars($_SESSION['rol']) ?>)</div>
             <a href="logout.php" class="btn btn-outline-light btn-sm w-100">Salir</a>
         </div>
     <?php endif; ?>

@@ -9,7 +9,7 @@ function claveSeccionInventario(?string $valor): string
 
 function cargarSeccionesPorDepartamento(PDO $pdo): array
 {
-    $relaciones = ['registradas' => [], 'locales' => [], 'sap' => []];
+    $relaciones = ['registradas' => [], 'locales' => [], 'sap' => [], 'ramas' => [], 'excluidas' => [], 'departamentos_excluidos' => []];
     $registros = $pdo->query("
         SELECT DISTINCT e.departamento, s.nombre AS seccion
         FROM equipos e JOIN secciones s ON s.id = e.seccion_id
@@ -66,7 +66,33 @@ function cargarSeccionesPorDepartamento(PDO $pdo): array
         }
     }
 
+    try {
+        foreach ($pdo->query('SELECT ubicacion, departamento, seccion FROM ramas_locales') as $fila) {
+            $relaciones['ramas'][claveSeccionInventario($fila['ubicacion'])][claveSeccionInventario($fila['departamento'])][claveSeccionInventario($fila['seccion'])] = true;
+        }
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') throw $e;
+    }
+    try {
+        foreach ($pdo->query('SELECT ubicacion, departamento, seccion FROM secciones_excluidas') as $fila) {
+            $relaciones['excluidas'][claveSeccionInventario($fila['ubicacion'])][claveSeccionInventario($fila['departamento'])][claveSeccionInventario($fila['seccion'])] = true;
+        }
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') throw $e;
+    }
+    try {
+        foreach ($pdo->query('SELECT ubicacion, departamento FROM departamentos_excluidos') as $fila) {
+            $relaciones['departamentos_excluidos'][claveSeccionInventario($fila['ubicacion'])][claveSeccionInventario($fila['departamento'])] = true;
+        }
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') throw $e;
+    }
     return $relaciones;
+}
+
+function departamentoPermitido(array $relaciones, ?string $ubicacion, ?string $departamento): bool
+{
+    return !isset($relaciones['departamentos_excluidos'][claveSeccionInventario($ubicacion)][claveSeccionInventario($departamento)]);
 }
 
 function seccionPermitida(
@@ -79,12 +105,14 @@ function seccionPermitida(
     $sede = claveSeccionInventario($ubicacion);
     $dep = claveSeccionInventario($departamento);
     $sec = claveSeccionInventario($seccion);
+    if (!departamentoPermitido($relaciones, $ubicacion, $departamento)) return false;
     if ($sec === '' || ($asignacionOriginal !== null && array_map('claveSeccionInventario', $asignacionOriginal) === [$sede, $dep, $sec])) {
         return true;
     }
 
+    if (isset($relaciones['excluidas'][$sede][$dep][$sec])) return false;
     $locales = $relaciones['locales'][$dep] ?? $relaciones['registradas'][$dep] ?? [];
-    return isset($locales[$sec]) || isset($relaciones['sap'][$sede][$dep][$sec]);
+    return isset($relaciones['ramas'][$sede][$dep][$sec]) || isset($locales[$sec]) || isset($relaciones['sap'][$sede][$dep][$sec]);
 }
 
 function conservarOpcionInventario(array &$opciones, ?string $nombre): void

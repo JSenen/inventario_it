@@ -1,5 +1,10 @@
 <?php
+require_once 'auth.php';
+if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Acceso restringido.'); }
 require_once 'config.php';
+require_once __DIR__ . '/includes/cuentas_seguridad.php';
+ensureCuentasSeguridadSchema($pdo);
+$_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
 
 
 
@@ -7,6 +12,9 @@ require_once 'config.php';
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrf = $_POST['csrf'] ?? null;
+    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!in_array($_POST['rol'] ?? 'usuario', ['admin','usuario'], true)) { http_response_code(400); exit('Rol no válido.'); }
     $tip     = trim($_POST['tip'] ?? '');
     $rol     = $_POST['rol'] ?? 'usuario';
     $pass1   = $_POST['password']  ?? '';
@@ -21,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errores[] = "La contraseña y su confirmación son obligatorias.";
     } elseif ($pass1 !== $pass2) {
         $errores[] = "Las contraseñas no coinciden.";
-    } elseif (strlen($pass1) < 6) {
-        $errores[] = "La contraseña debe tener al menos 6 caracteres.";
+    } elseif (strlen($pass1) < 8 || strlen($pass1) > 72) {
+        $errores[] = "La contraseña debe tener entre 8 y 72 caracteres.";
     }
 
     // Comprobar TIP duplicado
@@ -36,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Insertar si todo OK
     if (!$errores) {
-        $hash = hash('sha3-256', $pass1);
+        $hash = password_hash($pass1, PASSWORD_DEFAULT);
 
         $stmt = $pdo->prepare(
             "INSERT INTO usuarios (tip, password_hash, rol)
@@ -64,6 +72,7 @@ require_once 'includes/header.php';
     <?php endif; ?>
 
     <form method="post" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['usuarios_csrf']) ?>">
 
         <div class="mb-3">
             <label class="form-label">TIP</label>

@@ -1,18 +1,30 @@
 <?php
+require_once 'auth.php';
+if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Acceso restringido.'); }
 require_once 'config.php';
-require_once 'includes/header.php';
-// require_once 'auth.php';
-
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-if ($id <= 0) {
-    die("ID de usuario no válido.");
+require_once __DIR__ . '/includes/cuentas_seguridad.php';
+$id = (int)($_GET['id'] ?? 0);
+if ($id <= 0) { http_response_code(400); exit('ID de usuario no válido.'); }
+if (tienePermisoDirectorioTip($pdo, $id) && !puedeDirectorioTip($pdo)) { http_response_code(403); exit('Esta cuenta requiere permiso de superusuario.'); }
+$_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrf = $_POST['csrf'] ?? null;
+    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if ($id === (int)$_SESSION['usuario_id']) { http_response_code(400); exit('No puedes eliminar tu propia cuenta.'); }
+    try { eliminarCuentaInventario($pdo, $id); }
+    catch (InvalidArgumentException | RuntimeException $e) { http_response_code(403); exit('No se puede eliminar esta cuenta.'); }
+    header('Location: admin_catalogos.php?tab=usuarios', true, 303);
+    exit;
 }
-
-// Opción: impedir que te borres a ti mismo o que borres el último admin, etc.
-// if ($_SESSION['usuario_id'] == $id) { die("No puedes borrarte a ti mismo."); }
-
-$stmt = $pdo->prepare("DELETE FROM usuarios WHERE id = ?");
-$stmt->execute([$id]);
-
-header("Location: admin_catalogos.php?tab=usuarios");
-exit;
+require_once 'includes/header.php';
+?>
+<div class="container mt-4">
+    <h2>Eliminar cuenta de acceso</h2>
+    <p>Esta operación elimina la cuenta de acceso seleccionada. No elimina las fichas del directorio privado.</p>
+    <form method="post">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['usuarios_csrf']) ?>">
+        <button class="btn btn-danger">Confirmar eliminación de cuenta</button>
+        <a class="btn btn-outline-secondary" href="admin_catalogos.php?tab=usuarios">Cancelar</a>
+    </form>
+</div>
+<?php require_once 'includes/footer.php'; ?>

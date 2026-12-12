@@ -7,6 +7,8 @@ require_once __DIR__ . '/includes/secciones_helper.php';
 require_once __DIR__ . '/includes/ubicaciones_schema.php';
 
 ensureSeccionesCorreo($pdo);
+require_once __DIR__ . '/includes/telefonia_organizacion.php';
+ensureTelefoniaOrganizacionSchema($pdo);
 
 // Pestaña activa
 $tab = $_GET['tab'] ?? 'usuarios';
@@ -92,7 +94,7 @@ if (!in_array($tab, $validTabs)) {
                     <tr>
                         <td><?= htmlspecialchars($u['id']) ?></td>
                         <td><?= htmlspecialchars($u['tip']) ?></td>
-                        <td><?= htmlspecialchars($u['rol']) ?></td>
+                        <td><?= tienePermisoDirectorioTip($pdo, (int)$u['id']) && $u['rol'] === 'admin' ? 'Superusuario' : ($u['rol'] === 'admin' ? 'Administrador' : 'Usuario') ?></td>
                         <td><?= htmlspecialchars($u['creado_en']) ?></td>
                         <td>
                             <a href="usuario_editar.php?id=<?= $u['id'] ?>" class="btn btn-sm btn-warning">
@@ -137,7 +139,7 @@ if (!in_array($tab, $validTabs)) {
                     <tr>
                         <th>ID</th>
                         <th>Nombre</th>
-                        <th>Descripción</th>
+                        <th>Descripción</th><th>Extensión</th><th>Correo</th>
                         <th>Acciones</th>
                     </tr>
                     </thead>
@@ -146,7 +148,7 @@ if (!in_array($tab, $validTabs)) {
                         <tr>
                             <td><?= htmlspecialchars($d['id']) ?></td>
                             <td><?= htmlspecialchars($d['nombre']) ?></td>
-                            <td><?= htmlspecialchars($d['descripcion']??'') ?></td>
+                            <td><?= htmlspecialchars($d['descripcion']??'') ?></td><td><?= htmlspecialchars($d['extension'] ?? '—') ?></td><td><?php if (!empty($d['correo'])): ?><a href="mailto:<?= htmlspecialchars($d['correo']) ?>"><?= htmlspecialchars($d['correo']) ?></a><?php else: ?>—<?php endif; ?></td>
                             <td>
                                 <a href="departamento_editar.php?id=<?= $d['id'] ?>"
                                    class="btn btn-sm btn-warning">Editar</a>
@@ -154,9 +156,8 @@ if (!in_array($tab, $validTabs)) {
                                     <a href="departamentos_secciones.php?id=<?= (int)$d['id'] ?>" class="btn btn-sm btn-outline-primary">Secciones</a>
                                 <?php endif; ?>
                                 <a href="departamento_borrar.php?id=<?= $d['id'] ?>"
-                                   class="btn btn-sm btn-danger"
-                                   data-confirm-message="¿Borrar este departamento?">
-                                    Borrar
+                                   class="btn btn-sm btn-outline-danger">
+                                    Eliminar en árbol
                                 </a>
                             </td>
                         </tr>
@@ -334,7 +335,7 @@ if (!in_array($tab, $validTabs)) {
                     <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
                         <a href="departamentos_secciones.php" class="btn btn-sm btn-outline-primary ms-auto me-2">Secciones por departamento</a>
                     <?php endif; ?>
-                    <a href="secciones_nuevo.php class="btn btn-primary btn-sm">Añadir tipo</a>
+                    <a href="secciones_nuevo.php" class="btn btn-primary btn-sm">Añadir sección</a>
                 </div>
 
                 <table class="table table-striped table-sm" id="tablaTiposSecciones">
@@ -343,7 +344,7 @@ if (!in_array($tab, $validTabs)) {
                         <th>ID</th>
                         <th>Sección</th>
                         <th>Descripción</th>
-                        <th>Correo</th>
+                        <th>Extensión</th><th>Correo</th>
                         <th>Acciones</th>
                     </tr>
                     </thead>
@@ -352,7 +353,7 @@ if (!in_array($tab, $validTabs)) {
                         <tr>
                             <td><?= htmlspecialchars($s['id']) ?></td>
                             <td><?= htmlspecialchars($s['nombre']) ?></td>
-                            <td><?= htmlspecialchars($s['descripcion'] ?? '') ?></td>
+                            <td><?= htmlspecialchars($s['descripcion'] ?? '') ?></td><td><?= htmlspecialchars($s['extension'] ?? '—') ?></td>
                             <td>
                                 <?php if (!empty($s['correo'])): ?>
                                     <a href="mailto:<?= htmlspecialchars($s['correo']) ?>"><?= htmlspecialchars($s['correo']) ?></a>
@@ -364,9 +365,8 @@ if (!in_array($tab, $validTabs)) {
                                 <a href="secciones_editar.php?id=<?= $s['id'] ?>"
                                    class="btn btn-sm btn-warning">Editar</a>
                                 <a href="secciones_borrar.php?id=<?= $s['id'] ?>"
-                                   class="btn btn-sm btn-danger"
-                                   data-confirm-message="¿Borrar esta sección?">
-                                    Borrar
+                                   class="btn btn-sm btn-outline-danger">
+                                    Eliminar en árbol
                                 </a>
                             </td>
                         </tr>

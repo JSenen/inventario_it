@@ -229,6 +229,9 @@ if ($numero_serie !== '') {
     }
 }
     $seccionesPorId = array_column($secciones, 'nombre', 'id');
+    if (!departamentoPermitido($relacionesSecciones, $ubicacion, $departamento)) {
+        $errores['departamento'] = 'Este departamento se ha eliminado de la ubicación seleccionada.';
+    }
     if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
         || !seccionPermitida($relacionesSecciones, $ubicacion, $departamento, $seccionesPorId[$seccion_id]))) {
         $errores['seccion_id'] = 'Selecciona una sección asociada al departamento.';

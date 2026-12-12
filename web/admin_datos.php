@@ -17,6 +17,9 @@ function datosH($value): string
 $_SESSION['datos_csrf'] ??= bin2hex(random_bytes(32));
 $schema = datosEsquema($pdo);
 $tab = ($_GET['tab'] ?? '') === 'sql' ? 'sql' : 'tablas';
+require_once __DIR__ . '/includes/directorio_tip.php';
+$puedeConsolaSql = puedeDirectorioTip($pdo);
+if ($tab === 'sql' && !$puedeConsolaSql) { http_response_code(403); exit('La consola SQL requiere permiso de superusuario.'); }
 $table = is_string($_GET['tabla'] ?? null) && isset($schema[$_GET['tabla']]) ? $_GET['tabla'] : array_key_first($schema);
 $definition = $schema[$table] ?? ['columns' => [], 'editable' => []];
 $columns = $definition['columns'];
@@ -151,7 +154,7 @@ require_once __DIR__ . '/includes/header.php';
     <h1 class="h3 mb-0">Editor de datos</h1>
     <nav class="nav nav-pills" aria-label="Herramientas de datos">
         <a class="nav-link <?= $tab === 'tablas' ? 'active' : '' ?>" href="admin_datos.php">Tablas</a>
-        <a class="nav-link <?= $tab === 'sql' ? 'active' : '' ?>" href="admin_datos.php?tab=sql">Consola SQL</a>
+        <?php if ($puedeConsolaSql): ?><a class="nav-link <?= $tab === 'sql' ? 'active' : '' ?>" href="admin_datos.php?tab=sql">Consola SQL</a><?php endif; ?>
     </nav>
 </header>
 

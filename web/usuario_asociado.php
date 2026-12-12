@@ -201,6 +201,9 @@ require_once 'includes/header.php';
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="mb-0">Activos asociados por TIP</h2>
+            <?php if ($puedeVerDirectorioTip && $tip !== ''): ?>
+                <a class="btn btn-sm btn-outline-secondary my-2" href="directorio_tip.php?tip=<?= rawurlencode($tip) ?>">Consultar ficha privada</a>
+            <?php endif; ?>
             <div class="text-muted small">Consulta todo lo asignado a un usuario en equipos, telefonos y SIMs.</div>
         </div>
     </div>

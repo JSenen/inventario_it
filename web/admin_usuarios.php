@@ -1,5 +1,9 @@
 <?php
+require_once 'auth.php';
+if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Acceso restringido.'); }
 require_once 'config.php';
+require_once __DIR__ . '/includes/directorio_tip.php';
+$_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
 require_once 'includes/header.php';
 
 // Solo admin
@@ -32,7 +36,7 @@ $usuarios = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <tr>
                 <td><?= $u['id'] ?></td>
                 <td><?= htmlspecialchars($u['tip']) ?></td>
-                <td><?= htmlspecialchars($u['rol']) ?></td>
+                <td><?= tienePermisoDirectorioTip($pdo, (int)$u['id']) && $u['rol'] === 'admin' ? 'Superusuario' : ($u['rol'] === 'admin' ? 'Administrador' : 'Usuario') ?></td>
                 <td><?= $u['creado_en'] ?></td>
                 <td>
                     <a href="usuario_editar.php?id=<?= $u['id'] ?>"
