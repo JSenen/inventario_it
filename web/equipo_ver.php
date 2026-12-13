@@ -3,6 +3,13 @@ require_once 'auth.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . '/includes/verificaciones.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/asset_files.php';
+
+require_once __DIR__ . '/includes/ubicaciones_schema.php';
+
+ensureEquiposSchema($pdo);
+ensureAssetFilesSchema($pdo);
 
 // 👇 AÑADE ESTO
 $id_equipo = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -22,17 +29,35 @@ $stmt = $pdo->prepare("
 ");
 $stmt->execute([':id' => $id_equipo]);
 $equipo = $stmt->fetch(PDO::FETCH_ASSOC);
+$adjuntosEquipo = listEntityAttachments($pdo, 'equipo', $id_equipo);
 
 if (!$equipo) {
     die('Equipo no encontrado');
 }
 
+$ubicacionSap = buscarUbicacionSap($pdo, $equipo['ubicacion'] ?? null);
+$nombreDepartamento = $equipo['departamento'] ?? '';
+$nombreSeccion = $equipo['seccion_nombre'] ?? '';
+[$departamentoSap, $seccionSap] = unidadesSapParaFicha(
+    $pdo,
+    $equipo['ubicacion'] ?? null,
+    $nombreDepartamento,
+    $nombreSeccion
+);
+
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
 $estadoLower = strtolower($estadoRaw);
+$estadoNorm = strtr($estadoLower, [
+    'á' => 'a',
+    'é' => 'e',
+    'í' => 'i',
+    'ó' => 'o',
+    'ú' => 'u',
+]);
 $estadoClass = 'bg-secondary';
 $estadoIcon  = 'bi-info-circle-fill';
 
-switch ($estadoLower) {
+switch ($estadoNorm) {
     case 'activo':
         $estadoClass = 'bg-success';
         $estadoIcon  = 'bi-check-circle-fill';
@@ -44,6 +69,10 @@ switch ($estadoLower) {
     case 'baja':
         $estadoClass = 'bg-danger';
         $estadoIcon  = 'bi-x-circle-fill';
+        break;
+    case 'baja definitiva':
+        $estadoClass = 'bg-dark';
+        $estadoIcon  = 'bi-x-octagon-fill';
         break;
     case 'almacen':
     case 'almacén':
@@ -77,20 +106,7 @@ $pdo->exec("
 ");
 
 // Asegurar tabla de relación DOCK↔equipo PTI
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS equipo_dock (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        equipo_id INT NOT NULL,
-        dock_equipo_id INT NOT NULL,
-        fecha_asignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
-        fecha_liberacion DATETIME DEFAULT NULL,
-        observaciones TEXT,
-        INDEX idx_equipo (equipo_id),
-        INDEX idx_dock (dock_equipo_id),
-        FOREIGN KEY (equipo_id) REFERENCES equipos(id),
-        FOREIGN KEY (dock_equipo_id) REFERENCES equipos(id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-");
+ensureEquipoDockSchema($pdo);
 
 $mensajeVerifError = null;
 
@@ -132,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_verificacio
             $stmtUpdateEq->execute([
                 ':ubicacion' => $ubicacionVerificada,
                 ':estado'    => $estadoVerificado,
-                ':estado_baja' => strcasecmp((string)$estadoVerificado, 'Baja') === 0 ? 1 : 0,
+                ':estado_baja' => (strcasecmp((string)$estadoVerificado, 'Baja') === 0 || strcasecmp((string)$estadoVerificado, 'Baja definitiva') === 0) ? 1 : 0,
                 ':id'        => $id_equipo,
             ]);
         }
@@ -158,12 +174,14 @@ $tipoEquipoUpper = strtoupper($equipo['tipo'] ?? '');
 $esEquipoConMonitores = ($tipoEquipoUpper === 'PC')
     || (strpos($tipoEquipoUpper, 'PORTATIL') !== false)
     || (strpos($tipoEquipoUpper, 'PORTÁTIL') !== false)
-    || ($tipoEquipoUpper === 'PTI');
-$simActual = null;
-$dockActual = null;
+    || ($tipoEquipoUpper === 'PTI')
+    || ($tipoEquipoUpper === 'SITEL');
 
-// SIM actual si es PTI
-if (strpos($tipoEquipoUpper, 'PTI') !== false) {
+$simActual = null;
+$esPTIOTablet = strpos($tipoEquipoUpper, 'PTI') !== false || strpos($tipoEquipoUpper, 'TABLET') !== false;
+
+// SIM actual si es PTI o TABLET
+if ($esPTIOTablet) {
     $stmtSim = $pdo->prepare("
         SELECT s.*
         FROM equipo_sim es
@@ -175,21 +193,35 @@ if (strpos($tipoEquipoUpper, 'PTI') !== false) {
     ");
     $stmtSim->execute([':id' => $id_equipo]);
     $simActual = $stmtSim->fetch(PDO::FETCH_ASSOC);
-
-    $stmtDock = $pdo->prepare("
-        SELECT d.id, d.etiqueta, d.marca, d.modelo, d.numero_serie
-        FROM equipo_dock ed
-        JOIN equipos d ON d.id = ed.dock_equipo_id
-        WHERE ed.equipo_id = :id
-          AND ed.fecha_liberacion IS NULL
-        ORDER BY ed.fecha_asignacion DESC
-        LIMIT 1
-    ");
-    $stmtDock->execute([':id' => $id_equipo]);
-    $dockActual = $stmtDock->fetch(PDO::FETCH_ASSOC);
 }
 
-// Si es PC o PORTÁTIL → listar monitores
+// Leer la asignación activa desde ambos extremos de la relación.
+$stmtDock = $pdo->prepare("
+    SELECT d.id, d.etiqueta, d.marca, d.modelo, d.numero_serie
+    FROM equipo_dock ed
+    JOIN equipos d ON d.id = ed.dock_equipo_id
+    WHERE ed.equipo_id = :id AND ed.fecha_liberacion IS NULL
+    ORDER BY ed.fecha_asignacion DESC, ed.id DESC
+    LIMIT 1
+");
+$stmtDock->execute([':id' => $id_equipo]);
+$dockActual = $stmtDock->fetch(PDO::FETCH_ASSOC);
+
+$equipoDelDock = null;
+if (trim($tipoEquipoUpper) === 'DOCK') {
+    $stmtEquipoDelDock = $pdo->prepare("
+        SELECT e.id, e.etiqueta, e.marca, e.modelo
+        FROM equipo_dock ed
+        JOIN equipos e ON e.id = ed.equipo_id
+        WHERE ed.dock_equipo_id = :id AND ed.fecha_liberacion IS NULL
+        ORDER BY ed.fecha_asignacion DESC, ed.id DESC
+        LIMIT 1
+    ");
+    $stmtEquipoDelDock->execute([':id' => $id_equipo]);
+    $equipoDelDock = $stmtEquipoDelDock->fetch(PDO::FETCH_ASSOC);
+}
+
+// Si es PC - SITEL o PORTÁTIL → listar monitores
 if ($esEquipoConMonitores) {
     $sqlMon = "SELECT e.*
                FROM pc_monitores pm
@@ -291,12 +323,61 @@ $stmtRenLast = $pdo->prepare("
 ");
 $stmtRenLast->execute([':id' => $id_equipo]);
 $ultimaRenov = $stmtRenLast->fetch(PDO::FETCH_ASSOC);
+
+$stmtReemplazo = $pdo->prepare("
+    SELECT r.equipo_new_id, e.id, e.etiqueta, e.marca, e.modelo
+    FROM renovaciones r
+    LEFT JOIN equipos e ON e.id = r.equipo_new_id
+    WHERE r.equipo_old_id = :id
+    ORDER BY r.fecha DESC, r.id DESC
+    LIMIT 1
+");
+$stmtReemplazo->execute([':id' => $id_equipo]);
+$reemplazo = $stmtReemplazo->fetch(PDO::FETCH_ASSOC);
+$stmtSustituido = $pdo->prepare("
+    SELECT r.equipo_old_id, e.id, e.etiqueta, e.marca, e.modelo
+    FROM renovaciones r
+    LEFT JOIN equipos e ON e.id = r.equipo_old_id
+    WHERE r.equipo_new_id = :id
+    ORDER BY r.fecha DESC, r.id DESC
+    LIMIT 1
+");
+$stmtSustituido->execute([':id' => $id_equipo]);
+$sustituido = $stmtSustituido->fetch(PDO::FETCH_ASSOC);
+
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','view',$errores ?? []);
 ?>
 
 <div class="mt-4">
-    <h2>Detalle del Equipo</h2>
-    <hr>
+    <section class="asset-summary" aria-label="Resumen del equipo">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h2 class="h4 mb-0"><?= htmlspecialchars($equipo['etiqueta'] ?: ('EQ-' . $id_equipo)) ?></h2>
+            <a href="equipo_editar.php?id=<?= (int)$id_equipo ?>&amp;desde=ficha" class="btn btn-primary">
+                <i class="bi bi-pencil" aria-hidden="true"></i> Editar equipo
+            </a>
+        </div>
+        <dl>
+            <div><dt>Estado</dt><dd><span class="badge <?= $estadoClass ?>"><?= htmlspecialchars($estadoRaw ?: 'Sin estado') ?></span></dd></div>
+            <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($equipo['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>
+            <?php foreach (['Sustituye a' => [$sustituido, 'equipo_old_id'], 'Equipo de reemplazo' => [$reemplazo, 'equipo_new_id']] as $titulo => [$relacion, $campoId]): ?>
+                <?php if ($relacion): ?>
+                    <div>
+                        <dt><?= htmlspecialchars($titulo) ?></dt>
+                        <dd>
+                            <?php if ($relacion['id'] !== null): ?>
+                                <a href="equipo_ver.php?id=<?= (int)$relacion['id'] ?>"><?= htmlspecialchars($relacion['etiqueta'] ?: ('EQ-' . $relacion['id'])) ?></a>
+                                <?= htmlspecialchars(trim(($relacion['marca'] ?? '') . ' ' . ($relacion['modelo'] ?? ''))) ?>
+                            <?php else: ?>
+                                EQ-<?= (int)$relacion[$campoId] ?> (ficha no disponible)
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </dl>
+    </section>
 <?php if (!empty($movimientosTraslado)): ?>
     <div class="alert alert-info d-flex justify-content-between align-items-center">
         <div>
@@ -360,93 +441,14 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Control de inventario</strong>
-            <?php if ($ultimaVerificacion): ?>
-                <?php
-                    $fechaVerifObj = new DateTime($ultimaVerificacion['fecha']);
-                    $diasDiff = (int)(new DateTime())->diff($fechaVerifObj)->format('%a');
-                    $badgeClass = 'bg-danger';
-                    $badgeText  = 'Fuera de plazo';
-                    if ($diasDiff <= 60) {
-                        $badgeClass = 'bg-success';
-                        $badgeText  = 'Al día';
-                    } elseif ($diasDiff <= 90) {
-                        $badgeClass = 'bg-warning text-dark';
-                        $badgeText  = 'Revisar pronto';
-                    }
-                ?>
-                <span class="badge rounded-pill <?= $badgeClass ?>">
-                    <?= htmlspecialchars($badgeText) ?> · <?= htmlspecialchars($diasDiff) ?> días
-                </span>
-            <?php else: ?>
-                <span class="badge bg-secondary">Sin controles previos</span>
-            <?php endif; ?>
-        </div>
-        <div class="card-body">
-            <?php if ($ultimaVerificacion): ?>
-                <p class="small mb-3">
-                    Última verificación: <strong><?= htmlspecialchars($fechaVerifObj->format('Y-m-d H:i')) ?></strong>
-                    · Ubicación: <?= htmlspecialchars($ultimaVerificacion['ubicacion'] ?? '-') ?>
-                    · Estado: <?= htmlspecialchars($ultimaVerificacion['estado_equipo'] ?? '-') ?>
-                    · IP: <?= htmlspecialchars($ultimaVerificacion['ip'] ?? '-') ?>
-                    · Sección: <?= htmlspecialchars($ultimaVerificacion['seccion'] ?? '-') ?>
-                    · Depto: <?= htmlspecialchars($ultimaVerificacion['departamento'] ?? '-') ?>
-                    · Verificado por: <?= htmlspecialchars($ultimaVerificacion['usuario_verificador'] ?? '-') ?>
-                    <?php if (!empty($ultimaVerificacion['notas'])): ?>
-                        <br><span class="text-muted">Notas: <?= nl2br(htmlspecialchars($ultimaVerificacion['notas'])) ?></span>
-                    <?php endif; ?>
-                </p>
-            <?php else: ?>
-                <p class="text-muted small mb-3">Aún no se ha registrado ninguna verificación para este equipo.</p>
-            <?php endif; ?>
-
-            <form method="post" class="row g-3">
-                <input type="hidden" name="registrar_verificacion" value="1">
-                <div class="col-md-4">
-                    <label class="form-label small mb-1">Ubicación verificada</label>
-                    <input
-                        type="text"
-                        name="ubicacion_verificada"
-                        class="form-control"
-                        value="<?= htmlspecialchars($equipo['ubicacion']) ?>"
-                        required
-                    >
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small mb-1">Estado verificado</label>
-                    <select name="estado_verificado" class="form-select">
-                        <?php foreach (['Activo','Almacén','Averiado','Baja','Prestado','Privado'] as $estadoOpt): ?>
-                            <option value="<?= $estadoOpt ?>" <?= $equipo['estado'] === $estadoOpt ? 'selected' : '' ?>>
-                                <?= $estadoOpt ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-12">
-                    <label class="form-label small mb-1">Notas de verificación (opcional)</label>
-                    <textarea name="notas_verificacion" rows="2" class="form-control" placeholder="Condición física, etiquetas, incidencias..."></textarea>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="1" id="actualizar_equipo" name="actualizar_equipo" checked>
-                        <label class="form-check-label" for="actualizar_equipo">
-                            Actualizar ficha del equipo con esta ubicación y estado
-                        </label>
-                    </div>
-                </div>
-                <div class="col-md-6 text-end">
-                    <button type="submit" class="btn btn-primary">Registrar verificación</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <h4>Información del equipo</h4>
     <table class="table table-bordered">
         <tr>
-            <th>ID</th>
+            <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th>
+            <td><?= htmlspecialchars($equipo['numero_alfil'] ?? 'Sin asignar') ?></td>
+        </tr>
+        <tr>
+            <th>Etiqueta</th>
              <td> <span class="<?= !empty($equipo['etiqueta']) ? 'etiqueta-ok' : 'etiqueta-missing' ?>"><?= htmlspecialchars(!empty($equipo['etiqueta']) ? $equipo['etiqueta'] : '(sin etiqueta)') ?></span></td></tr>
         <?php if (!empty($equipo['imagen']) && is_file(__DIR__ . '/' . ltrim((string)$equipo['imagen'], '/'))): ?>
         <tr>
@@ -462,7 +464,13 @@ require_once __DIR__ . '/includes/header.php';
         <tr><th>Marca</th> <td><?= htmlspecialchars($equipo['marca']) ?></td></tr>
         <tr><th>Modelo</th> <td><?= htmlspecialchars($equipo['modelo']) ?></td></tr>
         <tr><th>Número de serie</th> <td><?= htmlspecialchars($equipo['numero_serie']) ?></td></tr>
+        <?php if (strpos($tipoEquipoUpper, 'PTI') !== false || !empty($equipo['imei'])): ?>
+            <tr><th>IMEI</th> <td><?= htmlspecialchars($equipo['imei'] ?: '-') ?></td></tr>
+        <?php endif; ?>
         <tr><th>Servicio</th> <td><?= htmlspecialchars($equipo['hostname']) ?></td></tr>
+        <?php if (!empty($equipo['licencias'])): ?>
+            <tr><th>Licencias</th> <td><?= nl2br(htmlspecialchars($equipo['licencias'])) ?></td></tr>
+        <?php endif; ?>
         <tr>
             <th>Usuario asignado</th>
             <td>
@@ -474,11 +482,24 @@ require_once __DIR__ . '/includes/header.php';
                     <a class="btn btn-sm btn-outline-primary ms-2" href="usuario_asociado.php?tip=<?= urlencode($usuarioAsignado) ?>">
                         Ver todo por TIP
                     </a>
+                    <?php if ($puedeVerDirectorioTip): ?>
+                    <a class="btn btn-sm btn-outline-secondary" href="directorio_tip.php?tip=<?= rawurlencode($usuarioAsignado) ?>">Consultar ficha privada</a>
+                    <?php endif; ?>
                 <?php endif; ?>
             </td>
         </tr>
-        <tr><th>Departamento</th> <td><?= htmlspecialchars($equipo['departamento']) ?></td></tr>
-        <tr><th>Ubicación</th> <td><?= htmlspecialchars($equipo['ubicacion']) ?></td></tr>
+        <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
+        <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
+        <tr>
+            <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
+            <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>
+        </tr>
+        <?php if (!empty($ubicacionSap['codigo_superior'])): ?>
+            <tr>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación superior de SAP</th>
+                <td><?= htmlspecialchars($ubicacionSap['codigo_superior']) ?> <?= htmlspecialchars($ubicacionSap['superior'] ?? '') ?></td>
+            </tr>
+        <?php endif; ?>
         <?php if ($simActual): ?>
             <tr>
                 <th>SIM (PTI)</th>
@@ -492,9 +513,9 @@ require_once __DIR__ . '/includes/header.php';
                     ICCID: <?= htmlspecialchars($simActual['iccid']) ?>
                 </td>
             </tr>
-        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false): ?>
+        <?php elseif ($esPTIOTablet): ?>
             <tr>
-                <th>SIM (PTI)</th>
+                <th>SIM (PTI / Tablet)</th>
                 <td><span class="text-muted">Sin SIM asignada</span></td>
             </tr>
         <?php endif; ?>
@@ -511,10 +532,25 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                 </td>
             </tr>
-        <?php elseif (strpos($tipoEquipoUpper, 'PTI') !== false): ?>
+        <?php elseif ($esPTIOTablet): ?>
             <tr>
                 <th>DOCK (PTI)</th>
                 <td><span class="text-muted">Sin DOCK asignado</span></td>
+            </tr>
+        <?php endif; ?>
+        <?php if (trim($tipoEquipoUpper) === 'DOCK'): ?>
+            <tr>
+                <th>Equipo asignado</th>
+                <td>
+                    <?php if ($equipoDelDock): ?>
+                        <a href="equipo_ver.php?id=<?= (int)$equipoDelDock['id'] ?>">
+                            <?= htmlspecialchars($equipoDelDock['etiqueta'] ?: ('EQ-' . $equipoDelDock['id'])) ?>
+                        </a>
+                        <?= htmlspecialchars(trim(($equipoDelDock['marca'] ?? '') . ' ' . ($equipoDelDock['modelo'] ?? ''))) ?>
+                    <?php else: ?>
+                        <span class="text-muted">Sin equipo asignado</span>
+                    <?php endif; ?>
+                </td>
             </tr>
         <?php endif; ?>
         <?php if ($esEquipoConMonitores): ?>
@@ -548,7 +584,7 @@ require_once __DIR__ . '/includes/header.php';
         <?php if ($pc_asociado): ?>
             <a href="equipo_ver.php?id=<?= (int)$pc_asociado['id'] ?>">
                 <?= htmlspecialchars(
-                    $pc_asociado['hostname']
+                    $pc_asociado['etiqueta'].'  S/N:'.$pc_asociado['numero_serie']
                     ?: (($pc_asociado['marca'] ?? '').' '.($pc_asociado['modelo'] ?? ''))
                 ) ?>
             </a>
@@ -593,6 +629,120 @@ require_once __DIR__ . '/includes/header.php';
         </tr>
         <tr><th>Creado en</th> <td><?= htmlspecialchars($equipo['creado_en']) ?></td></tr>
     </table>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Control de inventario</strong>
+            <?php if ($ultimaVerificacion): ?>
+                <?php
+                    $fechaVerifObj = new DateTime($ultimaVerificacion['fecha']);
+                    $diasDiff = (int)(new DateTime())->diff($fechaVerifObj)->format('%a');
+                    $badgeClass = 'bg-danger';
+                    $badgeText  = 'Fuera de plazo';
+                    if ($diasDiff <= 60) {
+                        $badgeClass = 'bg-success';
+                        $badgeText  = 'Al día';
+                    } elseif ($diasDiff <= 90) {
+                        $badgeClass = 'bg-warning text-dark';
+                        $badgeText  = 'Revisar pronto';
+                    }
+                ?>
+                <span class="badge rounded-pill <?= $badgeClass ?>">
+                    <?= htmlspecialchars($badgeText) ?> · <?= htmlspecialchars($diasDiff) ?> días
+                </span>
+            <?php else: ?>
+                <span class="badge bg-secondary">Sin controles previos</span>
+            <?php endif; ?>
+        </div>
+        <div class="card-body">
+            <?php if ($ultimaVerificacion): ?>
+                <p class="small mb-3">
+                    Última verificación: <strong><?= htmlspecialchars($fechaVerifObj->format('Y-m-d H:i')) ?></strong>
+                    · Ubicación: <?= htmlspecialchars((string)$ultimaVerificacion['ubicacion'] ?? '-') ?>
+                    · Estado: <?= htmlspecialchars($ultimaVerificacion['estado_equipo'] ?? '-') ?>
+                    · IP: <?= htmlspecialchars($ultimaVerificacion['ip'] ?? '-') ?>
+                    · Sección: <?= htmlspecialchars($ultimaVerificacion['seccion'] ?? '-') ?>
+                    · Depto: <?= htmlspecialchars($ultimaVerificacion['departamento'] ?? '-') ?>
+                    · Verificado por: <?= htmlspecialchars($ultimaVerificacion['usuario_verificador'] ?? '-') ?>
+                    <?php if (!empty($ultimaVerificacion['notas'])): ?>
+                        <br><span class="text-muted">Notas: <?= nl2br(htmlspecialchars($ultimaVerificacion['notas'])) ?></span>
+                    <?php endif; ?>
+                </p>
+            <?php else: ?>
+                <p class="text-muted small mb-3">Aún no se ha registrado ninguna verificación para este equipo.</p>
+            <?php endif; ?>
+
+            <form method="post" class="row g-3">
+                <input type="hidden" name="registrar_verificacion" value="1">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Ubicación verificada</label>
+                    <input
+                        type="text"
+                        name="ubicacion_verificada"
+                        class="form-control"
+                        value="<?= htmlspecialchars((string)$equipo['ubicacion']) ?>"
+                        required
+                    >
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Estado verificado</label>
+                    <select name="estado_verificado" class="form-select">
+                        <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado'] as $estadoOpt): ?>
+                            <option value="<?= $estadoOpt ?>" <?= $equipo['estado'] === $estadoOpt ? 'selected' : '' ?>>
+                                <?= $estadoOpt ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label small mb-1">Notas de verificación (opcional)</label>
+                    <textarea name="notas_verificacion" rows="2" class="form-control" placeholder="Condición física, etiquetas, incidencias..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="1" id="actualizar_equipo" name="actualizar_equipo" checked>
+                        <label class="form-check-label" for="actualizar_equipo">
+                            Actualizar ficha del equipo con esta ubicación y estado
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <button type="submit" class="btn btn-primary">Registrar verificación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php if (!empty($adjuntosEquipo)): ?>
+        <div class="card mb-4">
+            <div class="card-header"><strong>Adjuntos</strong></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Archivo</th>
+                                <th>Tamaño</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($adjuntosEquipo as $adjunto): ?>
+                                <tr>
+                                    <td>
+                                        <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
+                                            <?= htmlspecialchars($adjunto['original_name']) ?>
+                                        </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
+                                    </td>
+                                    <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
+                                    <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 <h4 class="mt-4">Material instalado / consumido</h4>
 
 <?php if (!empty($materiales_instalados)): ?>
@@ -625,7 +775,7 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
     <h4>Notas del equipo</h4>
-    <div class="border p-2 mb-4" style="white-space: pre-wrap;">
+    <div class="border p-2 mb-4" style="background-color: #fef68a; color: #333; box-shadow: 2px 2px 5px rgba(0,0,0,0.1); white-space: pre-wrap;">
         <?= !empty($equipo['notas']) ? nl2br(htmlspecialchars($equipo['notas'])) : '<span class="text-muted">Sin notas.</span>' ?>
     </div>
 
@@ -668,4 +818,5 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
 </div>
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once __DIR__ . '/includes/footer.php'; ?>

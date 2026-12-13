@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>">
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container-fluid">
     <img src="/assets/logo_departamento.png" alt="Logo" class="app-logo">
-    <a class="navbar-brand" href="<?= url('handovers/index') ?>">Portátiles Formación</a>
+    <a class="navbar-brand" href="<?= url('handovers/index') ?>">Préstamos de formación</a>
 
     <button class="navbar-toggler" type="button"
             data-bs-toggle="collapse"
@@ -54,7 +54,7 @@
           <a class="nav-link <?= $section === 'receipts' ? 'active' : '' ?>" href="<?= url('receipts/index') ?>">Recibos</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/index.php">Volver a Inventario</a>
+          <a class="nav-link" href="/index.php">Volver al inventario</a>
         </li>
       </ul>
 

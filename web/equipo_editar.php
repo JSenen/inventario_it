@@ -4,7 +4,13 @@ require_once 'auth.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
+require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/traslados_sap_helper.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
+ensureEquiposSchema($pdo);
+ensureAssetFilesSchema($pdo);
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($id <= 0) {
@@ -12,10 +18,13 @@ if ($id <= 0) {
     exit;
 }
 $id_equipo = $id;
+$desdeFicha = ($_GET['desde'] ?? '') === 'ficha';
+$urlFicha = 'equipo_ver.php?id=' . $id;
 // Cargar equipo
 $stmtEq = $pdo->prepare("SELECT * FROM equipos WHERE id = :id");
 $stmtEq->execute([':id' => $id]);
 $equipo = $stmtEq->fetch(PDO::FETCH_ASSOC);
+$adjuntosEquipo = listEntityAttachments($pdo, 'equipo', $id);
 
 // Guardamos el estado original para saber si sale / entra de almacén
 $estadoOriginal   = $equipo['estado'] ?? null;
@@ -39,6 +48,7 @@ $ubicaciones = $ubicacionesStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones desde la tabla secciones
 $seccionesStmt = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC");
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 $seccionesPorId = [];
 foreach ($secciones as $sec) {
     $seccionesPorId[(int)$sec['id']] = (string)$sec['nombre'];
@@ -47,6 +57,8 @@ $seccionOriginalNombre = strtoupper(trim((string)($seccionesPorId[$seccionOrigin
 // Cargar departamentos desde la tabla departamentos
 $departamentosStmt = $pdo->query("SELECT nombre FROM departamentos ORDER BY nombre ASC");       
 $departamentos = $departamentosStmt->fetchAll(PDO::FETCH_ASSOC);
+conservarOpcionInventario($departamentos, $equipo['departamento'] ?? null);
+conservarOpcionInventario($ubicaciones, $equipo['ubicacion'] ?? null);
 
 // Tabla de relación SIM↔equipo (PTI) por si aún no existe
 $pdo->exec("
@@ -65,20 +77,7 @@ $pdo->exec("
 ");
 
 // Tabla de relación DOCK↔equipo PTI por si aún no existe
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS equipo_dock (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        equipo_id INT NOT NULL,
-        dock_equipo_id INT NOT NULL,
-        fecha_asignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
-        fecha_liberacion DATETIME DEFAULT NULL,
-        observaciones TEXT,
-        INDEX idx_equipo (equipo_id),
-        INDEX idx_dock (dock_equipo_id),
-        FOREIGN KEY (equipo_id) REFERENCES equipos(id),
-        FOREIGN KEY (dock_equipo_id) REFERENCES equipos(id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-");
+ensureEquipoDockSchema($pdo);
 
 // SIM actual (si es PTI) y SIMs disponibles
 $stmtSimActual = $pdo->prepare("
@@ -192,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (in_array($estado, $estadosRequierenUsuario, true) && $usuario_asignado === '') {
         // Mensaje de error muy simple. Puedes usar tu sistema de flasheo si ya tienes.
         $_SESSION['error'] = "Para poner el equipo en estado '{$estado}' debes indicar un usuario asignado.";
-        header('Location: equipo_editar.php?id=' . $id_equipo);
+        header('Location: equipo_editar.php?id=' . $id_equipo . ($desdeFicha ? '&desde=ficha' : ''));
         exit;
     }
 
@@ -269,6 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $marca            = strtoupper(trim($_POST['marca'] ?? ''));
             $modelo           = strtoupper(trim($_POST['modelo'] ?? ''));
             $numero_serie     = strtoupper(trim($_POST['numero_serie'] ?? ''));
+            $imei             = strtoupper(trim($_POST['imei'] ?? ''));
             $hostname         = strtoupper(trim($_POST['hostname'] ?? ''));
             $usuario_asignado = strtoupper(trim($_POST['usuario_asignado'] ?? ''));
             $departamento     = strtoupper(trim($_POST['departamento'] ?? ''));
@@ -278,12 +278,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $coste            = $_POST['coste'] ?? null;
             $estado           = trim($_POST['estado'] ?? 'En uso');
             $notas            = strtoupper(trim($_POST['notas'] ?? ''));
-            $etiqueta        = strtoupper(trim($_POST['etiqueta'] ?? ''));
+            $numero_alfil = trim($_POST['numero_alfil'] ?? ($equipo['numero_alfil'] ?? ''));
+            if (!preg_match('/\A.{0,100}\z/u', $numero_alfil)) {
+                $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+            }
+            $etiqueta         = strtoupper(trim($_POST['etiqueta'] ?? ''));
+            $licencias        = trim($_POST['licencias'] ?? '');
 
             $tipoUpper        = strtoupper($tipo);
-            $esPTI            = (strpos($tipoUpper, 'PTI') !== false);
+            $esPTI            = (strpos($tipoUpper, 'PTI') !== false) || (strpos($tipoUpper, 'TABLET') !== false) ;
 
-            // Validación SIM para PTI
+            // Validación SIM para PTI o Tablet
             if ($esPTI && $sim_id_pti_nueva !== null && (!$simActual || $sim_id_pti_nueva !== (int)$simActual['id'])) {
                 $stmtCheckSim = $pdo->prepare("
                     SELECT COUNT(*) 
@@ -390,10 +395,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? ($empresa_ext !== '' ? $empresa_ext : 'GATI (INTERNA)')
                 : ($empresa_ext !== '' ? $empresa_ext : 'PENDIENTE RAU');
 
+            if (!departamentoPermitido($relacionesSecciones, $ubicacion, $departamento)) {
+                $errores['departamento'] = 'Este departamento se ha eliminado de la ubicación seleccionada.';
+            }
+            if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
+                || !seccionPermitida(
+                    $relacionesSecciones,
+                    $ubicacion,
+                    $departamento,
+                    $seccionesPorId[$seccion_id],
+                    [$ubicacionOriginal, $departamentoOriginal, $seccionOriginalNombre]
+                ))) {
+                $errores[] = 'Selecciona una sección asociada al departamento.';
+            }
+
             // Si no hay errores, proceder a actualizar
             if (empty($errores)) {
+                $adjuntosSubidos = [];
                 try {
+                    ensureTrasladosSapSchema($pdo);
                     $pdo->beginTransaction();
+                    $antesAuditoria = filaAuditoria($pdo,'equipos',(int)$id_equipo,true);
+                    $stmtOrigenSap = $pdo->prepare("
+                        SELECT estado, ubicacion, departamento, seccion_id FROM equipos WHERE id = ? FOR UPDATE
+                    ");
+                    $stmtOrigenSap->execute([$id]);
+                    $origenSap = $stmtOrigenSap->fetch(PDO::FETCH_ASSOC);
+                    if (!$origenSap) {
+                        throw new RuntimeException('El equipo ya no existe.');
+                    }
+                    $origenSap['seccion'] = $seccionesPorId[$origenSap['seccion_id']] ?? null;
 
                     // Actualizar equipo
                     $sqlEquipo = "UPDATE equipos SET
@@ -401,6 +432,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         marca = :marca,
                         modelo = :modelo,
                         numero_serie = :numero_serie,
+                        imei = :imei,
                         hostname = :hostname,
                         usuario_asignado = :usuario_asignado,
                         departamento = :departamento,
@@ -415,7 +447,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         END,
                         notas = :notas,
                         imagen = :imagen,
+                        licencias = :licencias,
                         seccion_id = :seccion_id,
+                        numero_alfil = :numero_alfil,
                         etiqueta = :etiqueta
                     WHERE id = :id";
 
@@ -425,6 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':marca'            => $marca,
                         ':modelo'           => $modelo,
                         ':numero_serie'     => $numero_serie,
+                        ':imei'             => $imei !== '' ? $imei : null,
                         ':hostname'         => $hostname,
                         ':usuario_asignado' => $usuario_asignado,
                         ':departamento'     => $departamento,
@@ -433,13 +468,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':proveedor'        => $proveedor,
                         ':coste'            => $coste !== '' ? $coste : null,
                         ':estado'           => $estado,
-                        ':estado_baja'      => strcasecmp($estado, 'Baja') === 0 ? 1 : 0,
+                        ':estado_baja'      => (strcasecmp($estado, 'Baja') === 0 || strcasecmp($estado, 'Baja definitiva') === 0) ? 1 : 0,
                         ':notas'            => $notas,
-                        ':imagen'           => $imagenRuta,   
+                        ':imagen'           => $imagenRuta,
+                        ':licencias'        => $licencias !== '' ? $licencias : null,
                         ':id'               => $id,
                         ':seccion_id'       => $seccion_id,
+                        ':numero_alfil' => $numero_alfil === '' ? null : $numero_alfil,
                         ':etiqueta'         => $etiqueta,
                     ]);
+
+                    $adjuntosSubidos = uploadEntityAttachments(
+                        $pdo,
+                        'equipo',
+                        $id_equipo,
+                        $_FILES['adjuntos'] ?? [],
+                        $_SESSION['tip'] ?? null
+                    );
 
                     // Gestionar IP principal
                     if ($ip === '' || $red_id === '') {
@@ -472,7 +517,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
             
             $tipoConMonitores = strtoupper($tipo);
-            $tiposMonitores = ['PC','PORTATIL','PORTÁTIL','PTI','PORTATIL (PTI)','PORTÁTIL (PTI)'];
+            $tiposMonitores = ['PC','PORTATIL','PORTÁTIL','PTI','PORTATIL (PTI)','PORTÁTIL (PTI)','SITEL'];
             $esEquipoConMonitor = in_array($tipoConMonitores, $tiposMonitores, true);
 
             // Gestionar monitores asociados
@@ -653,8 +698,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 */
             }
+            registrarTrasladoSapEquipo(
+                $pdo,
+                $id_equipo,
+                $origenSap,
+                [
+                    'estado' => $estado,
+                    'ubicacion' => $ubicacion,
+                    'departamento' => $departamento,
+                    'seccion' => $seccionesPorId[$seccion_id] ?? null,
+                    'marca' => $marca,
+                    'modelo' => $modelo,
+                    'numero_serie' => $numero_serie,
+                    'numero_alfil' => $numero_alfil,
+                ]
+            );
+            auditarFilaActual($pdo,'EDITAR_EQUIPO','equipos',(int)$id_equipo,$antesAuditoria);
             $pdo->commit();
-            logActividad($pdo, 'EDITAR_EQUIPO', 'Equipo editado: ID=' . $id);
+
+            $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
+                ? array_map('intval', $_POST['borrar_adjuntos'])
+                : [];
+            foreach ($adjuntosABorrar as $adjuntoId) {
+                if ($adjuntoId > 0) {
+                    deleteEntityAttachment($pdo, 'equipo', $id_equipo, $adjuntoId);
+                }
+            }
 
             // 👇 Registrar movimiento (si procede: Almacén <-> Activo/Prestado)
             try {
@@ -715,7 +784,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($averiaId) {
                 header('Location: averia_parte.php?id=' . $averiaId);
             } else {
-                header('Location: index.php?msg=ok');
+                header('Location: ' . ($desdeFicha ? $urlFicha : 'index.php?msg=ok'));
             }
             exit;
 
@@ -725,6 +794,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+            cleanupUploadedAttachments($adjuntosSubidos ?? []);
             $errores[] = "Error al actualizar el equipo: " . $e->getMessage();
         }
     }
@@ -736,6 +806,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'marca'            => $marca,
                 'modelo'           => $modelo,
                 'numero_serie'     => $numero_serie,
+                'imei'             => $imei,
                 'hostname'         => $hostname,
                 'usuario_asignado' => $usuario_asignado,
                 'departamento'     => $departamento,
@@ -746,6 +817,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'estado'           => $estado,
                 'notas'            => $notas,
                 'seccion_id'       => $seccion_id,
+                'numero_alfil'     => $numero_alfil,
                 'etiqueta'         => $etiqueta,
             ]);
 
@@ -771,8 +843,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $ip_val  = $ipRow['ip']  ?? '';
 $mac_val = $ipRow['mac'] ?? '';
 $red_sel = $ipRow['red_id'] ?? '';
+$adjuntosEquipo = listEntityAttachments($pdo, 'equipo', $id_equipo);
 
-require_once __DIR__ . '/includes/header.php'; 
+require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','edit',$errores ?? []);
 ?>
 
 
@@ -796,6 +871,10 @@ require_once __DIR__ . '/includes/header.php';
         <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($equipo['etiqueta'] ?? '') ?>">
     </div>
 
+    <div class="col-md-3">
+    <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
+    <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($equipo['numero_alfil'] ?? '') ?>">
+    </div>
     <div class="col-md-3">
     <label class="form-label"><b>Tipo de equipo</b></label>
     <select name="tipo" class="form-control campo-destacado" required>
@@ -919,6 +998,11 @@ require_once __DIR__ . '/includes/header.php';
         <label class="form-label">Modelo</label>
         <input type="text" name="modelo" class="form-control campo-destacado" value="<?= htmlspecialchars($equipo['modelo'] ?? '') ?>">
     </div>
+    <div class="col-md-3" id="bloque-imei-pti" style="display:none;">
+        <label class="form-label">IMEI</label>
+        <input type="text" name="imei" class="form-control campo-destacado" value="<?= htmlspecialchars($equipo['imei'] ?? '') ?>">
+        <small class="text-muted">Visible para equipos PTI. No es obligatorio.</small>
+    </div>
 
     <div class="col-md-3">
         <label class="form-label">Número de serie</label>
@@ -942,6 +1026,12 @@ require_once __DIR__ . '/includes/header.php';
                 </option>
             <?php endforeach; ?>
         </select>
+    </div>
+
+    <div class="col-md-4" id="bloque-licencias" style="display:none;">
+        <label class="form-label">Licencias</label>
+        <textarea name="licencias" class="form-control" rows="2" placeholder="Ej: Office 365, Photoshop"><?= htmlspecialchars($_POST['licencias'] ?? $equipo['licencias'] ?? '') ?></textarea>
+        <small class="text-muted">Visible solo para PC/PTI. Separar varias licencias con comas.</small>
     </div>
 
     <div class="col-md-3">
@@ -984,7 +1074,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="col-md-3">
     <label class="form-label bi-grid-3x3-gap"> Sección</label>
-    <select name="seccion_id" class="form-select campo-destacado">
+    <select name="seccion_id" data-secciones-departamento class="form-select campo-destacado">
         <option value="">-- Selecciona sección --</option>
         <?php foreach ($secciones as $sec): ?>
             <?php
@@ -1006,21 +1096,35 @@ require_once __DIR__ . '/includes/header.php';
         <option value="">-- Sin SIM --</option>
         <?php
         $simPost = $_POST['sim_id_pti'] ?? null;
+        
         foreach ($simsDisponibles as $sim):
-            $selected =
-                ($simPost !== null && $simPost !== '') ? ((int)$simPost === (int)$sim['id'] ? 'selected' : '') :
-                ($simActual && (int)$simActual['id'] === (int)$sim['id'] ? 'selected' : '');
+            // Lógica de selección limpia
+            $selected = ($simPost !== null && $simPost !== '') 
+                ? ((int)$simPost === (int)$sim['id'] ? 'selected' : '') 
+                : (($simActual && (int)$simActual['id'] === (int)$sim['id']) ? 'selected' : '');
+
+            // Estilo condicional seguro
+            $styleEtiqueta = !empty($sim['etiqueta']) ? 'style="color:#175fce;font-weight:700;"' : '';
+            
+            // Sanitización segura previniendo valores null con ?? ''
+            $etiqueta = !empty($sim['etiqueta']) ? '[' . htmlspecialchars($sim['etiqueta'] ?? '', ENT_QUOTES, 'UTF-8') . '] ' : '';
+            $numero   = htmlspecialchars($sim['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+            $operador = htmlspecialchars($sim['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+            $iccid    = htmlspecialchars($sim['iccid'] ?? '', ENT_QUOTES, 'UTF-8');
         ?>
-            <?php
-                $styleEtiqueta = $sim['etiqueta'] ? 'style="color:#175fce;font-weight:700;"' : '';
-            ?>
-            <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= $sim['etiqueta'] ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
-                <?= $sim['etiqueta'] ? '[' . htmlspecialchars($sim['etiqueta']) . '] ' : '' ?><?= htmlspecialchars($sim['numero']) ?> · <?= htmlspecialchars($sim['operador']) ?> (ICCID: <?= htmlspecialchars($sim['iccid']) ?>)
+            <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= !empty($sim['etiqueta']) ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
+                <?= $etiqueta ?><?= $numero ?> · <?= $operador ?> (ICCID: <?= $iccid ?>)
             </option>
         <?php endforeach; ?>
     </select>
+    
     <?php if ($simActual): ?>
-        <small class="text-muted">SIM actual: <?= htmlspecialchars($simActual['numero']) ?> (<?= htmlspecialchars($simActual['operador']) ?>)</small>
+        <?php 
+            // Sanitización del bloque inferior para evitar errores si simActual tiene nulos
+            $simActualNumero   = htmlspecialchars($simActual['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+            $simActualOperador = htmlspecialchars($simActual['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+        ?>
+        <small class="text-muted">SIM actual: <?= $simActualNumero ?> (<?= $simActualOperador ?>)</small>
     <?php else: ?>
         <small class="text-muted">Visible solo si el tipo es PTI. No es obligatoria.</small>
     <?php endif; ?>
@@ -1076,7 +1180,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <?php
     // Lista de estados
-    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Prestado', 'Privado'];
+    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Baja definitiva', 'Prestado', 'Privado', 'Extraviado'];
 
     // Estado actual del equipo
     $estadoSel = $equipo['estado'] ?? 'Activo';
@@ -1087,8 +1191,10 @@ require_once __DIR__ . '/includes/header.php';
         'Almacén'  => '#0d6efd', 
         'Averiado' => '#ffc107', 
         'Baja'     => '#dc3545', 
+        'Baja definitiva' => '#111111',
         'Prestado' => '#6c757d', 
         'Privado'  => '#f90dfdff',
+        'Extraviado' => '#414147'
     ];
 
     foreach ($estados as $est):
@@ -1219,7 +1325,46 @@ $imagenSeleccionada = $_POST['imagen_existente']
 
     <div class="col-12">
         <label class="form-label">Notas</label>
-        <textarea name="notas" class="form-control campo-destacado" rows="3"><?= htmlspecialchars($equipo['notas'] ?? '') ?></textarea>
+        <textarea name="notas" class="form-control campo-destacado" style="background-color: #fef68a; color: #333; box-shadow: 2px 2px 5px rgba(0,0,0,0.1);" rows="3"><?= htmlspecialchars($equipo['notas'] ?? '') ?></textarea>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Adjuntos</label>
+        <input type="file" name="adjuntos[]" class="form-control" multiple>
+        <small class="text-muted">Puedes subir uno o varios archivos asociados a este equipo.</small>
+        <?php if (!empty($adjuntosEquipo)): ?>
+            <div class="table-responsive mt-3">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Archivo</th>
+                            <th>Tamaño</th>
+                            <th>Subido</th>
+                            <th class="text-end">Eliminar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($adjuntosEquipo as $adjunto): ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
+                                        <?= htmlspecialchars($adjunto['original_name']) ?>
+                                    </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
+                                </td>
+                                <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
+                                <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
+                                <td class="text-end">
+                                    <label class="form-check-label">
+                                        <input type="checkbox" class="form-check-input" name="borrar_adjuntos[]" value="<?= (int)$adjunto['id'] ?>">
+                                        Borrar
+                                    </label>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
     </div>
 
 
@@ -1343,7 +1488,7 @@ $mostrarAveria   = (strcasecmp($equipo['estado'] ?? '', 'Averiado') === 0);
 
     <div class="form-actions-fixed mt-3">
         <div class="container d-flex justify-content-end gap-2">
-            <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
+            <a href="<?= htmlspecialchars($desdeFicha ? $urlFicha : 'index.php') ?>" class="btn btn-outline-secondary">Cancelar</a>
             <button type="submit" class="btn btn-success">Guardar cambios</button>
         </div>
     </div>
@@ -1644,18 +1789,33 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () {
     const tipoSelect       = document.querySelector('select[name="tipo"]');
     const bloqueMonitores  = document.getElementById('bloque-monitores');
+    const bloqueImei       = document.getElementById('bloque-imei-pti');
     const bloqueSim        = document.getElementById('bloque-sim-pti');
     const bloqueDock       = document.getElementById('bloque-dock-pti');
+    const bloqueLicencias  = document.getElementById('bloque-licencias');
 
     function actualizarBloqueMonitores() {
         if (!tipoSelect) return;
         const valor = (tipoSelect.value || '').toUpperCase();
-        const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI';
-        const esPTI = valor.includes('PTI');
+        const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI' || valor === 'SITEL';
+        const esPTI = valor.includes('PTI') || valor.includes('TABLET');
         if (valor === 'PC' || esPortatil) {
-            bloqueMonitores.style.display = 'block';
+            if (bloqueMonitores) bloqueMonitores.style.display = 'block';
+            if (bloqueLicencias) bloqueLicencias.style.display = 'block';
         } else {
-            bloqueMonitores.style.display = 'none';
+            if (bloqueMonitores) bloqueMonitores.style.display = 'none';
+            if (bloqueLicencias) {
+                bloqueLicencias.style.display = 'none';
+                const txt = bloqueLicencias.querySelector('textarea[name="licencias"]');
+                if (txt) txt.value = '';
+            }
+        }
+        if (bloqueImei) {
+            bloqueImei.style.display = esPTI ? 'block' : 'none';
+            if (!esPTI) {
+                const inputImei = bloqueImei.querySelector('input[name="imei"]');
+                if (inputImei) inputImei.value = '';
+            }
         }
         if (bloqueSim) {
             bloqueSim.style.display = esPTI ? 'block' : 'none';
@@ -1854,4 +2014,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <?php
+require __DIR__ . '/includes/secciones_departamento_form.php';
+cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';

@@ -1,9 +1,12 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/sims_schema.php';
+require_once __DIR__ . '/includes/asset_files.php';
 
 ensureSimsSchema($pdo);
+ensureAssetFilesSchema($pdo);
 
 $errores = [];
 
@@ -15,6 +18,7 @@ if ($id <= 0) {
 $stmt = $pdo->prepare('SELECT * FROM sims WHERE id = :id');
 $stmt->execute([':id' => $id]);
 $sim = $stmt->fetch(PDO::FETCH_ASSOC);
+$adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
 
 if (!$sim) {
     die('Tarjeta SIM no encontrada.');
@@ -34,6 +38,7 @@ $telefonoActual = $stmtTel->fetch(PDO::FETCH_ASSOC);
 
 $form = [
     'etiqueta'      => (string)($sim['etiqueta'] ?? ''),
+    'numero_alfil'  => (string)($sim['numero_alfil'] ?? ''),
     'numero'        => (string)($sim['numero'] ?? ''),
     'numero_corto'  => (string)($sim['numero_corto'] ?? ''),
     'iccid'         => (string)($sim['iccid'] ?? ''),
@@ -49,6 +54,11 @@ $form = [
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $etiqueta    = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? ($sim['numero_alfil'] ?? '');
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $numero      = trim($_POST['numero'] ?? '');
     $numeroCorto = trim($_POST['numero_corto'] ?? '');
     $iccid       = trim($_POST['iccid'] ?? '');
@@ -67,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $form = [
         'etiqueta'      => $etiqueta,
+        'numero_alfil'  => $numeroAlfil ?? '',
         'numero'        => $numero,
         'numero_corto'  => $numeroCorto,
         'iccid'         => $iccid,
@@ -86,9 +97,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errores) {
         try {
+            $pdo->beginTransaction();
+            $antesAuditoria=filaAuditoria($pdo,'sims',(int)$id,true);
             $stmtUpd = $pdo->prepare("
                 UPDATE sims
                    SET etiqueta      = :etiqueta,
+                       numero_alfil = :numero_alfil,
                        numero        = :numero,
                        numero_corto  = :numero_corto,
                        iccid         = :iccid,
@@ -105,6 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmtUpd->execute([
                 ':etiqueta'     => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':numero'       => $numero,
                 ':numero_corto' => $numeroCorto !== '' ? $numeroCorto : null,
                 ':iccid'        => $iccid,
@@ -119,9 +134,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':id'           => $id,
             ]);
 
+            $adjuntosSubidos = uploadEntityAttachments(
+                $pdo,
+                'sim',
+                $id,
+                $_FILES['adjuntos'] ?? [],
+                $_SESSION['tip'] ?? null
+            );
+
+            auditarFilaActual($pdo,'EDITAR_SIM','sims',(int)$id,$antesAuditoria);
+            $pdo->commit();
+
+            $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
+                ? array_map('intval', $_POST['borrar_adjuntos'])
+                : [];
+            foreach ($adjuntosABorrar as $adjuntoId) {
+                if ($adjuntoId > 0) {
+                    deleteEntityAttachment($pdo, 'sim', $id, $adjuntoId);
+                }
+            }
+
             header('Location: sims_ver.php?id=' . $id);
             exit;
         } catch (Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            cleanupUploadedAttachments($adjuntosSubidos ?? []);
             $errores[] = 'Error al actualizar la SIM: ' . $e->getMessage();
         }
     }
@@ -135,6 +174,9 @@ $operadores = $pdo->query("
 ")->fetchAll(PDO::FETCH_COLUMN);
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('sim','edit',$errores ?? []);
+$adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
 ?>
 
 <div class="container mt-4">
@@ -175,11 +217,15 @@ require_once 'includes/header.php';
         </div>
     <?php endif; ?>
 
-    <form method="post" autocomplete="off">
+    <form method="post" autocomplete="off" enctype="multipart/form-data">
         <div class="card mb-3">
             <div class="card-header fw-semibold">Identificacion y estado</div>
             <div class="card-body">
                 <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
+                        <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($form['numero_alfil']) ?>">
+                    </div>
                     <div class="col-md-4">
                         <label class="form-label">Etiqueta</label>
                         <input
@@ -194,7 +240,7 @@ require_once 'includes/header.php';
                         <label class="form-label">Estado</label>
                         <select name="estado" class="form-select">
                             <?php
-                            $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada'];
+                            $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada', 'Botiquín'];
                             foreach ($estados as $est):
                                 $sel = ($form['estado'] === $est) ? 'selected' : '';
                             ?>
@@ -285,7 +331,7 @@ require_once 'includes/header.php';
                     <div class="col-md-3">
                         <label class="form-label">PIN</label>
                         <input
-                            type="text"
+                            type="password"
                             name="pin"
                             class="form-control"
                             value="<?= htmlspecialchars($form['pin']) ?>"
@@ -295,7 +341,7 @@ require_once 'includes/header.php';
                     <div class="col-md-4">
                         <label class="form-label">PUK</label>
                         <input
-                            type="text"
+                            type="password"
                             name="puk"
                             class="form-control"
                             value="<?= htmlspecialchars($form['puk']) ?>"
@@ -315,6 +361,48 @@ require_once 'includes/header.php';
             </div>
         </div>
 
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Adjuntos</div>
+            <div class="card-body">
+                <label class="form-label">Subir uno o varios archivos</label>
+                <input type="file" name="adjuntos[]" class="form-control" multiple>
+                <div class="form-text">Puedes añadir nuevos ficheros y marcar los existentes para borrado.</div>
+                <?php if (!empty($adjuntosSim)): ?>
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Archivo</th>
+                                    <th>Tamaño</th>
+                                    <th>Fecha</th>
+                                    <th class="text-end">Eliminar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($adjuntosSim as $adjunto): ?>
+                                    <tr>
+                                        <td>
+                                            <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
+                                                <?= htmlspecialchars($adjunto['original_name']) ?>
+                                            </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
+                                        </td>
+                                        <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
+                                        <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
+                                        <td class="text-end">
+                                            <label class="form-check-label">
+                                                <input type="checkbox" class="form-check-input" name="borrar_adjuntos[]" value="<?= (int)$adjunto['id'] ?>">
+                                                Borrar
+                                            </label>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-success">
                 <i class="bi bi-save"></i> Guardar cambios
@@ -324,4 +412,5 @@ require_once 'includes/header.php';
     </form>
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

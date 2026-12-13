@@ -150,6 +150,7 @@ logActividad(
     <!-- Datos del teléfono -->
     <h4>Datos del teléfono</h4>
     <table class="table table-bordered">
+        <tr><th>Código</th><td><span style="font-weight: 900;"><?= htmlspecialchars($tel['etiqueta']) ?></span></td></tr>
         <tr><th>Marca</th><td><?= htmlspecialchars($tel['marca']) ?></td></tr>
         <tr><th>Modelo</th><td><?= htmlspecialchars($tel['modelo']) ?></td></tr>
         <tr><th>IMEI</th><td><?= htmlspecialchars($tel['imei']) ?></td></tr>
@@ -162,8 +163,7 @@ logActividad(
     <?php if ($renovacion): ?>
         <h4>Teléfono retirado en la renovación</h4>
         <table class="table table-bordered">
-            <tr><th>ID</th><td><?= (int)$renovacion['old_id'] ?></td></tr>
-            <tr><th>Etiqueta</th><td><?= htmlspecialchars($renovacion['old_etiqueta'] ?: '-') ?></td></tr>
+            <tr><th>Etiqueta</th><td><span style="font-weight: 900;"><?= htmlspecialchars($renovacion['old_etiqueta'] ?: '-') ?></span></td></tr>
             <tr><th>Marca / Modelo</th><td><?= htmlspecialchars(trim(($renovacion['old_marca'] ?? '') . ' ' . ($renovacion['old_modelo'] ?? ''))) ?></td></tr>
             <tr><th>IMEI</th><td><?= htmlspecialchars($renovacion['old_imei'] ?: '-') ?></td></tr>
             <tr><th>Número de serie</th><td><?= htmlspecialchars($renovacion['old_numero_serie'] ?: '-') ?></td></tr>
@@ -177,7 +177,7 @@ logActividad(
     <h4>Datos de la tarjeta SIM</h4>
     <?php if ($sim): ?>
         <table class="table table-bordered">
-            <tr><th>Número</th><td><?= htmlspecialchars($sim['numero']) ?></td></tr>
+            <tr><th>Número</th><td><span style="font-weight: 900;"><?= htmlspecialchars($sim['numero']) ?></span></td></tr>
             <tr><th>Número Corto:</th><td><?= htmlspecialchars($sim['numero_corto'] ?? '-') ?></td></tr>
             <tr><th>Operador</th><td><?= htmlspecialchars($sim['operador']) ?></td></tr>
             <tr><th>ICCID</th><td><?= htmlspecialchars($sim['iccid']) ?></td></tr>
@@ -191,10 +191,10 @@ logActividad(
     <!-- Datos del receptor -->
     <h4>Datos del usuario receptor</h4>
     <table class="table table-bordered">
-        <tr><th>Nombre / TIP</th><td><?= htmlspecialchars($tel['usuario_asignado'] ?: '-') ?></td></tr>
-        <tr><th>Departamento</th><td><?= htmlspecialchars($tel['departamento'] ?: '-') ?></td></tr>
-        <tr><th>Ubicación</th><td><?= htmlspecialchars($tel['ubicacion'] ?: '-') ?></td></tr>
-        <tr><th>Sección</th><td><?= htmlspecialchars($tel['seccion'] ?: '-') ?></td></tr>
+        <tr><th>Nombre / TIP</th><td><span style="font-weight: 900;"><?= htmlspecialchars($tel['usuario_asignado'] ?: '-') ?></span></td></tr>
+        <tr><th>Departamento</th><td><span style="font-weight: 900;"><?= htmlspecialchars($tel['departamento'] ?: '-') ?></span></td></tr>
+        <tr><th>Ubicación</th><td><span style="font-weight: 900;"><?= htmlspecialchars($tel['ubicacion'] ?: '-') ?></span> </td></tr>
+        <tr><th>Sección</th><td><span style="font-weight: 900;"><?= htmlspecialchars($tel['seccion'] ?: '-') ?></span></td></tr>
         <tr><th>Fecha entrega</th><td><?= htmlspecialchars($tel['fecha_entrega'] ?: date('Y-m-d')) ?></td></tr>
     </table>
 
@@ -209,11 +209,13 @@ logActividad(
     <div class="row mt-5">
         <div class="col-6 text-center">
             <p><b>Firma Responsable GATI</b></p>
+            <p><?php echo $_SESSION['tip']?></p>
             <div class="firma-box">TIP y firma</div>
         </div>
 
         <div class="col-6 text-center">
             <p><b>Firma Usuario Receptor</b></p>
+            <p></p>
             <div class="firma-box">TIP y firma</div>
         </div>
     </div>

@@ -1,124 +1,16 @@
 <?php
-require_once 'auth.php';
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/header.php';
-require_once __DIR__ . "/includes/logger.php";
-
-$stmt = $pdo->query("SELECT * FROM materiales ORDER BY categoria, referencia");
-$materiales = $stmt->fetchAll(PDO::FETCH_ASSOC);
+require __DIR__.'/auth.php';require __DIR__.'/config.php';require __DIR__.'/includes/materiales_ui.php';
+$materiales=$pdo->query("SELECT m.*, (SELECT GROUP_CONCAT(mc.modelo_impresora ORDER BY mc.modelo_impresora SEPARATOR ', ') FROM materiales_compatibilidad mc WHERE mc.material_id=m.id) AS compatibles FROM materiales m ORDER BY referencia")->fetchAll(PDO::FETCH_ASSOC);
+$cuenta=['Disponible'=>0,'Bajo mínimo'=>0,'Agotado'=>0];foreach ($materiales as $m) $cuenta[materialEstado($m)]++;
+materialInicio('Material y fungibles');
 ?>
-
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Material y fungibles</h2>
-        <a href="material_nuevo.php" class="btn btn-primary">Añadir material</a>
-    </div>
-
-    <table id="tablaMateriales" class="table table-striped table-bordered">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Referencia</th>
-                <th>Descripción</th>
-                <th>Categoría</th>
-                <th>Stock</th>
-                <th>Mínimo</th>
-                <th>Ubicación</th>
-                <th>Proveedor</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-        <?php foreach ($materiales as $m): ?>
-            <tr class="<?= ($m['stock_actual'] <= $m['stock_minimo']) ? 'table-danger' : '' ?>">
-                <td><?= (int)$m['id'] ?></td>
-                <td><?= htmlspecialchars($m['referencia']) ?></td>
-                <td><?= htmlspecialchars($m['descripcion']) ?></td>
-                <td><?= htmlspecialchars($m['categoria']) ?></td>
-                <td><?= (int)$m['stock_actual'] ?> <?= htmlspecialchars($m['unidad']) ?></td>
-                <td><?= (int)$m['stock_minimo'] ?></td>
-                <td><?= htmlspecialchars($m['ubicacion']) ?></td>
-                <td><?= htmlspecialchars($m['proveedor']) ?></td>
-                <td>
-                    <a href="material_ver.php?id=<?= (int)$m['id'] ?>" class="btn btn-sm btn-info">Ver</a>
-                    <a href="material_editar.php?id=<?= (int)$m['id'] ?>" class="btn btn-sm btn-warning">Editar</a>
-
-                    <form action="material_sacar1.php" method="post" style="display:inline;"
-                        data-confirm-message="¿Sacar 1 unidad de <?= htmlspecialchars($m['descripcion'], ENT_QUOTES) ?>?">
-                        <input type="hidden" name="material_id" value="<?= (int)$m['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-danger">Sacar 1</button>
-                    </form>
-                </td>
-
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-<!-- DataTables (puedes pasar a local más adelante si quieres) -->
-<!-- jQuery local -->
-<script src="vendor/jquery/jquery-3.7.1.min.js"></script>
-
-<!-- DataTables núcleo -->
-<script src="vendor/datatables/js/dataTables.min.js"></script>
-
-<!-- Extensión Buttons -->
-<script src="vendor/datatables/js/dataTables.buttons.min.js"></script>
-<script src="vendor/datatables/js/jszip.min.js"></script>
-<script src="vendor/datatables/js/pdfmake.min.js"></script>
-<script src="vendor/datatables/js/vfs_fonts.js"></script>
-<script src="vendor/datatables/js/buttons.html5.min.js"></script>
-<script src="vendor/datatables/js/buttons.print.min.js"></script>
-
-<!-- Idioma español -->
-<script src="vendor/datatables/i18n/es-ES.json"></script>
-<script>
-$(document).ready(function () {
-    $('#tablaMateriales').DataTable({
-        // Tamaño de página por defecto y opciones
-        pageLength: 10,
-        lengthMenu: [10, 25, 50, 100],
-
-        // Botones de exportación (como en index, pero sin scripts extra)
-        dom: 'Bfrtip',
-        buttons: [
-            {
-                extend: 'copy',
-                text: 'Copiar'
-            },
-            {
-                extend: 'excel',
-                text: 'Excel'
-            },
-            {
-                extend: 'csv',
-                text: 'CSV'
-            },
-            {
-                extend: 'print',
-                text: 'Imprimir'
-            }
-        ],
-
-        // Orden por defecto (ajusta el índice de columna si quieres otra)
-        order: [[0, 'asc']],
-
-        // La última columna (Acciones) sin ordenar ni buscar
-        columnDefs: [
-            {
-                orderable: false,
-                searchable: false,
-                targets: -1   // última columna
-            }
-        ],
-
-        // Idioma español, igual que en index
-        language: {
-            url: 'vendor/datatables/i18n/es-ES.json'
-        }
-    });
-});
-</script>
-
-
-<?php include 'includes/footer.php'; ?>
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3"><p>Consulta existencias, compatibilidades y movimientos de almacén.</p><a class="btn btn-primary" href="material_nuevo.php">Añadir material</a></div>
+<div class="row g-3 mb-3"><?php foreach ($cuenta as $estado=>$n): ?><div class="col-sm-4"><div class="card p-3"><strong class="h3"><?= $n ?></strong><span><?= mh($estado) ?></span></div></div><?php endforeach; ?></div>
+<div class="row mb-3"><?php foreach ([2=>['Categoría','categoria'],7=>['Ubicación','ubicacion'],5=>['Estado',null]] as $col=>[$label,$campo]): ?><div class="col-md-4"><label for="filtro-<?= $col ?>" class="form-label"><?= $label ?></label><select class="form-select" id="filtro-<?= $col ?>" data-material-filter="<?= $col ?>"><option value="">Todos</option><?php $opciones=$campo?array_values(array_unique(array_column($materiales,$campo))):array_keys($cuenta);sort($opciones);foreach ($opciones as $o): if ($o==='') continue; ?><option value="<?= mh($o) ?>"><?= mh($o) ?></option><?php endforeach; ?></select></div><?php endforeach; ?></div>
+<div class="table-responsive"><table id="tablaMateriales" class="table table-hover align-middle"><thead><tr><th>Referencia</th><th>Descripción</th><th>Categoría</th><th>Existencias</th><th>Mínimo</th><th>Estado</th><th>Compatibilidad</th><th>Ubicación</th><th>Acciones</th></tr></thead><tbody>
+<?php foreach ($materiales as $m): ?><tr>
+<td><?php if ($m['imagen']): ?><img src="<?= mh($m['imagen']) ?>" alt="" loading="lazy" class="material-miniatura"><?php endif; ?><a href="material_ver.php?id=<?= (int)$m['id'] ?>"><?= mh($m['referencia']) ?></a><?php if (!empty($m['numero_alfil'])): ?><small class="d-block text-muted">ALFIL: <?= mh($m['numero_alfil']) ?></small><?php endif; ?></td><td><?= mh($m['descripcion']) ?></td><td><?= mh($m['categoria']) ?></td><td data-order="<?= (int)$m['stock_actual'] ?>"><strong><?= (int)$m['stock_actual'] ?></strong> <?= mh($m['unidad']) ?></td><td><?= (int)$m['stock_minimo'] ?></td><td><?= materialBadge($m) ?></td><td><div class="material-compat" title="<?= mh($m['compatibles']) ?>"><?= mh($m['compatibles']) ?></div></td><td><?= mh($m['ubicacion']) ?></td>
+<td><div class="material-acciones"><a class="btn btn-sm btn-outline-primary" href="material_ver.php?id=<?= (int)$m['id'] ?>">Ver</a><a class="btn btn-sm btn-outline-secondary" href="material_editar.php?id=<?= (int)$m['id'] ?>">Editar</a><a class="btn btn-sm btn-outline-primary" href="material_movimiento.php?id=<?= (int)$m['id'] ?>">Movimiento</a><form method="post" action="material_sacar1.php" data-confirm-message="¿Registrar la salida de una unidad de <?= mh($m['descripcion']) ?>?"><input type="hidden" name="csrf" value="<?= mh(materialToken()) ?>"><input type="hidden" name="material_id" value="<?= (int)$m['id'] ?>"><button class="btn btn-sm btn-outline-danger" <?= (int)$m['stock_actual']<=0?'disabled':'' ?>>Sacar 1</button></form></div></td>
+</tr><?php endforeach; ?></tbody></table></div>
+<script src="vendor/jquery/jquery-3.7.1.min.js"></script><script src="vendor/datatables/js/dataTables.min.js"></script><script src="vendor/datatables/js/dataTables.buttons.min.js"></script><script src="vendor/datatables/js/jszip.min.js"></script><script src="vendor/datatables/js/buttons.html5.min.js"></script><script src="vendor/datatables/js/buttons.print.min.js"></script><script src="assets/js/materiales_ui.js" defer></script>
+<?php materialFin(); ?>

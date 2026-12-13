@@ -1,0 +1,2 @@
+[2026-05-05 09:03:35] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-05-05 09:03:39] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}

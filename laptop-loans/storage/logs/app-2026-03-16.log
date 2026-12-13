@@ -1,0 +1,4 @@
+[2026-03-16 11:09:50] INFO    AUDIT visit {"user_id":"tip:46148333Y","username":"46148333Y","route":"dashboard/index","ip":"10.52.2.6"}
+[2026-03-16 13:25:51] INFO    AUDIT visit {"user_id":"tip:46148333Y","username":"46148333Y","route":"dashboard/index","ip":"10.52.2.6"}
+[2026-03-16 13:25:53] INFO    AUDIT visit {"user_id":"tip:46148333Y","username":"46148333Y","route":"handovers/index","ip":"10.52.2.6"}
+[2026-03-16 13:25:55] INFO    AUDIT visit {"user_id":"tip:46148333Y","username":"46148333Y","route":"handovers/index","ip":"10.52.2.6"}

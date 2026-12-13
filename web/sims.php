@@ -16,6 +16,10 @@ $totalSimsDisponibles = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado
 // SIMs en baja
 $totalSimsBaja = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Baja'")->fetchColumn();
 
+// SIMs en botiquin
+$totalSimsBotiquin = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Botiquín'")->fetchColumn();
+
+
 $operadores = $pdo->query("
     SELECT DISTINCT operador
     FROM sims
@@ -26,8 +30,13 @@ $operadores = $pdo->query("
 
 ?>
 <div class="container mt-4">
-    <h2>Tarjetas SIM</h2>
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Tarjetas SIM</h1>
+        <a href="sims_nuevo.php" class="btn btn-primary">Nueva SIM</a>
+    </div>
 
+    <details class="filter-options mb-3">
+        <summary>Resumen</summary>
     <div class="row mb-4">
          <div class="col-md-2 col-sm-4 mb-2">
             <div class="card text-bg-success h-100">
@@ -47,6 +56,14 @@ $operadores = $pdo->query("
             </div>
         </div>
         <div class="col-md-2 col-sm-4 mb-2">
+            <div class="card text-bg-secondary h-100">
+                <div class="card-body">
+                    <h5 class="card-title">SIMs Botiquín</h5>
+                    <p class="fs-3"><?= $totalSimsBotiquin ?></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 mb-2">
             <div class="card text-bg-danger h-100">
                 <div class="card-body">
                     <h5 class="card-title">SIMs baja</h5>
@@ -55,45 +72,46 @@ $operadores = $pdo->query("
             </div>
         </div>
     </div>
-
-    <div class="mb-3">
-        <a href="sims_nuevo.php" class="btn btn-primary">Nueva SIM</a>
-    </div>
+    </details>
 
     <!-- Filtros -->
     <div class="card mb-3">
         <div class="card-body py-2">
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-4 col-md-3 col-lg-2">
-                    <label class="form-label mb-0 small text-muted">Estado</label>
-                    <select id="filtroEstado" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <option value="Disponible">Disponible</option>
-                        <option value="Asignada">Asignada</option>
-                        <option value="Averiada">Averiada</option>
-                        <option value="Baja">Baja</option>
-                    </select>
+            <details class="filter-options">
+                <summary>Filtros</summary>
+                <div class="row g-2 align-items-end">
+                    <div class="col-sm-4 col-md-3 col-lg-2">
+                        <label class="form-label mb-0 small text-muted">Estado</label>
+                        <select id="filtroEstado" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="Disponible">Disponible</option>
+                            <option value="Asignada">Asignada</option>
+                            <option value="Averiada">Averiada</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Botiquín">Botiquín</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-md-3 col-lg-2">
+                        <label class="form-label mb-0 small text-muted">Operador</label>
+                        <select id="filtroOperador" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <?php foreach ($operadores as $op): ?>
+                                <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-md-3 col-lg-2 d-flex">
+                        <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
+                    </div>
                 </div>
-                <div class="col-sm-4 col-md-3 col-lg-2">
-                    <label class="form-label mb-0 small text-muted">Operador</label>
-                    <select id="filtroOperador" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($operadores as $op): ?>
-                            <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-4 col-md-3 col-lg-2 d-flex">
-                    <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
-                </div>
-            </div>
+            </details>
         </div>
     </div>
 
     <table id="tablaSims" class="table table-striped table-bordered">
         <thead>
             <tr>
-                <th>ID</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Número</th>
                 <th>Número corto</th>
@@ -159,7 +177,7 @@ $(document).ready(function () {
         ],
 
         columns: [
-            { data: 'id' },
+            { data: 'numero_alfil' },
             { data: 'etiqueta' },
             { data: 'numero' },
             { data: 'numero_corto' },
@@ -204,7 +222,7 @@ $(document).ready(function () {
         // Traducción al castellano
         language: {
             search: "Buscar:",
-            searchPlaceholder: "Buscar en la tabla...",
+            searchPlaceholder: "Número, ICCID, operador…",
             url: 'vendor/datatables/i18n/es-ES.json'
         }
     });

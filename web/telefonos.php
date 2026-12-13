@@ -6,7 +6,7 @@ require_once 'includes/header.php';
 // ------ Datos resumen ------
 
 // Total teléfonos
-$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos")->fetchColumn();
+$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado != 'Baja definitiva' AND estado !='Extraviado'")->fetchColumn();
 
 // Teléfonos activos
 $totalTelefonosActivos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Activo'")->fetchColumn();
@@ -19,6 +19,12 @@ $totalTelefonosAveriados = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHER
 
 // Telefonos en baja
 $totalTelefonosBaja = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja'")->fetchColumn();
+
+// Telefonos en baja definitiva
+$totalTelefonosBajaDef = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja definitiva'")->fetchColumn();
+
+// Telefonos en Extraviado
+$totalTelefonosExtraviados = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Extraviado'")->fetchColumn();
 
 $departamentosFiltro = $pdo->query("
     SELECT DISTINCT departamento 
@@ -47,7 +53,7 @@ $simPorOperador = $pdo->query($sqlOperador)->fetchAll(PDO::FETCH_ASSOC);
 $sqlDept = "
     SELECT departamento, estado, COUNT(*) AS total
     FROM telefonos
-    WHERE departamento IS NOT NULL AND departamento <> '' AND estado <> 'Baja'
+    WHERE departamento IS NOT NULL AND departamento <> '' AND estado NOT IN ('Baja', 'Baja definitiva')
     GROUP BY departamento
     ORDER BY total DESC
     LIMIT 6
@@ -58,9 +64,13 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
 
 <!--<div class="container mt-4">-->
 
-    <h2 class="mb-4">Gestión de Teléfonos</h2>
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Teléfonos</h1>
+        <a href="telefonos_nuevo.php" class="btn btn-primary">Nuevo teléfono</a>
+    </div>
 
-    <!-- TARJETAS RESUMEN -->
+    <details class="filter-options mb-3">
+        <summary>Resumen</summary>
     <div class="row mb-4">
 
         <div class="col-md-2 col-sm-4 mb-2">
@@ -82,7 +92,7 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
         </div>
 
         <div class="col-md-2 col-sm-4 mb-2">
-            <div class="card text-bg-dark h-100">
+            <div class="card text-bg-success h-100">
                 <div class="card-body py-2">
                     <h5 class="card-title">Teléfonos activos</h5>
                     <p class="fs-3"><?= $totalTelefonosActivos ?></p>
@@ -102,6 +112,22 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
                 <div class="card-body">
                     <h5 class="card-title">Teléfonos baja</h5>
                     <p class="fs-3"><?= $totalTelefonosBaja ?></p>
+                </div>
+            </div>
+        </div>  
+        <div class="col-md-2 col-sm-4 mb-2">
+            <div class="card h-100" style="background:#111;color:#fff;">
+                <div class="card-body">
+                    <h5 class="card-title">Baja definitiva</h5>
+                    <p class="fs-3"><?= $totalTelefonosBajaDef ?></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 mb-2">
+            <div class="card text-bg-black h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Teléfonos Extraviados</h5>
+                    <p class="fs-3"><?= $totalTelefonosExtraviados ?></p>
                 </div>
             </div>
         </div>  
@@ -170,57 +196,58 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
         </div>
 
     </div>
-
-    <!-- BOTÓN AÑADIR -->
-    <div class="mb-3">
-        <a href="telefonos_nuevo.php" class="btn btn-primary">Nuevo teléfono</a>
-    </div>
+    </details>
 
     <!-- Filtros -->
     <div class="card mb-3">
         <div class="card-body py-2">
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-3 col-md-2">
-                    <label class="form-label mb-0 small text-muted">Estado</label>
-                    <select id="filtroEstado" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <option value="Activo">Activo</option>
-                        <option value="Averiado">Averiado</option>
-                        <option value="Baja">Baja</option>
-                        <option value="Prestado">Prestado</option>
-                        <option value="Almacén">Almacén</option>
-                    </select>
+            <details class="filter-options">
+                <summary>Filtros</summary>
+                <div class="row g-2 align-items-end">
+                    <div class="col-sm-3 col-md-2">
+                        <label class="form-label mb-0 small text-muted">Estado</label>
+                        <select id="filtroEstado" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="Activo">Activo</option>
+                            <option value="Averiado">Averiado</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Baja definitiva">Baja definitiva</option>
+                            <option value="Prestado">Prestado</option>
+                            <option value="Almacén">Almacén</option>
+                            <option value="Extraviado">Extraviado</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-3">
+                        <label class="form-label mb-0 small text-muted">Departamento</label>
+                        <select id="filtroDepartamento" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <?php foreach ($departamentosFiltro as $dep): ?>
+                                <option value="<?= htmlspecialchars($dep) ?>"><?= htmlspecialchars($dep) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-3">
+                        <label class="form-label mb-0 small text-muted">Operador SIM</label>
+                        <select id="filtroOperador" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <?php foreach ($operadoresFiltro as $op): ?>
+                                <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 col-md-2">
+                        <label class="form-label mb-0 small text-muted">SIM asignada</label>
+                        <select id="filtroSim" class="form-select form-select-sm">
+                            <option value="">Todas</option>
+                            <option value="con">Con SIM</option>
+                            <option value="sin">Sin SIM</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-12 col-md-2 d-flex">
+                        <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
+                    </div>
                 </div>
-                <div class="col-sm-3 col-md-3">
-                    <label class="form-label mb-0 small text-muted">Departamento</label>
-                    <select id="filtroDepartamento" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($departamentosFiltro as $dep): ?>
-                            <option value="<?= htmlspecialchars($dep) ?>"><?= htmlspecialchars($dep) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-3 col-md-3">
-                    <label class="form-label mb-0 small text-muted">Operador SIM</label>
-                    <select id="filtroOperador" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($operadoresFiltro as $op): ?>
-                            <option value="<?= htmlspecialchars($op) ?>"><?= htmlspecialchars($op) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-sm-3 col-md-2">
-                    <label class="form-label mb-0 small text-muted">SIM asignada</label>
-                    <select id="filtroSim" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        <option value="con">Con SIM</option>
-                        <option value="sin">Sin SIM</option>
-                    </select>
-                </div>
-                <div class="col-sm-12 col-md-2 d-flex">
-                    <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
-                </div>
-            </div>
+            </details>
         </div>
     </div>
 
@@ -228,8 +255,9 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
     <table id="tablaTelefonos" class="table table-striped table-bordered">
         <thead>
             <tr>
-                <th>ID</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ALFIL</th>
                 <th>Etiqueta</th>
+                <th>Imagen</th>
                 <th>Marca / Modelo</th>
                 <th>Nº Serie</th>
                 <th>IMEI</th>
@@ -303,8 +331,9 @@ $(document).ready(function () {
         ],
 
         columns: [
-            { data: 'id' },
+            { data: 'numero_alfil' },
             { data: 'etiqueta' },
+            { data: 'imagen', orderable: false, searchable: false },
             { data: 'marca_modelo' },
             { data: 'numero_serie' },
             { data: 'imei' },
@@ -317,10 +346,11 @@ $(document).ready(function () {
         ],
         createdRow: function (row, data, dataIndex) {
             // Índice de la columna "Estado"
-            var indiceEstado = 9;
+            var indiceEstado = 10;
 
             var $celda = $('td:eq(' + indiceEstado + ')', row);
-            var estado = $celda.text().toLowerCase().trim();
+            var estado = $celda.text().toLowerCase().trim()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
             if (estado === 'activo') {
                 $celda.addClass('estado-activo');
@@ -328,6 +358,8 @@ $(document).ready(function () {
                 $celda.addClass('estado-averiado');
             } else if (estado === 'baja') {
                 $celda.addClass('estado-baja');
+            } else if (estado === 'baja definitiva') {
+                $celda.addClass('estado-baja-definitiva');
             } else if ( estado === 'almacen') {
                 $celda.addClass('estado-almacen');
             } else if (estado === 'prestado') {
@@ -343,7 +375,7 @@ $(document).ready(function () {
         // Traducción al castellano
         language: {
             search: "Buscar:",
-            searchPlaceholder: "Buscar en la tabla...",
+            searchPlaceholder: "Etiqueta, IMEI, usuario…",
             url: 'vendor/datatables/i18n/es-ES.json'
         }
     });
@@ -363,3 +395,4 @@ $(document).ready(function () {
 </script>
 
 <?php require_once 'includes/footer.php'; ?>
+

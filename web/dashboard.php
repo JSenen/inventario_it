@@ -106,23 +106,25 @@ function calcularRangoHosts(string $ip, int $cidr): ?array {
 // =======================
 
 // Total equipos
-$totalEquipos = (int)$pdo->query("SELECT COUNT(*) FROM equipos")->fetchColumn();
+$totalEquipos = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado <> 'Baja definitiva'")->fetchColumn();
 
 // Equipos por estado (según columna equipos.estado - texto libre)
 // Ajusta los nombres si en la práctica usas otros (por ejemplo 'En uso')
 $equiposActivo   = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Activo'")->fetchColumn();
 $equiposAlmacen  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Almacén'")->fetchColumn();
 $equiposBaja     = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Baja'")->fetchColumn();
+$equiposBajaDef  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Baja definitiva'")->fetchColumn();
 $equiposPrestado = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Prestado'")->fetchColumn();
 $equiposPrivados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Privado'")->fetchColumn();
-$equiposEtiquetados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE etiqueta IS NOT NULL AND etiqueta <> ''")->fetchColumn();
-$equiposSinEtiqueta = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE etiqueta IS NULL OR etiqueta = ''")->fetchColumn();
-$equiposSinUsuario  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE usuario_asignado IS NULL OR usuario_asignado = ''")->fetchColumn();
-$equiposSinDept     = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE departamento IS NULL OR departamento = ''")->fetchColumn();
-$equiposSinHostname = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE hostname IS NULL OR hostname = ''")->fetchColumn();
+$equiposEtiquetados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (etiqueta IS NOT NULL AND etiqueta <> '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposSinEtiqueta = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (etiqueta IS NULL OR etiqueta = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposSinUsuario  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (usuario_asignado IS NULL OR usuario_asignado = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposSinDept     = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (departamento IS NULL OR departamento = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposSinHostname = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (hostname IS NULL OR hostname = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposExtraviados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Extraviado'")->fetchColumn();
 
 // También puedes querer saber cuántos siguen en 'En uso'
-$equiposEnUso = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'En uso'")->fetchColumn();
+$equiposEnUso = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'En uso' AND estado <> 'Baja definitiva'")->fetchColumn();
 
 
 
@@ -157,6 +159,7 @@ if ($pdo->query("SHOW TABLES LIKE 'telefonos'")->rowCount() > 0) {
     $telAveriados     = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Averiado'")->fetchColumn();
     $telPrestados     = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Prestado'")->fetchColumn();
     $telBaja          = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja'")->fetchColumn();
+    $telBajaDef       = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja definitiva'")->fetchColumn();
     $telAlmacen       = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Almacén'")->fetchColumn();
     $telSinEtiqueta   = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE etiqueta IS NULL OR etiqueta = ''")->fetchColumn();
 
@@ -171,7 +174,7 @@ if ($pdo->query("SHOW TABLES LIKE 'telefonos'")->rowCount() > 0) {
     ");
     $telSinSim = (int)$telSinSimStmt->fetchColumn();
 } else {
-    $totalTelefonos = $telActivos = $telAveriados = $telPrestados = $telBaja = $telAlmacen = $telSinSim = $telSinEtiqueta = 0;
+    $totalTelefonos = $telActivos = $telAveriados = $telPrestados = $telBaja = $telBajaDef = $telAlmacen = $telSinSim = $telSinEtiqueta = 0;
 }
 
 // SIMs
@@ -231,6 +234,7 @@ if ($pdo->query("SHOW TABLES LIKE 'materiales'")->rowCount() > 0) {
 $tiposEquipos = $pdo->query("
     SELECT tipo, COUNT(*) AS total
     FROM equipos
+    WHERE estado <> 'Baja definitiva'
     GROUP BY tipo
     ORDER BY total DESC
     LIMIT 5
@@ -240,7 +244,7 @@ $tiposEquipos = $pdo->query("
 $topDeptEquipos = $pdo->query("
     SELECT departamento, COUNT(*) AS total
     FROM equipos
-    WHERE departamento IS NOT NULL AND departamento <> ''
+    WHERE departamento IS NOT NULL AND departamento <> '' AND estado <> 'Baja definitiva'
     GROUP BY departamento
     ORDER BY total DESC
     LIMIT 5
@@ -249,6 +253,7 @@ $topDeptEquipos = $pdo->query("
 $topModelosEquipos = $pdo->query("
     SELECT modelo, COUNT(*) AS total
     FROM equipos
+    WHERE estado <> 'Baja definitiva'
     GROUP BY modelo
     ORDER BY total DESC
     LIMIT 5
@@ -380,6 +385,7 @@ $libresGlobal = max(0, $totalIpsPosiblesGlobal - $usadasGlobal - $reservadasGlob
 $ultimosEquipos = $pdo->query("
     SELECT id, marca, modelo, numero_serie, tipo, creado_en, estado
     FROM equipos
+    WHERE estado <> 'Baja definitiva'
     ORDER BY creado_en DESC
     LIMIT 10
 ")->fetchAll(PDO::FETCH_ASSOC);
@@ -389,6 +395,13 @@ $ultimosEquipos = $pdo->query("
 
     <h1 class="h3 mb-3">Panel general de inventario</h1>
 
+    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Accesos rápidos">
+        <a href="index.php" class="btn btn-primary">Buscar equipos</a>
+        <a href="telefonos.php" class="btn btn-outline-primary">Teléfonos</a>
+        <a href="sims.php" class="btn btn-outline-primary">Tarjetas SIM</a>
+        <a href="averias_list.php" class="btn btn-outline-primary">Averías</a>
+        <a href="verificaciones.php" class="btn btn-outline-primary">Controles de inventario</a>
+    </nav>
     <!-- ========== FILA 1: CARDS KPI ========== -->
     <div class="row g-3">
 
@@ -402,7 +415,7 @@ $ultimosEquipos = $pdo->query("
                         Activo: <?= $equiposActivo ?> · Almacén: <?= $equiposAlmacen ?>
                     </small>
                     <small class="text-muted d-block">
-                        Prestado: <?= $equiposPrestado ?> · Baja: <?= $equiposBaja ?> .  Privados: <?= $equiposPrestado ?> </small>
+                        Prestado: <?= $equiposPrestado ?> · Baja: <?= $equiposBaja ?> · Baja def.: <?= $equiposBajaDef ?> · Privados: <?= $equiposPrivados ?> · Extraviados: <?= $equiposExtraviados ?>  </small>
                     
                     <small class="text-success">
                         Etiquetados: <?= $equiposEtiquetados ?>
@@ -431,7 +444,7 @@ $ultimosEquipos = $pdo->query("
                     <h6 class="card-title text-muted">☎️ Teléfonos</h6>
                     <div class="display-6 fw-bold"><?= $totalTelefonos ?></div>
                     <small class="text-muted d-block">Activos: <?= $telActivos ?> · Averiados: <?= $telAveriados ?></small>
-                    <small class="text-muted d-block">Prestados: <?= $telPrestados ?> · Baja: <?= $telBaja ?></small>
+                    <small class="text-muted d-block">Prestados: <?= $telPrestados ?> · Baja: <?= $telBaja ?> · Baja def.: <?= $telBajaDef ?></small>
                     <small class="text-muted">Almacén: <?= $telAlmacen ?> · Sin SIM: <?= $telSinSim ?></small>
                 </div>
             </div>

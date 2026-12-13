@@ -1,6 +1,14 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+
+ensureTelefonosSchema($pdo);
+require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
+
+ensureAssetFilesSchema($pdo);
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($id <= 0) {
@@ -18,15 +26,21 @@ $ubicaciones = $ubicStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones
 $seccionesStmt = $pdo->query("SELECT nombre FROM secciones ORDER BY nombre ASC");
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // 1) Cargar datos del teléfono
 $stmtTel = $pdo->prepare("SELECT * FROM telefonos WHERE id = :id");
 $stmtTel->execute([':id' => $id]);
 $telefono = $stmtTel->fetch(PDO::FETCH_ASSOC);
+$adjuntosTelefono = listEntityAttachments($pdo, 'telefono', $id);
 
 if (!$telefono) {
     die("Teléfono no encontrado.");
 }
+
+conservarOpcionInventario($departamentos, $telefono['departamento'] ?? null);
+conservarOpcionInventario($ubicaciones, $telefono['ubicacion'] ?? null);
+conservarOpcionInventario($secciones, $telefono['seccion'] ?? null);
 
 // 2) Cargar SIM actual (si la hay): último registro sin fecha_liberacion
 $sqlSimActual = "
@@ -44,8 +58,23 @@ $simActual = $stmtSimActual->fetch(PDO::FETCH_ASSOC);
 
 // 3) Cargar SIMs disponibles para el select
 //    (puede que quieras excluir la SIM actual de la lista, aquí la incluimos aparte)
-$simStmt = $pdo->query("SELECT id, numero, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
+$simStmt = $pdo->query("SELECT id, numero, etiqueta, operador FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC");
 $simsDisponibles = $simStmt->fetchAll(PDO::FETCH_ASSOC);
+
+$imagenes_existentes = glob(
+    __DIR__ . '/uploads/telefonos/*.{jpg,jpeg,png,gif,webp,JPG,JPEG,PNG,GIF,WEBP}',
+    GLOB_BRACE
+);
+if (!is_array($imagenes_existentes)) {
+    $imagenes_existentes = [];
+}
+
+usort($imagenes_existentes, function ($a, $b) {
+    $na = preg_replace('/^\d+_/', '', basename($a));
+    $nb = preg_replace('/^\d+_/', '', basename($b));
+    return strcasecmp($na, $nb);
+});
+
 
 $errores = [];
 
@@ -55,17 +84,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $modelo     = trim($_POST['modelo'] ?? '');
     $imei       = trim($_POST['imei'] ?? '');
     $etiqueta   = trim($_POST['etiqueta'] ?? '');
+    $numeroAlfil = $_POST['numero_alfil'] ?? ($telefono['numero_alfil'] ?? '');
+    $numeroAlfil = is_string($numeroAlfil) ? trim($numeroAlfil) : null;
+    if ($numeroAlfil === null || !preg_match('/\A.{0,100}\z/u', $numeroAlfil)) {
+        $errores[] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $num_serie  = trim($_POST['numero_serie'] ?? '');
     $usuario    = trim($_POST['usuario_asignado'] ?? '');
     $depart     = trim($_POST['departamento'] ?? '');
     $ubicacion  = trim($_POST['ubicacion'] ?? '');
     $seccion    = trim($_POST['seccion'] ?? '');
+    if (!seccionPermitida(
+        $relacionesSecciones,
+        $ubicacion,
+        $depart,
+        $seccion,
+        [$telefono['ubicacion'], $telefono['departamento'], $telefono['seccion']]
+    )) {
+        $errores[] = 'Selecciona una sección asociada al departamento.';
+    }
     $estado     = trim($_POST['estado'] ?? 'Activo');
     $fecha_alta = $_POST['fecha_alta'] ?? $telefono['fecha_alta'];
     $fecha_baja = $_POST['fecha_baja'] ?? $telefono['fecha_baja'];
     $proveedor  = trim($_POST['proveedor'] ?? '');
     $coste      = $_POST['coste'] ?? null;
     $obs        = trim($_POST['observaciones'] ?? '');
+
+    // --- Gestión de imagen ---
+    $imagenRuta     = $telefono['imagen'] ?? null;
+    $imagenAnterior = $imagenRuta;
+    $imagenCambiada = false;
+
+    if (!empty($_POST['imagen_existente'])) {
+        $file = basename($_POST['imagen_existente']);
+        $nuevaRuta = 'uploads/telefonos/' . $file;
+        if ($nuevaRuta !== $imagenRuta) {
+            $imagenCambiada = true;
+        }
+        $imagenRuta = $nuevaRuta;
+    } elseif (!empty($_FILES['imagen_nueva']['name'])) {
+        $uploadDir = __DIR__ . '/uploads/telefonos/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
+        $nombreOriginal = basename($_FILES['imagen_nueva']['name']);
+        $nombreLimpio   = preg_replace('/[^A-Za-z0-9_\.-]/', '_', $nombreOriginal);
+        $nombreFinal    = time() . '_' . $nombreLimpio;
+        $rutaRelativa   = 'uploads/telefonos/' . $nombreFinal;
+        $rutaFisica     = $uploadDir . $nombreFinal;
+
+        if (move_uploaded_file($_FILES['imagen_nueva']['tmp_name'], $rutaFisica)) {
+            $imagenRuta = $rutaRelativa;
+            $imagenCambiada = true;
+        } else {
+            $errores[] = "No se pudo guardar la nueva imagen del teléfono.";
+        }
+    }
+
+    if ($imagenCambiada && !empty($imagenAnterior) && $imagenAnterior !== $imagenRuta) {
+        $stmtUsoImg = $pdo->prepare("SELECT COUNT(*) FROM telefonos WHERE imagen = :img AND id <> :id");
+        $stmtUsoImg->execute([':img' => $imagenAnterior, ':id' => $id]);
+        if ((int)$stmtUsoImg->fetchColumn() === 0) {
+            $rutaAnteriorFs = __DIR__ . '/' . $imagenAnterior;
+            if (is_file($rutaAnteriorFs)) {
+                @unlink($rutaAnteriorFs);
+            }
+        }
+    }
+    // --- Fin gestión de imagen ---
 
     // SIM seleccionada en el formulario
     $sim_id_nueva = $_POST['sim_id'] ?? '';          // puede venir '' (sin SIM)
@@ -75,14 +162,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errores[] = "Marca, Modelo e IMEI son obligatorios.";
     }
 
-    if (strcasecmp($estado, 'Baja') === 0 && empty($fecha_baja)) {
+    if ((strcasecmp($estado, 'Baja') === 0 || strcasecmp($estado, 'Baja definitiva') === 0) && empty($fecha_baja)) {
         $fecha_baja = date('Y-m-d');
     }
 
     if (!$errores) {
+        $adjuntosSubidos = [];
 
         try {
             $pdo->beginTransaction();
+            $antesAuditoria=filaAuditoria($pdo,'telefonos',(int)$id,true);
 
             // 1) Actualizar datos del teléfono
             $stmtUpd = $pdo->prepare("
@@ -91,6 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        modelo = :modelo,
                        imei = :imei,
                        etiqueta = :etiqueta,
+                       numero_alfil = :numero_alfil,
                        numero_serie = :num_serie,
                        usuario_asignado = :usuario,
                        departamento = :depart,
@@ -101,7 +191,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        fecha_baja = :fecha_baja,
                        proveedor = :proveedor,
                        coste = :coste,
-                       observaciones = :obs
+                       observaciones = :obs,
+                       imagen = :imagen
                  WHERE id = :id
             ");
             $stmtUpd->execute([
@@ -109,6 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':modelo'     => $modelo,
                 ':imei'       => $imei,
                 ':etiqueta'   => $etiqueta ?: null,
+                ':numero_alfil' => $numeroAlfil === '' ? null : $numeroAlfil,
                 ':num_serie'  => $num_serie,
                 ':usuario'    => $usuario,
                 ':depart'     => $depart,
@@ -120,8 +212,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':proveedor'  => $proveedor,
                 ':coste'      => $coste ?: null,
                 ':obs'        => $obs,
+                ':imagen'     => $imagenRuta,
                 ':id'         => $id
             ]);
+
+            $adjuntosSubidos = uploadEntityAttachments(
+                $pdo,
+                'telefono',
+                $id,
+                $_FILES['adjuntos'] ?? [],
+                $_SESSION['tip'] ?? null
+            );
 
             // 2) Gestionar SIM (cambios / liberación / nueva asignación)
 
@@ -213,12 +314,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Caso D: había SIM y se deja la misma -> no hacemos nada en relaciones
             // (ya cubierto: no entra en ninguna de las condiciones anteriores)
 
+            auditarFilaActual($pdo,'EDITAR_TELEFONO','telefonos',(int)$id,$antesAuditoria);
+            if ((string)$sim_id_actual!==(string)$sim_id_nueva) logCambioActividad($pdo,'CAMBIAR_SIM_TELEFONO','telefonos',(int)$id,['sim_id'=>$sim_id_actual],['sim_id'=>$sim_id_nueva],['sim_id'],['modulo'=>'TELEFONIA']);
             $pdo->commit();
+
+            $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
+                ? array_map('intval', $_POST['borrar_adjuntos'])
+                : [];
+            foreach ($adjuntosABorrar as $adjuntoId) {
+                if ($adjuntoId > 0) {
+                    deleteEntityAttachment($pdo, 'telefono', $id, $adjuntoId);
+                }
+            }
+
             header("Location: telefonos_ver.php?id=" . $id);
             exit;
 
         } catch (Exception $e) {
             $pdo->rollBack();
+            cleanupUploadedAttachments($adjuntosSubidos ?? []);
             $errores[] = "Error al actualizar el teléfono: " . $e->getMessage();
         }
     }
@@ -232,7 +346,14 @@ $telefono = $stmtTel->fetch(PDO::FETCH_ASSOC);
 $stmtSimActual->execute([':id' => $id]);
 $simActual = $stmtSimActual->fetch(PDO::FETCH_ASSOC);
 
+$imagenSeleccionada = $_POST['imagen_existente']
+    ?? (!empty($telefono['imagen']) ? basename($telefono['imagen']) : '');
+$adjuntosTelefono = listEntityAttachments($pdo, 'telefono', $id);
+
+
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('telefono','edit',$errores ?? []);
 ?>
 
 <div class="container mt-4">
@@ -246,8 +367,12 @@ require_once 'includes/header.php';
         </div>
     <?php endif; ?>
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
         <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
+                <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control" value="<?= htmlspecialchars($numeroAlfil ?? $telefono['numero_alfil'] ?? '') ?>">
+            </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Etiqueta</label>
                 <input type="text" name="etiqueta" class="form-control campo-etiqueta"
@@ -324,7 +449,7 @@ require_once 'includes/header.php';
 
     <div class="col-md-4 mb-3">
         <label class="form-label">Sección</label>
-        <select name="seccion" class="form-select">
+        <select name="seccion" data-secciones-departamento class="form-select">
             <option value="">-- Seleccione sección --</option>
             <?php 
             $valorSec = isset($_POST['seccion']) 
@@ -346,7 +471,7 @@ require_once 'includes/header.php';
                 <label class="form-label">Estado</label>
                 <select name="estado" class="form-select">
                     <?php
-                    $estados = ['Activo', 'Almacén', 'Prestado', 'Averiado', 'Baja'];
+                    $estados = ['Activo', 'Almacén', 'Extraviado','Prestado', 'Averiado', 'Baja', 'Baja definitiva'];
                     foreach ($estados as $est) {
                         $sel = ($telefono['estado'] === $est) ? 'selected' : '';
                         echo "<option value=\"$est\" $sel>$est</option>";
@@ -387,13 +512,13 @@ require_once 'includes/header.php';
 
                 <?php if ($simActual): ?>
                     <option value="<?= (int)$simActual['id'] ?>" selected>
-                        <?= htmlspecialchars($simActual['numero']) ?> (<?= htmlspecialchars($simActual['operador']) ?>) [ACTUAL]
+                        <?= htmlspecialchars($simActual['numero']) ?><?= ($simActual['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($simActual['etiqueta']) : '' ?> (<?= htmlspecialchars($simActual['operador']) ?>) [ACTUAL]
                     </option>
                 <?php endif; ?>
 
                 <?php foreach ($simsDisponibles as $sim): ?>
                     <option value="<?= (int)$sim['id'] ?>">
-                        <?= htmlspecialchars($sim['numero']) . (!empty($sim['etiqueta']) ? '-' . htmlspecialchars($sim['etiqueta']) : '')?> (<?= htmlspecialchars($sim['operador']) ?>)
+                        <?= htmlspecialchars($sim['numero']) ?><?= ($sim['etiqueta'] ?? '') !== '' ? ' &middot; ' . htmlspecialchars($sim['etiqueta']) : '' ?> (<?= htmlspecialchars($sim['operador']) ?>)
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -408,9 +533,126 @@ require_once 'includes/header.php';
             <textarea name="observaciones" class="form-control"><?= htmlspecialchars($telefono['observaciones']) ?></textarea>
         </div>
 
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header py-2">
+                <strong>Adjuntos</strong>
+            </div>
+            <div class="card-body">
+                <label class="form-label">Subir uno o varios archivos</label>
+                <input type="file" name="adjuntos[]" class="form-control" multiple>
+                <small class="form-text">Puedes añadir nuevos documentos y marcar los antiguos para borrado.</small>
+                <?php if (!empty($adjuntosTelefono)): ?>
+                    <div class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Archivo</th>
+                                    <th>Tamaño</th>
+                                    <th>Fecha</th>
+                                    <th class="text-end">Eliminar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($adjuntosTelefono as $adjunto): ?>
+                                    <tr>
+                                        <td>
+                                            <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
+                                                <?= htmlspecialchars($adjunto['original_name']) ?>
+                                            </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
+                                        </td>
+                                        <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
+                                        <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
+                                        <td class="text-end">
+                                            <label class="form-check-label">
+                                                <input type="checkbox" class="form-check-input" name="borrar_adjuntos[]" value="<?= (int)$adjunto['id'] ?>">
+                                                Borrar
+                                            </label>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <strong>Imagen del teléfono</strong>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#galeriaImagenes">Cambiar imagen</button>
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="limpiarImagen">Quitar selección</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <input type="hidden" name="imagen_existente" id="imagen_existente" value="<?= htmlspecialchars($imagenSeleccionada) ?>">
+                <div class="text-center mb-3">
+                    <img id="preview_img_editar"
+                         src="<?= !empty($telefono['imagen']) ? htmlspecialchars($telefono['imagen']) : '' ?>"
+                         style="max-width:140px; border:1px solid #ccc; <?= !empty($telefono['imagen']) ? '' : 'display:none;' ?>">
+                    <img id="preview_img_nueva" style="display:none;max-width:140px;border:1px solid #ccc;margin-top:8px;">
+                    <div class="text-muted small mt-1">Vista previa actual</div>
+                </div>
+
+                <div id="galeriaImagenes" class="collapse">
+                    <div class="thumb-grid-wrapper">
+                        <div class="row row-cols-2 row-cols-md-3 g-2 thumb-grid mb-3 mt-2">
+                            <?php
+                            if (!empty($imagenes_existentes)):
+                                foreach ($imagenes_existentes as $img):
+                                    $file  = basename($img);
+                                    $label = preg_replace('/^\d+_/', '', $file);
+                                    $isSel = ($imagenSeleccionada === $file);
+                            ?>
+                                <div class="col">
+                                    <button type="button"
+                                            class="btn btn-light w-100 h-100 seleccionar-imagen <?= $isSel ? 'active-selection' : '' ?>"
+                                            data-file="<?= htmlspecialchars($file) ?>">
+                                        <img src="uploads/telefonos/<?= htmlspecialchars($file) ?>" class="img-fluid" alt="<?= htmlspecialchars($label) ?>">
+                                        <div class="small text-truncate mt-1"><?= htmlspecialchars($label) ?></div>
+                                    </button>
+                                </div>
+                            <?php
+                                endforeach;
+                            else:
+                            ?>
+                                <div class="col">
+                                    <span class="text-muted small">No hay imágenes guardadas.</span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <label class="form-label mb-1"><strong>Subir imagen nueva</strong></label>
+                    <input type="file" name="imagen_nueva" id="imagen_nueva" accept="image/*" class="form-control">
+                    <small class="form-text">Si subes una nueva, tendrá prioridad sobre la seleccionada.</small>
+                </div>
+            </div>
+        </div>
+
         <button type="submit" class="btn btn-success">Guardar cambios</button>
         <a href="telefonos_ver.php?id=<?= (int)$id ?>" class="btn btn-secondary">Cancelar</a>
     </form>
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<script src="assets/js/gestion_imagenes.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    initImageManager({
+        previewEditar: 'preview_img_editar',
+        previewNueva: 'preview_img_nueva',
+        inputExistente: 'imagen_existente',
+        inputNuevo: 'imagen_nueva',
+        btnLimpiar: 'limpiarImagen',
+        btnSelector: '.seleccionar-imagen',
+        uploadPath: 'uploads/telefonos/'
+    });
+});
+</script>
+
+<?php require __DIR__ . '/includes/secciones_departamento_form.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

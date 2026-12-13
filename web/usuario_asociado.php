@@ -29,6 +29,7 @@ $sqlTips = "
         FROM equipos e
         WHERE COALESCE(TRIM(e.usuario_asignado), '') <> ''
           AND UPPER(TRIM(e.usuario_asignado)) <> 'VARIOS'
+          AND UPPER(e.estado) <> 'BAJA' 
         GROUP BY UPPER(TRIM(e.usuario_asignado))
 
         UNION ALL
@@ -41,6 +42,7 @@ $sqlTips = "
         FROM telefonos t
         WHERE COALESCE(TRIM(t.usuario_asignado), '') <> ''
           AND UPPER(TRIM(t.usuario_asignado)) <> 'VARIOS'
+          AND UPPER(t.estado) <> 'BAJA'
         GROUP BY UPPER(TRIM(t.usuario_asignado))
 
         UNION ALL
@@ -56,6 +58,8 @@ $sqlTips = "
         WHERE ts.fecha_liberacion IS NULL
           AND COALESCE(TRIM(t.usuario_asignado), '') <> ''
           AND UPPER(TRIM(t.usuario_asignado)) <> 'VARIOS'
+          AND UPPER(s.estado) <> 'BAJA'
+          AND UPPER(t.estado) <> 'BAJA' 
         GROUP BY UPPER(TRIM(t.usuario_asignado))
 
         UNION ALL
@@ -71,6 +75,8 @@ $sqlTips = "
         WHERE es.fecha_liberacion IS NULL
           AND COALESCE(TRIM(e.usuario_asignado), '') <> ''
           AND UPPER(TRIM(e.usuario_asignado)) <> 'VARIOS'
+          AND UPPER(s.estado) <> 'BAJA' 
+            AND UPPER(e.estado) <> 'BAJA' 
         GROUP BY UPPER(TRIM(e.usuario_asignado))
     ) z
     GROUP BY z.tip
@@ -108,6 +114,7 @@ if ($tip !== '') {
         LEFT JOIN secciones s ON s.id = e.seccion_id
         WHERE COALESCE(TRIM(e.usuario_asignado), '') <> ''
           AND (UPPER(e.usuario_asignado) = :tip OR UPPER(e.usuario_asignado) LIKE :tip_like)
+          AND UPPER(e.estado) <> 'BAJA' 
         ORDER BY e.estado ASC, e.tipo ASC, e.marca ASC, e.modelo ASC, e.id DESC
     ";
     $stEq = $pdo->prepare($sqlEquipos);
@@ -130,6 +137,7 @@ if ($tip !== '') {
         FROM telefonos t
         WHERE COALESCE(TRIM(t.usuario_asignado), '') <> ''
           AND (UPPER(t.usuario_asignado) = :tip OR UPPER(t.usuario_asignado) LIKE :tip_like)
+          AND UPPER(t.estado) <> 'BAJA' 
         ORDER BY t.estado ASC, t.marca ASC, t.modelo ASC, t.id DESC
     ";
     $stTel = $pdo->prepare($sqlTelefonos);
@@ -193,6 +201,9 @@ require_once 'includes/header.php';
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="mb-0">Activos asociados por TIP</h2>
+            <?php if ($puedeVerDirectorioTip && $tip !== ''): ?>
+                <a class="btn btn-sm btn-outline-secondary my-2" href="directorio_tip.php?tip=<?= rawurlencode($tip) ?>">Consultar ficha privada</a>
+            <?php endif; ?>
             <div class="text-muted small">Consulta todo lo asignado a un usuario en equipos, telefonos y SIMs.</div>
         </div>
     </div>

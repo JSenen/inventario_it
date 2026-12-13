@@ -157,7 +157,7 @@ include __DIR__ . '/includes/header.php';
                                 }
                             ?>
                             <tr>
-                                <td><?= htmlspecialchars($r['fecha'] ?? '') ?></td>
+                                <td><?= date("d-m-y H:i", strtotime(htmlspecialchars($r['fecha'] ?? '')))  ?></td>
                                 <td>
                                     <div><?= htmlspecialchars($oldTitulo) ?></div>
                                     <div class="text-muted small">

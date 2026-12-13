@@ -1,0 +1,10 @@
+[2026-06-03 11:40:43] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-06-03 11:40:45] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"receipts/ver","ip":"10.52.2.5"}
+[2026-06-03 11:41:06] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"receipts/ver","ip":"10.52.2.5"}
+[2026-06-03 11:41:21] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
+[2026-06-03 11:41:24] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/logout","ip":"10.52.2.5"}
+[2026-06-03 11:41:24] INFO    AUDIT logout {"user_id":null,"username":"anon","ip":"10.52.2.5","route":"auth/logout"}
+[2026-06-03 11:41:24] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/login","ip":"10.52.2.5"}
+[2026-06-03 11:41:25] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"auth/login","ip":"10.52.2.5"}
+[2026-06-03 11:41:25] INFO    AUDIT login_success {"user_id":1,"username":"A58656F","ip":"10.52.2.5","route":"auth/login","login":"A58656F"}
+[2026-06-03 11:41:25] INFO    AUDIT visit {"user_id":1,"username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}

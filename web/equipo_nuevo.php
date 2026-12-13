@@ -3,7 +3,13 @@ require_once 'auth.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
+require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/asset_files.php';
+require_once __DIR__ . '/includes/traslados_sap_helper.php';
+require_once __DIR__ . '/includes/secciones_departamento.php';
 
+ensureEquiposSchema($pdo);
+ensureAssetFilesSchema($pdo);
 
 // Cargar tipos de equipos para los select
 $tiposStmt = $pdo->query("SELECT nombre FROM tipos_equipo ORDER BY nombre ASC");
@@ -29,6 +35,7 @@ $redes = $redesStmt->fetchAll(PDO::FETCH_ASSOC);
 // Cargar secciones para el select
 $seccionesStmt = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC");   
 $secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
+$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // Tabla de relación SIM↔equipo (para PTI) por si aún no existe
 $pdo->exec("
@@ -47,20 +54,7 @@ $pdo->exec("
 ");
 
 // Tabla de relación DOCK↔equipo PTI por si aún no existe
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS equipo_dock (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        equipo_id INT NOT NULL,
-        dock_equipo_id INT NOT NULL,
-        fecha_asignacion DATETIME DEFAULT CURRENT_TIMESTAMP,
-        fecha_liberacion DATETIME DEFAULT NULL,
-        observaciones TEXT,
-        INDEX idx_equipo (equipo_id),
-        INDEX idx_dock (dock_equipo_id),
-        FOREIGN KEY (equipo_id) REFERENCES equipos(id),
-        FOREIGN KEY (dock_equipo_id) REFERENCES equipos(id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-");
+ensureEquipoDockSchema($pdo);
 
 // SIMs disponibles para asignar (solo se muestran si el tipo es PTI)
 $simsDisponibles = $pdo->query("SELECT id, numero, operador, iccid, etiqueta FROM sims WHERE estado = 'Disponible' ORDER BY numero ASC")->fetchAll(PDO::FETCH_ASSOC);
@@ -109,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $marca           = strtoupper(trim($_POST['marca'] ?? ''));
     $modelo          = strtoupper(trim($_POST['modelo'] ?? ''));
     $numero_serie    = strtoupper(trim($_POST['numero_serie'] ?? ''));
+    $imei            = strtoupper(trim($_POST['imei'] ?? ''));
     $hostname        = strtoupper(trim($_POST['hostname'] ?? ''));
     $usuario_asignado= strtoupper(trim($_POST['usuario_asignado'] ?? ''));
     $departamento    = strtoupper(trim($_POST['departamento'] ?? ''));
@@ -118,7 +113,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $coste           = $_POST['coste'] ?? null;
     $estado          = trim($_POST['estado'] ?? 'Activo');
     $notas           = trim($_POST['notas'] ?? '');
+    $numero_alfil = trim($_POST['numero_alfil'] ?? '');
+    if (!preg_match('/\A.{0,100}\z/u', $numero_alfil)) {
+        $errores['numero_alfil'] = 'El número ALFIL admite hasta 100 caracteres en una sola línea.';
+    }
     $etiqueta        = strtoupper(trim($_POST['etiqueta'] ?? ''));
+    $licencias       = trim($_POST['licencias'] ?? '');
 
     $ip              = trim($_POST['ip'] ?? '');
     $mac             = strtoupper(trim($_POST['mac'] ?? ''));
@@ -130,9 +130,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dock_id_pti     = isset($_POST['dock_id_pti']) && $_POST['dock_id_pti'] !== '' ? (int)$_POST['dock_id_pti'] : null;
 
     $tipoUpper       = strtoupper($tipo);
-    $esPTI           = (strpos($tipoUpper, 'PTI') !== false);
+    $esPTI           = (strpos($tipoUpper, 'PTI') !== false) || (strpos($tipoUpper, 'TABLET') !== false) ;
 
-    // Validar SIM solo si es PTI y se seleccionó una
+    // Validar SIM solo si es PTI o Tablet Internet y se seleccionó una
     if ($esPTI && $sim_id_pti !== null) {
         $stmtCheckSim = $pdo->prepare("
             SELECT COUNT(*) 
@@ -142,16 +142,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtCheckSim->execute([':sim' => $sim_id_pti]);
         $yaAsignada = (int)$stmtCheckSim->fetchColumn() > 0;
         if ($yaAsignada) {
-            $errores[] = "La SIM seleccionada ya está asignada a otro equipo.";
+            $errores['sim_id_pti'] = "La SIM seleccionada ya está asignada a otro equipo.";
         }
 
         $stmtEstadoSim = $pdo->prepare("SELECT estado FROM sims WHERE id = :id");
         $stmtEstadoSim->execute([':id' => $sim_id_pti]);
         $estadoSim = $stmtEstadoSim->fetchColumn();
         if (!$estadoSim) {
-            $errores[] = "La SIM seleccionada no existe.";
+            $errores['sim_id_pti'] = "La SIM seleccionada no existe.";
         } elseif ($estadoSim !== 'Disponible') {
-            $errores[] = "La SIM seleccionada no está disponible.";
+            $errores['sim_id_pti'] = "La SIM seleccionada no está disponible.";
         }
     }
 
@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtCheckDock->execute([':dock' => $dock_id_pti]);
         $dockYaAsignado = (int)$stmtCheckDock->fetchColumn() > 0;
         if ($dockYaAsignado) {
-            $errores[] = "El DOCK seleccionado ya está asignado a otro equipo.";
+            $errores['dock_id_pti'] = "El DOCK seleccionado ya está asignado a otro equipo.";
         }
 
         $stmtDockExiste = $pdo->prepare("
@@ -175,13 +175,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ");
         $stmtDockExiste->execute([':id' => $dock_id_pti]);
         if ((int)$stmtDockExiste->fetchColumn() === 0) {
-            $errores[] = "El DOCK seleccionado no existe o no es válido.";
+            $errores['dock_id_pti'] = "El DOCK seleccionado no existe o no es válido.";
         }
     }
 
 
     if ($tipo === '') {
-        $errores[] = "El campo Tipo es obligatorio.";
+        $errores['tipo'] = "El campo Tipo es obligatorio.";
     }
     $seccion_id = isset($_POST['seccion_id']) && $_POST['seccion_id'] !== ''
     ? (int) $_POST['seccion_id']
@@ -213,7 +213,7 @@ if (!empty($_POST['imagen_existente'])) {
     if (move_uploaded_file($_FILES['imagen']['tmp_name'], $rutaFisica)) {
         $imagenRuta = $rutaRelativa;
     } else {
-        $errores[] = "No se pudo guardar la imagen del equipo.";
+        $errores['imagen'] = "No se pudo guardar la imagen del equipo.";
     }
 }
 
@@ -225,30 +225,35 @@ if ($numero_serie !== '') {
     $stmtCheck->execute([':ns' => $numero_serie]);
 
     if ($stmtCheck->fetch()) {
-        $errores[] = "El número de serie $numero_serie ya existe en otro equipo.";
+        $errores['numero_serie'] = "El número de serie $numero_serie ya existe en otro equipo.";
     }
 }
-    // Si no hay errores, proceder a guardar
-    
-    // Justo arriba del if (empty($errores))
-    $seccion_id = isset($_POST['seccion_id']) && $_POST['seccion_id'] !== ''
-    ? (int) $_POST['seccion_id']
-    : null;
+    $seccionesPorId = array_column($secciones, 'nombre', 'id');
+    if (!departamentoPermitido($relacionesSecciones, $ubicacion, $departamento)) {
+        $errores['departamento'] = 'Este departamento se ha eliminado de la ubicación seleccionada.';
+    }
+    if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
+        || !seccionPermitida($relacionesSecciones, $ubicacion, $departamento, $seccionesPorId[$seccion_id]))) {
+        $errores['seccion_id'] = 'Selecciona una sección asociada al departamento.';
+    }
 
     if (empty($errores)) {
+        $adjuntosSubidos = [];
         try {
+            ensureTrasladosSapSchema($pdo);
             $pdo->beginTransaction();
 
             $sqlEquipo = "INSERT INTO equipos 
-                (tipo, marca, modelo, numero_serie, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id)
+                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id, licencias, numero_alfil)
                 VALUES 
-                (:tipo, :marca, :modelo, :numero_serie, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id)";
+                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id, :licencias, :numero_alfil)";
             $stmtEq = $pdo->prepare($sqlEquipo);
             $stmtEq->execute([
                 ':tipo'            => $tipo,
                 ':marca'           => $marca,
                 ':modelo'          => $modelo,
                 ':numero_serie'    => $numero_serie,
+                ':imei'            => $imei !== '' ? $imei : null,
                 ':hostname'        => $hostname,
                 ':usuario_asignado'=> $usuario_asignado,
                 ':departamento'    => $departamento,
@@ -258,16 +263,25 @@ if ($numero_serie !== '') {
                 ':coste'           => $coste !== '' ? $coste : null,
                 ':estado'          => $estado,
                 ':notas'           => $notas,
+                ':numero_alfil' => $numero_alfil === '' ? null : $numero_alfil,
                 ':etiqueta'        => $etiqueta,
                 ':imagen'          => $imagenRuta,
                 ':seccion_id'      => $seccion_id,
+                ':licencias'      => $licencias !== '' ? $licencias : null,
             ]);
 
             $equipoId = (int)$pdo->lastInsertId();
+            $adjuntosSubidos = uploadEntityAttachments(
+                $pdo,
+                'equipo',
+                $equipoId,
+                $_FILES['adjuntos'] ?? [],
+                $_SESSION['tip'] ?? null
+            );
 
             // Si es un equipo con monitores (PC, portátil o variante PTI), guardar asociaciones
         $tipoConMonitores = strtoupper($tipo);
-        $tiposMonitores = ['PC','PORTATIL','PORTÁTIL','PTI','PORTATIL (PTI)','PORTÁTIL (PTI)'];
+        $tiposMonitores = ['PC','PORTATIL','PORTÁTIL','PTI','PORTATIL (PTI)','PORTÁTIL (PTI)','SITEL'];
 
         if (in_array($tipoConMonitores, $tiposMonitores, true) && !empty($monitoresSeleccionados)) {
             $sqlRel = "INSERT INTO pc_monitores (id_pc, id_monitor)
@@ -324,8 +338,23 @@ if ($numero_serie !== '') {
                 ]);
             }
 
+            registrarTrasladoSapEquipo(
+                $pdo,
+                $equipoId,
+                ['estado' => 'Almacén'],
+                [
+                    'estado' => $estado,
+                    'ubicacion' => $ubicacion,
+                    'departamento' => $departamento,
+                    'seccion' => $seccionesPorId[$seccion_id] ?? null,
+                    'marca' => $marca,
+                    'modelo' => $modelo,
+                    'numero_serie' => $numero_serie,
+                    'numero_alfil' => $numero_alfil,
+                ]
+            );
+            auditarFilaActual($pdo,'CREAR_EQUIPO','equipos',(int)$equipoId,[]);
             $pdo->commit();
-            logActividad($pdo, 'CREAR_EQUIPO', 'Nuevo equipo creado: ID=' . $equipoId);
 
             // 👇 Si se crea ya como Activo/Prestado con usuario, consideramos salida desde almacén
             try {
@@ -355,6 +384,7 @@ if ($numero_serie !== '') {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+            cleanupUploadedAttachments($adjuntosSubidos ?? []);
             $errores[] = "Error al guardar el equipo: " . $e->getMessage();
         }
 
@@ -366,17 +396,23 @@ if ($numero_serie !== '') {
 }
    // SOLO si NO hubo redirección, cargamos el HTML
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','create',$errores ?? []);
 ?>
 
-<h1 class="h3 mb-3">Nuevo equipo</h1>
+<header class="asset-create-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Nuevo equipo</h1>
+    <a href="index.php" class="btn btn-outline-secondary btn-sm">← Volver al listado</a>
+</header>
 
 <?php if ($errores): ?>
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            <?php foreach ($errores as $err): ?>
-                <li><?= htmlspecialchars($err) ?></li>
-            <?php endforeach; ?>
-        </ul>
+    <div class="alert alert-danger" role="alert">
+        <p class="mb-0 fw-semibold">Revisa los datos del formulario.</p>
+        <?php foreach ($errores as $campo => $mensaje): ?>
+            <?php if (is_int($campo)): ?>
+                <div><?= htmlspecialchars($mensaje) ?></div>
+            <?php endif; ?>
+        <?php endforeach; ?>
     </div>
 <?php endif; ?>
 
@@ -406,22 +442,17 @@ usort($imagenes_existentes, function ($a, $b) {
 ?>
 
 
-<form method="post" enctype="multipart/form-data">
+<form class="asset-create-form" method="post" enctype="multipart/form-data">
+    <p class="form-text mt-0 mb-3">Los campos marcados con <span class="asset-create-required">*</span> son obligatorios.</p>
     <div class="row g-3">
         <div class="col-lg-8">
             <div class="card mb-3 shadow-sm">
-                <div class="card-header py-2">
-                    <strong>Identificación</strong>
-                </div>
+                <h2 class="card-header">Identificación</h2>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label">Etiqueta</label>
-                            <input type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Tipo de equipo</label>
-                            <select name="tipo" class="form-control campo-destacado" required>
+                            <label class="form-label" for="tipo">Tipo de equipo <span class="asset-create-required" aria-hidden="true">*</span></label>
+                            <select id="tipo" name="tipo" class="form-control campo-destacado<?= isset($errores['tipo']) ? ' is-invalid' : '' ?>" required<?= isset($errores['tipo']) ? ' aria-invalid="true" aria-describedby="tipo-error"' : '' ?>>
                                 <option value="">-- Selecciona Tipo --</option>
                                 <?php foreach ($tipos as $t): ?>
                                     <?php
@@ -434,22 +465,44 @@ usort($imagenes_existentes, function ($a, $b) {
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if (isset($errores['tipo'])): ?>
+                                <div id="tipo-error" class="invalid-feedback"><?= htmlspecialchars($errores['tipo']) ?></div>
+                            <?php endif; ?>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Número de serie</label>
-                            <input type="text" name="numero_serie" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['numero_serie'] ?? '') ?>">
+                            <label class="form-label" for="etiqueta">Etiqueta</label>
+                            <input id="etiqueta" type="text" name="etiqueta" class="form-control campo-etiqueta" value="<?= htmlspecialchars($_POST['etiqueta'] ?? '') ?>">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Marca</label>
-                            <input type="text" name="marca" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>">
+                            <label for="numero_alfil" class="form-label"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</label>
+                            <input type="text" id="numero_alfil" name="numero_alfil" maxlength="100" class="form-control<?= isset($errores['numero_alfil']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($_POST['numero_alfil'] ?? '') ?>"<?= isset($errores['numero_alfil']) ? ' aria-invalid="true" aria-describedby="numero_alfil-error"' : '' ?>>
+                            <?php if (isset($errores['numero_alfil'])): ?>
+                                <div id="numero_alfil-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_alfil']) ?></div>
+                            <?php endif; ?>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Modelo</label>
-                            <input type="text" name="modelo" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>">
+                            <label class="form-label" for="numero_serie">Número de serie</label>
+                            <input id="numero_serie" type="text" name="numero_serie" class="form-control campo-destacado<?= isset($errores['numero_serie']) ? ' is-invalid' : '' ?>" value="<?= htmlspecialchars($_POST['numero_serie'] ?? '') ?>"<?= isset($errores['numero_serie']) ? ' aria-invalid="true" aria-describedby="numero_serie-error"' : '' ?>>
+                            <?php if (isset($errores['numero_serie'])): ?>
+                                <div id="numero_serie-error" class="invalid-feedback"><?= htmlspecialchars($errores['numero_serie']) ?></div>
+                            <?php endif; ?>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Servicio</label>
-                            <select name="hostname" class="form-select campo-destacado ">
+                            <label class="form-label" for="marca">Marca</label>
+                            <input id="marca" type="text" name="marca" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['marca'] ?? '') ?>">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="modelo">Modelo</label>
+                            <input id="modelo" type="text" name="modelo" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['modelo'] ?? '') ?>">
+                        </div>
+                        <div class="col-md-4 asset-create-conditional" id="bloque-imei-pti" style="display:none;">
+                            <label class="form-label" for="imei">IMEI</label>
+                            <input id="imei" type="text" name="imei" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['imei'] ?? '') ?>">
+                            <small class="text-muted">Opcional.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="hostname">Servicio</label>
+                            <select id="hostname" name="hostname" class="form-select campo-destacado ">
                                 <option value="">-- Selecciona Servicio --</option>
                                 <?php foreach ($servicios as $s): ?>
                                     <?php
@@ -463,9 +516,16 @@ usort($imagenes_existentes, function ($a, $b) {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+
+                        <div class="col-md-4" id="bloque-licencias" style="display:none;">
+                            <label class="form-label" for="licencias">Licencias</label>
+                            <textarea id="licencias" name="licencias" class="form-control" rows="2" placeholder="Ej: Office 365, Adobe Photoshop, Slack"><?= htmlspecialchars($_POST['licencias'] ?? '') ?></textarea>
+                            <small class="text-muted">Visible solo para PC/PTI. Separar varias licencias con comas.</small>
+                        </div>
+
                         <div class="col-12" id="bloque-monitores" style="display:none;">
-                            <label class="form-label">Monitores libres para asociar</label>
-                            <select name="monitores[]" class="form-select" multiple size="4">
+                            <label class="form-label" for="monitores">Monitores libres para asociar</label>
+                            <select id="monitores" name="monitores[]" class="form-select" multiple size="4">
                                 <?php
                                 $postMonitores = isset($_POST['monitores']) && is_array($_POST['monitores'])
                                     ? array_map('intval', $_POST['monitores'])
@@ -492,18 +552,16 @@ usort($imagenes_existentes, function ($a, $b) {
             </div>
 
             <div class="card mb-3 shadow-sm">
-                <div class="card-header py-2">
-                    <strong>Asignación y ubicación</strong>
-                </div>
+                <h2 class="card-header">Asignación y ubicación</h2>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label">Usuario asignado</label>
-                            <input type="text" name="usuario_asignado" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['usuario_asignado'] ?? '') ?>">
+                            <label class="form-label" for="usuario_asignado">Usuario asignado</label>
+                            <input id="usuario_asignado" type="text" name="usuario_asignado" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['usuario_asignado'] ?? '') ?>">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label bi-geo-alt-fill">Ubicación</label>
-                            <select name="ubicacion" class="form-select campo-destacado">
+                            <label class="form-label bi-geo-alt-fill" for="ubicacion">Ubicación</label>
+                            <select id="ubicacion" name="ubicacion" class="form-select campo-destacado">
                                 <option value="">-- Selecciona ubicación --</option>
                                 <?php foreach ($ubicaciones as $u): ?>
                                     <?php
@@ -518,8 +576,8 @@ usort($imagenes_existentes, function ($a, $b) {
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label bi-diagram-3">Departamento</label>
-                            <select name="departamento" class="form-select campo-destacado">
+                            <label class="form-label bi-diagram-3" for="departamento">Departamento</label>
+                            <select id="departamento" name="departamento" class="form-select campo-destacado">
                                 <option value="">-- Selecciona departamento --</option>
                                 <?php foreach ($departamentos as $d): ?>
                                     <?php
@@ -534,8 +592,8 @@ usort($imagenes_existentes, function ($a, $b) {
                             </select>   
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label bi-grid-3x3-gap">Sección</label>
-                            <select name="seccion_id" class="form-control campo-destacado" required>
+                            <label class="form-label bi-grid-3x3-gap" for="seccion_id">Sección <span class="asset-create-required" aria-hidden="true">*</span></label>
+                            <select id="seccion_id" name="seccion_id" data-secciones-departamento class="form-control campo-destacado" required>
                                 <option value="">-- Selecciona sección --</option>
                                 <?php
                                 $seccionPost = $_POST['seccion_id'] ?? '';
@@ -549,31 +607,40 @@ usort($imagenes_existentes, function ($a, $b) {
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">Fecha Alta</label>
-                            <input type="date" name="fecha_compra" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['fecha_compra'] ?? '') ?>">
+                            <label class="form-label" for="fecha_compra">Fecha Alta</label>
+                            <input id="fecha_compra" type="date" name="fecha_compra" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['fecha_compra'] ?? '') ?>">
                         </div>
-                        <div class="col-md-6" id="bloque-sim-pti" style="display:none;">
-                            <label class="form-label"><b>Asignar SIM (solo PTI, opcional)</b></label>
-                            <select name="sim_id_pti" class="form-select">
+                        <div class="col-md-6 asset-create-conditional" id="bloque-sim-pti" style="display:none;">
+                            <label class="form-label" for="sim_id_pti"><b>Asignar SIM (opcional)</b></label>
+                            <select id="sim_id_pti" name="sim_id_pti" class="form-select<?= isset($errores['sim_id_pti']) ? ' is-invalid' : '' ?>"<?= isset($errores['sim_id_pti']) ? ' aria-invalid="true" aria-describedby="sim_id_pti-error"' : '' ?>>
                                 <option value="">-- Sin SIM --</option>
                                 <?php foreach ($simsDisponibles as $sim): ?>
                                     <?php
+                                        // Comprobación de selección
                                         $selected = (isset($_POST['sim_id_pti']) && (int)$_POST['sim_id_pti'] === (int)$sim['id']) ? 'selected' : '';
+                                        
+                                        // Estilo condicional si tiene etiqueta
+                                        $styleEtiqueta = !empty($sim['etiqueta']) ? 'style="color:#175fce;font-weight:700;"' : '';
+                                        
+                                        // Preparamos los textos sanitizados protegiéndolos de valores null con ?? ''
+                                        $etiqueta = !empty($sim['etiqueta']) ? '[' . htmlspecialchars($sim['etiqueta'] ?? '', ENT_QUOTES, 'UTF-8') . '] ' : '';
+                                        $numero   = htmlspecialchars($sim['numero'] ?? '', ENT_QUOTES, 'UTF-8');
+                                        $operador = htmlspecialchars($sim['operador'] ?? '', ENT_QUOTES, 'UTF-8');
+                                        $iccid    = htmlspecialchars($sim['iccid'] ?? '', ENT_QUOTES, 'UTF-8');
                                     ?>
-                                    <?php
-                                        // La clase en <option> no siempre aplica en todos los navegadores; añadimos color inline si tiene etiqueta
-                                        $styleEtiqueta = $sim['etiqueta'] ? 'style="color:#175fce;font-weight:700;"' : '';
-                                    ?>
-                                    <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= $sim['etiqueta'] ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
-                                        <?= $sim['etiqueta'] ? '[' . htmlspecialchars($sim['etiqueta']) . '] ' : '' ?><?= htmlspecialchars($sim['numero']) ?> · <?= htmlspecialchars($sim['operador']) ?> (ICCID: <?= htmlspecialchars($sim['iccid']) ?>)
+                                    <option value="<?= (int)$sim['id'] ?>" <?= $selected ?> class="<?= !empty($sim['etiqueta']) ? 'etiqueta-ok' : '' ?>" <?= $styleEtiqueta ?>>
+                                        <?= $etiqueta ?><?= $numero ?> · <?= $operador ?> (ICCID: <?= $iccid ?>)
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <small class="text-muted">Visible solo para equipos de tipo PTI. No es obligatorio.</small>
+                            <?php if (isset($errores['sim_id_pti'])): ?>
+                                <div id="sim_id_pti-error" class="invalid-feedback"><?= htmlspecialchars($errores['sim_id_pti']) ?></div>
+                            <?php endif; ?>
+
                         </div>
-                        <div class="col-md-6" id="bloque-dock-pti" style="display:none;">
-                            <label class="form-label"><b>Asignar DOCK (solo PTI, opcional)</b></label>
-                            <select name="dock_id_pti" class="form-select">
+                        <div class="col-md-6 asset-create-conditional" id="bloque-dock-pti" style="display:none;">
+                            <label class="form-label" for="dock_id_pti"><b>Asignar DOCK (opcional)</b></label>
+                            <select id="dock_id_pti" name="dock_id_pti" class="form-select<?= isset($errores['dock_id_pti']) ? ' is-invalid' : '' ?>"<?= isset($errores['dock_id_pti']) ? ' aria-invalid="true" aria-describedby="dock_id_pti-error"' : '' ?>>
                                 <option value="">-- Sin DOCK --</option>
                                 <?php foreach ($docksDisponibles as $dock): ?>
                                     <?php $selected = (isset($_POST['dock_id_pti']) && (int)$_POST['dock_id_pti'] === (int)$dock['id']) ? 'selected' : ''; ?>
@@ -584,7 +651,10 @@ usort($imagenes_existentes, function ($a, $b) {
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-                            <small class="text-muted">Visible solo para equipos de tipo PTI. No es obligatorio.</small>
+                            <?php if (isset($errores['dock_id_pti'])): ?>
+                                <div id="dock_id_pti-error" class="invalid-feedback"><?= htmlspecialchars($errores['dock_id_pti']) ?></div>
+                            <?php endif; ?>
+
                         </div>
                     </div>
                 </div>
@@ -592,7 +662,7 @@ usort($imagenes_existentes, function ($a, $b) {
 
             <div class="card mb-3 shadow-sm">
                 <div class="card-header py-2 d-flex justify-content-between align-items-center">
-                    <strong>Imagen</strong>
+                    <h2 class="h6 mb-0">Imagen</h2>
                     <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="limpiarImagen">Quitar selección</button>
                 </div>
                 <div class="card-body">
@@ -626,28 +696,36 @@ usort($imagenes_existentes, function ($a, $b) {
                         <?php endif; ?>
                         </div>
                     </div>
-                    <label for="imagen" class="form-label mb-1"><strong>Subir imagen nueva</strong> (si no hay ninguna disponible)</label>
-                    <input type="file" class="form-control campo-destacado" id="imagen_nueva_input" name="imagen" accept="image/*">
+                    <label for="imagen_nueva_input" class="form-label mb-1"><strong>Subir imagen nueva</strong> (si no hay ninguna disponible)</label>
+                    <input type="file" class="form-control campo-destacado<?= isset($errores['imagen']) ? ' is-invalid' : '' ?>" id="imagen_nueva_input" name="imagen" accept="image/*"<?= isset($errores['imagen']) ? ' aria-invalid="true" aria-describedby="imagen_nueva_input-error"' : '' ?>>
+                    <?php if (isset($errores['imagen'])): ?>
+                        <div id="imagen_nueva_input-error" class="invalid-feedback"><?= htmlspecialchars($errores['imagen']) ?></div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <div class="card mb-3 shadow-sm">
-                <div class="card-header py-2">
-                    <strong>Notas</strong>
-                </div>
+                <h2 class="card-header">Notas</h2>
                 <div class="card-body">
                     <textarea name="notas" class="form-control campo-destacado" rows="3"><?= htmlspecialchars($_POST['notas'] ?? '') ?></textarea>
                 </div>
             </div>
 
             <div class="card mb-3 shadow-sm">
-                <div class="card-header py-2">
-                    <strong>Datos de red (opcional)</strong>
+                <h2 class="card-header">Adjuntos</h2>
+                <div class="card-body">
+                    <label for="adjuntos" class="form-label">Subir uno o varios archivos</label>
+                    <input type="file" class="form-control" id="adjuntos" name="adjuntos[]" multiple>
+                    <small class="text-muted">Puedes adjuntar PDFs, imágenes u otros documentos relacionados con el equipo.</small>
                 </div>
+            </div>
+
+            <div class="card mb-3 shadow-sm">
+                <h2 class="card-header">Datos de red (opcional)</h2>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label">Red</label>
+                            <label class="form-label" for="redSelect">Red</label>
                             <select name="red_id" class="form-select campo-destacado" id="redSelect">
                                 <option value="">-- Sin red --</option>
                                 <?php foreach ($redes as $r): ?>
@@ -658,7 +736,7 @@ usort($imagenes_existentes, function ($a, $b) {
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">IP principal</label>
+                            <label class="form-label" for="ipSelect">IP principal</label>
                             <select name="ip" id="ipSelect" class="form-select campo-destacado">
                                 <option value="">Selecciona una red primero</option>
                                 <?php
@@ -671,8 +749,8 @@ usort($imagenes_existentes, function ($a, $b) {
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">MAC</label>
-                            <input type="text" name="mac" class="form-control campo-destacado" placeholder="AA:BB:CC:DD:EE:FF" value="<?= htmlspecialchars($_POST['mac'] ?? '') ?>">
+                            <label class="form-label" for="mac">MAC</label>
+                            <input id="mac" type="text" name="mac" class="form-control campo-destacado" placeholder="AA:BB:CC:DD:EE:FF" value="<?= htmlspecialchars($_POST['mac'] ?? '') ?>">
                         </div>
                     </div>
                 </div>
@@ -681,18 +759,17 @@ usort($imagenes_existentes, function ($a, $b) {
 
         <div class="col-lg-4">
             <div class="card shadow-sm sticky-summary mb-3">
-                <div class="card-header py-2">
-                    <strong>Estado y seguimiento</strong>
-                </div>
+                <h2 class="card-header">Estado y seguimiento</h2>
                 <div class="card-body">
                     <?php
-                    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Prestado','Privado'];
+                    $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Baja definitiva', 'Prestado','Privado'];
                     $estadoSel = $_POST['estado'] ?? 'Activo';
                     $colores = [
                         'Activo'   => '#198754',
                         'Almacén'  => '#0d6efd',
                         'Averiado' => '#ffc107',
                         'Baja'     => '#dc3545',
+                        'Baja definitiva' => '#111111',
                         'Prestado' => '#6c757d',
                         'Privado'  => '#6f42c1',
                     ];
@@ -710,7 +787,8 @@ usort($imagenes_existentes, function ($a, $b) {
                                 value="<?= $est ?>"
                                 <?= ($estadoSel === $est) ? 'checked' : '' ?>
                             >
-                            <label class="form-check-label" for="<?= $idRadio ?>" style="color: <?= $color ?>;">
+                            <label class="form-check-label" for="<?= $idRadio ?>">
+                                <span class="asset-create-state-dot" style="background-color: <?= $color ?>;" aria-hidden="true"></span>
                                 <?= $est ?>
                             </label>
                         </div>
@@ -722,9 +800,7 @@ usort($imagenes_existentes, function ($a, $b) {
             </div>
 
             <div class="card shadow-sm">
-                <div class="card-header py-2">
-                    <strong>Previsualización</strong>
-                </div>
+                <h2 class="card-header">Previsualización</h2>
                 <div class="card-body text-center">
                     <img id="preview_img_nuevo" class="img-fluid rounded" style="display:none;max-height:220px;border:1px solid #e5e7eb;">
                     <div class="text-muted small mt-2">Se mostrará la imagen seleccionada o la subida.</div>
@@ -733,11 +809,9 @@ usort($imagenes_existentes, function ($a, $b) {
         </div>
     </div>
 
-    <div class="form-actions-fixed mt-3">
-        <div class="container d-flex justify-content-end gap-2">
-            <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-success">Guardar equipo</button>
-        </div>
+    <div class="asset-create-actions d-flex flex-wrap justify-content-end gap-2">
+        <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-success">Crear equipo</button>
     </div>
 </form>
 
@@ -746,18 +820,33 @@ usort($imagenes_existentes, function ($a, $b) {
 document.addEventListener('DOMContentLoaded', function () {
     const tipoSelect       = document.querySelector('select[name="tipo"]');
     const bloqueMonitores  = document.getElementById('bloque-monitores');
+    const bloqueImei       = document.getElementById('bloque-imei-pti');
     const bloqueSim        = document.getElementById('bloque-sim-pti');
     const bloqueDock       = document.getElementById('bloque-dock-pti');
+    const bloqueLicencias  = document.getElementById('bloque-licencias');
 
     function actualizarBloqueMonitores() {
         if (!tipoSelect) return;
         const valor = (tipoSelect.value || '').toUpperCase();
-        const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI';
-        const esPTI = valor.includes('PTI');
+        const esPortatil = valor.includes('PORTATIL') || valor.includes('PORTÁTIL') || valor === 'PTI' || valor === 'SITEL';
+        const esPTI = valor.includes('PTI') || valor.includes('TABLET');
         if (valor === 'PC' || esPortatil) {
             bloqueMonitores.style.display = 'block';
+            if (bloqueLicencias) bloqueLicencias.style.display = 'block';
         } else {
             bloqueMonitores.style.display = 'none';
+            if (bloqueLicencias) {
+                bloqueLicencias.style.display = 'none';
+                const txt = bloqueLicencias.querySelector('textarea[name="licencias"]');
+                if (txt) txt.value = '';
+            }
+        }
+        if (bloqueImei) {
+            bloqueImei.style.display = esPTI ? 'block' : 'none';
+            if (!esPTI) {
+                const inputImei = bloqueImei.querySelector('input[name="imei"]');
+                if (inputImei) inputImei.value = '';
+            }
         }
         if (bloqueSim) {
             bloqueSim.style.display = esPTI ? 'block' : 'none';
@@ -897,4 +986,6 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php
+require __DIR__ . '/includes/secciones_departamento_form.php';
+cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';

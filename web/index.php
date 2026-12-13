@@ -52,88 +52,6 @@ if (!empty($_SESSION['play_saloon_sound'])): ?>
 
 <?php
 
-// --- Buscar ---
-// --- Filtros ---
-$buscar = strtoupper(trim($_GET['q'] ?? ''));
-$estado = $_GET['estado'] ?? '';
-$tipo   = $_GET['tipo'] ?? '';
-$search = $buscar;
-$params = [];
-$where = [];
-
-// Filtro: búsqueda general
-if ($buscar !== '') {
-    $where[] =
-        "(UPPER(e.tipo) LIKE :buscar
-        OR UPPER(e.marca) LIKE :buscar
-        OR UPPER(e.modelo) LIKE :buscar
-        OR UPPER(e.hostname) LIKE :buscar
-        OR UPPER(e.usuario_asignado) LIKE :buscar
-        OR UPPER(e.departamento) LIKE :buscar
-        OR UPPER(e.ubicacion) LIKE :buscar
-        OR UPPER(ip.ip) LIKE :buscar
-        OR UPPER(r.nombre) LIKE :buscar)";
-
-    $params[':buscar'] = "%$buscar%";
-}
-
-// Filtro: estado exacto
-if ($estado !== '') {
-    $where[] = "e.estado = :estado";
-    $params[':estado'] = $estado;
-}
-
-// Filtro: tipo exacto
-if ($tipo !== '') {
-    $where[] = "e.tipo = :tipo";
-    $params[':tipo'] = $tipo;
-}
-
-$whereSql = $where ? "WHERE " . implode(" AND ", $where) : "";
-
-
-// Consulta: equipos + IP principal + nombre de red
-$sql = "
-    SELECT 
-        e.id,
-        e.tipo,
-        e.marca,
-        e.modelo,
-        e.numero_serie,
-        e.hostname,
-        e.usuario_asignado,
-        e.departamento,
-        e.ubicacion,
-        e.estado,
-        ip.ip,
-        r.nombre AS red_nombre,
-        e.imagen
-    FROM equipos e
-    LEFT JOIN ips_equipos ip 
-        ON e.id = ip.equipo_id AND ip.es_principal = 1
-    LEFT JOIN redes r 
-        ON ip.red_id = r.id
-    $whereSql
-    ORDER BY e.id DESC
-";
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$equipos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-$totalequipos = count($equipos);
-$totalactivos = 0;
-$totalaveriados = 0;
-$totalbaja = 0;
-foreach ($equipos as $eq) {
-    if ($eq['estado'] === 'Activo') {
-        $totalactivos++;
-    } elseif ($eq['estado'] === 'Averiado') {
-        $totalaveriados++;
-    } elseif ($eq['estado'] === 'Baja') {
-        $totalbaja++;
-    }
-}
-
 // --- Dashboard: métricas globales (sin filtros) ---
 
 // Totales por estado
@@ -145,7 +63,8 @@ $statsStmt = $pdo->query("
         SUM(estado = 'Baja')              AS baja,
         SUM(estado = 'Almacén')           AS almacen,
         SUM(estado = 'Prestado')          AS prestado,
-        SUM(estado = 'Privado' )          AS privado
+        SUM(estado = 'Privado' )          AS privado,
+        SUM(estado = 'Extraviado' )       AS extraviado
     FROM equipos
 ");
 $stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
@@ -201,6 +120,13 @@ $seccionesFiltro = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre
 require_once __DIR__ . '/includes/header.php';
 ?>
 
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Inventario de Equipos</h1>
+    <a href="equipo_nuevo.php" class="btn btn-primary">+ Nuevo equipo</a>
+</div>
+
+<details class="filter-options mb-3">
+    <summary>Resumen de equipos</summary>
 <!-- DASHBOARD RESUMEN -->
 <div class="row mb-2">
 
@@ -276,6 +202,16 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="small text-uppercase">Privados</div>
                 <div class="fs-4 fw-bold">
                     <?= (int)($stats['privado'] ?? 0) ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 col-sm-4 mb-2">
+        <div class="card text-bg-light h-100">
+            <div class="card-body py-2">
+                <div class="small text-uppercase">Extraviado</div>
+                <div class="fs-4 fw-bold">
+                    <?= (int)($stats['extraviado'] ?? 0) ?>
                 </div>
             </div>
         </div>
@@ -378,13 +314,7 @@ require_once __DIR__ . '/includes/header.php';
 
 
 </div>
-
-
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Inventario de Equipos</h1>
-    <a href="equipo_nuevo.php" class="btn btn-primary">+ Nuevo equipo</a>
-</div>
+</details>
 
 <div class="card mb-3 shadow-sm">
     <div class="card-body py-2">
@@ -400,7 +330,7 @@ require_once __DIR__ . '/includes/header.php';
                 <label class="form-label mb-0 small text-muted">Estado</label>
                 <select id="filtroEstado" class="form-select form-select-sm">
                     <option value="">Todos</option>
-                    <?php foreach (['Activo','Almacén','Averiado','Baja','Prestado','Privado'] as $estadoOpt): ?>
+                    <?php foreach (['Activo','Almacén','Averiado','Baja','Baja definitiva','Prestado','Privado','Extraviado'] as $estadoOpt): ?>
                         <option value="<?= $estadoOpt ?>"><?= $estadoOpt ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -416,77 +346,48 @@ require_once __DIR__ . '/includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Ubicación</label>
-                <select id="filtroUbicacion" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <?php foreach ($ubicacionesFiltro as $ubi): ?>
-                        <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
-                            <?= htmlspecialchars($ubi) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Sección</label>
-                <select id="filtroSeccion" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <?php foreach ($seccionesFiltro as $sec): ?>
-                        <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label mb-0 small text-muted">Etiqueta</label>
-                <select id="filtroEtiqueta" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <option value="con">Con etiqueta</option>
-                    <option value="sin">Sin etiqueta</option>
-                </select>
-            </div>
             <div class="col-md-1 d-flex justify-content-end">
                 <button type="button" id="limpiarFiltros" class="btn btn-outline-info btn-sm w-100">Limpiar</button>
             </div>
         </div>
-        <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
-            <ul class="nav nav-tabs small mb-0" id="equiposTabs">
-                <li class="nav-item">
-                    <a class="nav-link active" data-tipo="">Todos</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PC">PCs</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PORTATIL">Portátiles</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="PTI">PTI</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="MONITOR">Monitores</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="IMPRESORA">Impresoras</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="IMPRESORA MULTIFUNCION">Multifunción</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="ESCANER">Escáner</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="DOCK">Dock / Otros</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="ROUTER">Router</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="AP">AP WiFi</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" data-tipo="NAS">NAS</a>
-                </li>
-            </ul>
+        <details class="filter-options mt-2">
+            <summary>Más filtros</summary>
+            <div class="row g-2 align-items-end mt-1">
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Ubicación</label>
+                    <select id="filtroUbicacion" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <?php foreach ($ubicacionesFiltro as $ubi): ?>
+                            <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
+                                <?= htmlspecialchars($ubi) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Sección</label>
+                    <select id="filtroSeccion" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <?php foreach ($seccionesFiltro as $sec): ?>
+                            <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Licencias</label>
+                    <input type="text" id="filtroLicencias" class="form-control form-control-sm" placeholder="Buscar licencias...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Etiqueta</label>
+                    <select id="filtroEtiqueta" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option value="con">Con etiqueta</option>
+                        <option value="sin">Sin etiqueta</option>
+                    </select>
+                </div>
+            </div>
+        </details>
+        <div class="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <div class="btn-group">
                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -506,12 +407,29 @@ require_once __DIR__ . '/includes/header.php';
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 <?php endif; ?> 
+<style>
+#tablaEquipos tr > :nth-child(-n+2) {
+    position: sticky;
+    z-index: 1;
+    background-color: var(--bs-body-bg, #fff);
+}
+#tablaEquipos thead tr > :nth-child(-n+2) {
+    z-index: 2;
+}
+#tablaEquipos tr > :first-child {
+    left: 0;
+}
+#tablaEquipos tr > :nth-child(2) {
+    left: var(--ancho-alfil, 0px);
+    box-shadow: 1px 0 var(--bs-border-color, #dee2e6);
+}
+</style>
 <!-- Tabla -->
 <div class="table-responsive">
-    <table id="tablaEquipos" class="table table-striped table-sm align-middle table-hover table-sticky">
+    <table id="tablaEquipos" style="width:100%" class="table table-striped table-sm align-middle table-hover table-sticky">
         <thead>
             <tr>
-                <th>ID</th>
+                <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> ALFIL</th>
                 <th>Etiqueta</th>
                 <th>Imagen</th>
                 <th>Nº serie</th>
@@ -522,7 +440,7 @@ require_once __DIR__ . '/includes/header.php';
                 <th>Ubicación</th>
                 <th>IP Asignada</th>
                 <!--<th>Red</th>-->
-                <th>Monitores</th>
+                <th>Perif&eacute;ricos</th>
                 <th>Últ. renovación</th>
                 <th>Últ. control</th>
                 <th>Estado</th>
@@ -562,7 +480,12 @@ require_once __DIR__ . '/includes/header.php';
 $(document).ready(function () {
 
     // 🔹 Filtro actual por TIPO desde las pestañas
-    let currentFilterTipo = "";
+
+
+    const tipoFiltro = new URLSearchParams(window.location.search).get('tipo');
+    if (tipoFiltro && $('#filtroTipo option').toArray().some(option => option.value === tipoFiltro)) {
+        $('#filtroTipo').val(tipoFiltro);
+    }
 
     var tabla = $('#tablaEquipos').DataTable({
 
@@ -581,8 +504,9 @@ $(document).ready(function () {
                 d.estado = $('#filtroEstado').val() || '';
                 d.ubicacion = $('#filtroUbicacion').val() || '';
                 d.seccion_id = $('#filtroSeccion').val() || '';
-                d.tipo = ($('#filtroTipo').val() || currentFilterTipo || '');
+                d.tipo = ($('#filtroTipo').val() || '');
                 d.etiqueta_estado = $('#filtroEtiqueta').val() || '';
+                d.licencias = $('#filtroLicencias').val() || '';
             }
         },
 
@@ -642,52 +566,27 @@ $(document).ready(function () {
 
         order: [[0, 'desc']],
         autoWidth: false,
-        scrollX: true,
+        stateLoadParams: function (settings, state) {
+            if (state.columns && state.columns[2]) {
+                state.columns[2].visible = false;
+            }
+        },
+        initComplete: function () {
+            const table = this.api().table().node();
+            const firstHeader = table.tHead.rows[0].cells[0];
+            const updateOffset = function () {
+                table.style.setProperty('--ancho-alfil', firstHeader.getBoundingClientRect().width + 'px');
+            };
+            updateOffset();
+            new ResizeObserver(updateOffset).observe(firstHeader);
+        },
         columnDefs: [
+            { targets: 2, visible: false },
             { orderable: false, searchable: false, targets: [2, 14] }, // imagen y acciones
             { targets: 14, className: 'col-acciones text-center' }
         ],
 
-        createdRow: function (row, data, dataIndex) {
-
-
-            // 1. Colorear celda de estado según su valor
-            var indiceEstado = 13; // índice de la columna "Estado"
-            var $celda = $('td:eq(' + indiceEstado + ')', row);
-            if ($celda.find('.badge').length === 0) {
-                var estadoOriginal = $celda.text().trim();
-                var estado = estadoOriginal.toLowerCase();
-                var badgeClass = 'bg-secondary';
-                var icon = 'bi-info-circle-fill';
-
-                if (estado === 'activo') {
-                    badgeClass = 'bg-success';
-                    icon = 'bi-check-circle-fill';
-                } else if (estado === 'averiado') {
-                    badgeClass = 'bg-warning text-dark';
-                    icon = 'bi-exclamation-triangle-fill';
-                } else if (estado === 'baja') {
-                    badgeClass = 'bg-danger';
-                    icon = 'bi-x-circle-fill';
-                } else if (estado === 'almacen') {
-                    badgeClass = 'bg-secondary';
-                    icon = 'bi-archive-fill';
-                } else if (estado === 'prestado') {
-                    badgeClass = 'bg-info text-dark';
-                    icon = 'bi-clock-history';
-                } else if (estado === 'privado') {
-                    badgeClass = 'bg-dark';
-                    icon = 'bi-shield-lock-fill';
-                }
-
-                $celda
-                    .addClass('text-center')
-                    .html('<span class="badge rounded-pill ' + badgeClass + ' d-inline-flex align-items-center gap-1">' +
-                        '<i class="bi ' + icon + '"></i>' +
-                        estadoOriginal +
-                    '</span>');
-            }
-
+        createdRow: function (row) {
             // Activar tooltips en la fila
             if (window.bootstrap) {
                 $('td [data-bs-toggle="tooltip"]', row).each(function () {
@@ -769,7 +668,7 @@ $(document).ready(function () {
     });
 
     // 🔹 Selects de filtro
-    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta').on('change', function () {
+    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta, #filtroLicencias').on('change keyup', function () {
         tabla.ajax.reload();
     });
 
@@ -777,44 +676,10 @@ $(document).ready(function () {
     $('#limpiarFiltros').on('click', function () {
         $('#busquedaGlobal').val('');
         $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta').val('');
-        currentFilterTipo = "";
-
-        $('#equiposTabs .nav-link').removeClass('active');
-        $('#equiposTabs .nav-link').first().addClass('active');
+        $('#filtroLicencias').val('');
 
         tabla.search('').draw();
-        tabla.ajax.reload();
     });
-
-    // 🔹 Click en pestañas (tabs)
-    $('#equiposTabs .nav-link').on('click', function (e) {
-        e.preventDefault();
-
-        $('#equiposTabs .nav-link').removeClass('active');
-        $(this).addClass('active');
-
-        currentFilterTipo = $(this).data('tipo') || "";
-        $('#filtroTipo').val(currentFilterTipo);
-        tabla.ajax.reload();
-    });
-
-    // 🔹 Opcional: activar pestaña según ?tipo= en la URL
-    const urlParams  = new URLSearchParams(window.location.search);
-    const tipoFiltro = urlParams.get('tipo') || '';
-
-    if (tipoFiltro) {
-        $('#equiposTabs .nav-link').each(function () {
-            const tipo = $(this).data('tipo') || '';
-            if (tipo === tipoFiltro) {
-                $('#equiposTabs .nav-link').removeClass('active');
-                $(this).addClass('active');
-                currentFilterTipo = tipo;
-                $('#filtroTipo').val(tipoFiltro);
-            }
-        });
-
-        tabla.ajax.reload();
-    }
 
 });
 </script>

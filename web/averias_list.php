@@ -159,8 +159,8 @@ $averias = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <span class="text-muted">GATI (interna) / Pendiente</span>
                     <?php endif; ?>
                 </td>
-                <td><?= htmlspecialchars($av['fecha_creacion']) ?></td>
-                <td><?= htmlspecialchars($av['fecha_cierre'] ?? '-') ?></td>
+                <td><?= date("d-m-y H:i", strtotime(htmlspecialchars($av['fecha_creacion'])))  ?></td>
+                <td><?= date("d-m-y H:i", strtotime( htmlspecialchars($av['fecha_cierre'] ?? '-'))) ?></td>
                 <td>
                     <?php if ($av['estado'] === 'ABIERTA'): ?>
                         <span class="badge bg-danger">ABIERTA</span>

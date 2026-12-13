@@ -1,5 +1,7 @@
 <?php
 // includes/header.php
+require_once __DIR__ . '/directorio_tip.php';
+$puedeVerDirectorioTip = isset($pdo) && $pdo instanceof PDO && puedeDirectorioTip($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -109,6 +111,12 @@
     font-weight: bold;
     text-align: center;
 }
+.estado-baja-definitiva {
+    background-color: #111 !important;
+    color: #fff !important;
+    font-weight: bold;
+    text-align: center;
+}
 .estado-almacen {
     background-color: #939595ff !important;  /* azul */
     color: white !important;
@@ -207,12 +215,18 @@
     text-align: center;
 }
 
+/*
 .campo-destacado {
     background-color: #fff !important;
     border: 1px solid #ffe08a !important;
     box-shadow: inset 0 0 0 1px #fff3cd;
 }
-
+*/
+.campo-destacado {
+    background-color: #fef68a !important; /* Amarillo Post-it clásico */
+    border: 1px solid #fad162ff  !important; /* Borde amarillo un poco más oscuro */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); /* Sombra exterior para dar efecto de papel despegado */
+}
 .campo-averia {
     background-color: #ffbcbcff !important;
 }
@@ -483,6 +497,7 @@ body.sidebar-collapsed .app-main {
 
 </style>
     <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="assets/inventario.css">
 </head>
 <body>
 
@@ -493,18 +508,19 @@ $adminTab = strtolower((string)($_GET['tab'] ?? ''));
 
 $isDashboard = ($currentPage === 'dashboard.php');
 $isEquipos = ($currentPage === 'index.php') || str_starts_with($currentPage, 'equipo_');
-$isRedes = in_array($currentPage, ['redes.php', 'redes_gestion.php', 'buscar_ip.php', 'plano_red.php'], true);
+$isRedes = in_array($currentPage, ['redes.php', 'redes_gestion.php', 'buscar_ip.php', 'plano_red.php', 'plano_red_referencia.php'], true);
 $isMoviles = in_array($currentPage, ['telefonos.php', 'sims.php'], true)
     || str_starts_with($currentPage, 'telefono_')
+    || str_starts_with($currentPage, 'ficheros_')
     || str_starts_with($currentPage, 'sim_');
 $isMateriales = ($currentPage === 'materiales.php');
 $isAverias = ($currentPage === 'averias_list.php') || str_starts_with($currentPage, 'averia_');
 $isRevistas = ($currentPage === 'verificaciones.php');
 $isManual = ($currentPage === 'manual_usuario.php');
 $isUsuarioAsociado = ($currentPage === 'usuario_asociado.php');
-$isAdmin = ($currentPage === 'admin_catalogos.php') || ($currentPage === 'verificaciones_reportes.php');
-$isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
-$isLogs = ($currentPage === 'actividad_logs.php');
+$isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php', 'directorio_tip.php'], true);
+$isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'traslados_sap.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
+$isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php','logs_mantenimiento.php'],true);
 ?>
 
     <!--
@@ -524,10 +540,11 @@ $isLogs = ($currentPage === 'actividad_logs.php');
     </div>
 
     <a class="btn btn-sm btn-outline-light w-100 mb-3 <?= $isDashboard ? 'active' : '' ?>" href="dashboard.php">
-        Dashboard
+        Panel general
     </a>
 
     <ul class="navbar-nav flex-column">
+        <li class="sidebar-section">Inventario</li>
 
         <li class="nav-item">
             <a class="nav-link <?= $isEquipos ? 'active' : '' ?>" href="index.php">👨🏽‍💻 Equipos</a>
@@ -535,7 +552,7 @@ $isLogs = ($currentPage === 'actividad_logs.php');
 
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle <?= $isMoviles ? 'active' : '' ?>" href="#" id="movilesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="<?= $isMoviles ? 'true' : 'false' ?>">
-                📱 Móviles / SIMS
+                📱 Telefonía
             </a>
             <ul class="dropdown-menu <?= $isMoviles ? 'show' : '' ?>" aria-labelledby="movilesDropdown">
                 <li><a class="dropdown-item <?= str_starts_with($currentPage, 'telefono') ? 'active' : '' ?>" href="telefonos.php">Teléfonos</a></li>
@@ -544,7 +561,7 @@ $isLogs = ($currentPage === 'actividad_logs.php');
         </li>
 
         <li class="nav-item">
-            <a class="nav-link" href="/laptop-loans/public/?r=dashboard/index">💻 Portátiles Formación</a>
+            <a class="nav-link" href="/laptop-loans/public/?r=dashboard/index">💻 Préstamos de formación</a>
         </li>
 
         <li class="nav-item dropdown">
@@ -562,24 +579,39 @@ $isLogs = ($currentPage === 'actividad_logs.php');
         
 
         <li class="nav-item">
-            <a class="nav-link <?= $isMateriales ? 'active' : '' ?>" href="materiales.php">📦 Material / Fungibles</a>
+            <a class="nav-link <?= $isMateriales ? 'active' : '' ?>" href="materiales.php">📦 Material y fungibles</a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $currentPage === 'ficheros.php' ? 'active' : '' ?>" href="ficheros.php">🗂️ Ficheros</a>
+        </li>
+        <li class="sidebar-section">Operaciones</li>
         <li class="nav-item">
             <a class="nav-link <?= $isAverias ? 'active' : '' ?>" href="averias_list.php">⚠️ Gestión de averías</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link <?= $isRevistas ? 'active' : '' ?>" href="verificaciones.php">✅ Revistas</a>
+            <a class="nav-link <?= $isRevistas ? 'active' : '' ?>" href="verificaciones.php">✅ Controles de inventario</a>
         </li>
         
         <li class="nav-item">
             <a class="nav-link <?= $isUsuarioAsociado ? 'active' : '' ?>" href="usuario_asociado.php">👤 Activos por TIP</a>
         </li>
 
+        <li class="nav-item">
+            <a class="nav-link <?= str_starts_with($currentPage, 'bajas_definitivas') ? 'active' : '' ?>" href="bajas_definitivas.php">Bajas definitivas</a>
+        </li>
+
+        <li class="sidebar-section">Gestión y consultas</li>
         <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle <?= $isAdmin ? 'active' : '' ?>" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="<?= $isAdmin ? 'true' : 'false' ?>">
                 &#9881; Administración
             </a>
             <ul class="dropdown-menu <?= $isAdmin ? 'show' : '' ?>" aria-labelledby="adminDropdown">
+                <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+                    <li><a class="dropdown-item <?= $currentPage === 'admin_datos.php' ? 'active' : '' ?>" href="admin_datos.php">Editor de datos</a></li>
+                <?php endif; ?>
+                <?php if ($puedeVerDirectorioTip): ?>
+                    <li><a class="dropdown-item <?= $currentPage === 'directorio_tip.php' ? 'active' : '' ?>" href="directorio_tip.php">Directorio privado por TIP</a></li>
+                <?php endif; ?>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'usuarios' ? 'active' : '' ?>" href="admin_catalogos.php?tab=usuarios">Usuarios</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'puestos' ? 'active' : '' ?>" href="admin_catalogos.php?tab=Puestos">Puestos</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'admin_catalogos.php' && $adminTab === 'ubicaciones' ? 'active' : '' ?>" href="admin_catalogos.php?tab=ubicaciones">Ubicaciones</a></li>
@@ -599,23 +631,29 @@ $isLogs = ($currentPage === 'actividad_logs.php');
             <ul class="dropdown-menu <?= $isRecibos ? 'show' : '' ?>" aria-labelledby="recibosMenu">
                 <li><a class="dropdown-item <?= $currentPage === 'renovaciones.php' || $currentPage === 'recibo_renovacion.php' || $currentPage === 'recibo_renovacion_telefono.php' ? 'active' : '' ?>" href="renovaciones.php">Recibos Renovación</a></li>
                 <li><a class="dropdown-item <?= $currentPage === 'movimientos.php' || $currentPage === 'recibo_movimiento.php' ? 'active' : '' ?>" href="movimientos.php">Recibos Movimiento</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'traslados_sap.php' ? 'active' : '' ?>" href="traslados_sap.php"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Traslados pendientes SAP</a></li>
             </ul>
         </li>
 
-        
+        <li class="nav-item">
+            <a class="nav-link <?= $currentPage === 'equipos_historico.php' ? 'active' : '' ?>" href="equipos_historico.php">💾 Histórico</a>
+        </li>
+
         <li class="nav-item">
             <a class="nav-link <?= $isManual ? 'active' : '' ?>" href="manual_usuario.php">📘 Manual</a>
         </li>
         <?php if (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin'): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $isLogs ? 'active' : '' ?>" href="actividad_logs.php">📝 Logs</a>
+                <a class="nav-link <?= $isLogs ? 'active' : '' ?>" href="actividad_logs.php">📝 Actividad</a>
+                <?php if ($puedeVerDirectorioTip): ?><a class="nav-link <?= $currentPage==='auditoria_seguridad.php'?'active':'' ?>" href="auditoria_seguridad.php">🔒 Auditoría de seguridad</a><?php endif; ?>
             </li>
         <?php endif; ?>
     </ul>
 
     <?php if (!empty($_SESSION['tip'])): ?>
         <div class="sidebar-footer">
-            <div class="small mb-2"><?= htmlspecialchars($_SESSION['tip']) ?> (<?= htmlspecialchars($_SESSION['rol']) ?>)</div>
+            <a class="btn btn-sm btn-outline-secondary mb-2" href="mi_cuenta.php">Mi cuenta / cambiar contraseña</a>
+            <div class="small mb-2"><?= htmlspecialchars($_SESSION['tip']) ?> (<?= $puedeVerDirectorioTip ? 'Superusuario' : htmlspecialchars($_SESSION['rol']) ?>)</div>
             <a href="logout.php" class="btn btn-outline-light btn-sm w-100">Salir</a>
         </div>
     <?php endif; ?>

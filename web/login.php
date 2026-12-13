@@ -2,6 +2,7 @@
 session_start();
 require_once 'config.php'; 
 require_once __DIR__ . '/includes/logger.php';
+require_once __DIR__ . '/includes/cuentas_seguridad.php';
 
 $errores = [];
 
@@ -25,11 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ['modulo' => 'AUTH', 'nivel' => 'SECURITY']
             );
         } else {
-            // Comprobar SHA3-256
-            $hashIntroducido = hash('sha3-256', $password);
+            // Admite contraseñas antiguas SHA3 y hashes actuales.
 
-            if (hash_equals($usuario['password_hash'], $hashIntroducido)) {
+            if (verificarClaveInventario($password, $usuario['password_hash'])) {
                 // Login OK
+                session_regenerate_id(true);
                 $_SESSION['usuario_id'] = $usuario['id'];
                 $_SESSION['tip']        = $usuario['tip'];
                 $_SESSION['rol']        = $usuario['rol'];

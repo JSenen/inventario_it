@@ -1,6 +1,9 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+
+ensureTelefonosSchema($pdo);
 
 function jsonError(string $msg): void {
     header('Content-Type: application/json; charset=utf-8');
@@ -22,8 +25,9 @@ $search = $_GET['search']['value'] ?? '';
 
 // Columnas válidas para ordenar
 $columns = [
-    't.id',
+    't.numero_alfil',
     't.etiqueta',
+    't.id',
     't.marca',
     't.numero_serie',
     't.imei',
@@ -37,7 +41,7 @@ $columns = [
 $orderColIndex = isset($_GET['order'][0]['column']) ? (int)$_GET['order'][0]['column'] : 0;
 $orderDir      = $_GET['order'][0]['dir'] ?? 'asc';
 $orderDir      = $orderDir === 'desc' ? 'DESC' : 'ASC';
-$orderColumn   = $columns[$orderColIndex] ?? 'id';
+$orderColumn   = $columns[$orderColIndex] ?? 't.id';
 
 // Filtro
 $whereParts = [];
@@ -45,6 +49,7 @@ $params     = [];
 
 if (!empty($search)) {
     $whereParts[] = "(t.etiqueta LIKE :search
+              OR t.numero_alfil LIKE :search
         OR t.marca LIKE :search
         OR t.modelo LIKE :search
         OR t.numero_serie LIKE :search
@@ -110,7 +115,9 @@ try {
 // Datos
 $sql = "SELECT
             t.id,
+            t.numero_alfil,
             t.etiqueta,
+            t.imagen,
             t.marca,
             t.modelo,
             t.numero_serie,
@@ -123,7 +130,7 @@ $sql = "SELECT
             s.operador AS sim_operador
         $fromClause
         $where
-        ORDER BY $orderColumn $orderDir
+        ORDER BY $orderColumn $orderDir, t.id ASC
         LIMIT :start, :length";
 
     $stmt = $pdo->prepare($sql);
@@ -160,6 +167,15 @@ foreach ($rows as $r) {
     $marca = trim((string)($r['marca'] ?? ''));
     $modelo = trim((string)($r['modelo'] ?? ''));
     $marcaModelo = trim($marca . ' ' . $modelo);
+    $rutaImagen = trim((string)($r['imagen'] ?? ''));
+
+    $imagenHtml = '<span class="text-muted">Sin imagen</span>';
+    if ($rutaImagen !== '') {
+        $rutaFs = __DIR__ . '/' . ltrim($rutaImagen, '/');
+        if (is_file($rutaFs)) {
+            $imagenHtml = '<img src="' . htmlspecialchars($rutaImagen) . '" alt="Img" style="height:40px; width:auto; object-fit:contain;">';
+        }
+    }
 
     if ($simId > 0) {
         $acciones .= '
@@ -173,7 +189,9 @@ foreach ($rows as $r) {
 
     $data[] = [
         'id'               => (int)$r['id'],
+        'numero_alfil' => htmlspecialchars($r['numero_alfil'] ?? ''),
         'etiqueta'         => $etiquetaTel !== '' ? '<span class="etiqueta-ok">' . htmlspecialchars($etiquetaTel) . '</span>' : '<span class="etiqueta-missing">(sin etiqueta)</span>',
+        'imagen'           => $imagenHtml,
         'marca_modelo'     => htmlspecialchars($marcaModelo !== '' ? $marcaModelo : '-'),
         'numero_serie'     => $numeroSerie !== '' ? htmlspecialchars($numeroSerie) : '-',
         'imei'             => htmlspecialchars($r['imei']),

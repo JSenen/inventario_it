@@ -11,3 +11,11 @@ RUN apt-get update && apt-get install -y \
 
 RUN a2enmod rewrite
 
+# Configurar Apache para permitir archivos grandes y habilitar rewrite
+RUN echo "file_uploads = On\n\
+memory_limit = 256M\n\
+upload_max_filesize = 100M\n\
+post_max_size = 100M\n\
+max_execution_time = 600" > /usr/local/etc/php/conf.d/uploads.ini
+
+RUN echo "LimitRequestBody 104857600" >> /etc/apache2/apache2.conf

@@ -24,7 +24,10 @@ include __DIR__ . '/includes/header.php';
 <div class="container-fluid mt-3">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Movimientos de equipos</h1>
-        <a href="index.php" class="btn btn-sm btn-secondary">← Volver al dashboard</a>
+        <div class="d-flex gap-2">
+            <a href="traslados_sap.php" class="btn btn-sm btn-outline-primary"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Traslados pendientes SAP</a>
+            <a href="index.php" class="btn btn-sm btn-secondary">← Volver al dashboard</a>
+        </div>
     </div>
 
     <div class="card">
@@ -78,7 +81,7 @@ include __DIR__ . '/includes/header.php';
                                 $firmaTok  = $m['firma_token'] ?? '';
                             ?>
                             <tr>
-                                <td><?= htmlspecialchars($m['fecha'] ?? '') ?></td>
+                                <td><?= date("d-m-y H:i", strtotime(htmlspecialchars($m['fecha'] ?? '')))  ?></td>
                                 <td>
                                     <span class="badge bg-<?= $badgeTipo ?>">
                                         <?= htmlspecialchars(ucfirst($tipo)) ?>

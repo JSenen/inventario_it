@@ -28,7 +28,10 @@ CREATE TABLE IF NOT EXISTS equipos (
   marca VARCHAR(100),
   modelo VARCHAR(100),
   numero_serie VARCHAR(100),
+  numero_alfil VARCHAR(100) NULL,
+  imei VARCHAR(20),
   hostname VARCHAR(100),
+  licencias TEXT,
   usuario_asignado VARCHAR(100),
   departamento VARCHAR(100),
   ubicacion VARCHAR(100),
@@ -43,6 +46,7 @@ CREATE TABLE IF NOT EXISTS equipos (
 CREATE INDEX IF NOT EXISTS idx_equipos_hostname ON equipos (hostname);
 CREATE INDEX IF NOT EXISTS idx_equipos_usuario ON equipos (usuario_asignado);
 CREATE INDEX IF NOT EXISTS idx_equipos_departamento ON equipos (departamento);
+CREATE INDEX IF NOT EXISTS idx_equipos_imei ON equipos (imei);
 
 -- 3) TABLA IPs ASIGNADAS A EQUIPOS
 CREATE TABLE IF NOT EXISTS ips_equipos (
@@ -136,7 +140,7 @@ ALTER TABLE redes
 CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     tip VARCHAR(20) NOT NULL UNIQUE,
-    password_hash CHAR(64) NOT NULL,   -- SHA3-256 en hex = 64 chars
+    password_hash VARCHAR(255) NOT NULL, -- Hash moderno; se admite SHA3-256 heredado
     rol ENUM('admin','usuario') NOT NULL DEFAULT 'usuario',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -183,6 +187,7 @@ CREATE TABLE pc_monitores (
 -- Tabla principal de material / fungibles
 CREATE TABLE materiales (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(50) NULL,
     referencia     VARCHAR(50)  NOT NULL,
     descripcion    VARCHAR(255) NOT NULL,
     categoria      VARCHAR(50)  NOT NULL,
@@ -202,6 +207,10 @@ CREATE TABLE materiales (
 CREATE TABLE materiales_movimientos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     material_id INT NOT NULL,
+    actor_tip VARCHAR(100) NULL,
+    destinatario_tip VARCHAR(100) NULL,
+    stock_antes INT NULL,
+    stock_despues INT NULL,
     fecha       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     tipo        ENUM('ENTRADA','SALIDA') NOT NULL,
     cantidad    INT NOT NULL,
@@ -253,7 +262,8 @@ ADD CONSTRAINT fk_equipos_seccion
 CREATE TABLE ubicaciones (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
-    descripcion VARCHAR(255) DEFAULT NULL
+    descripcion VARCHAR(255) DEFAULT NULL,
+    ubicacion_tecnica_sap VARCHAR(100) DEFAULT NULL
 );
 
 INSERT INTO `ubicaciones` (`id`, `nombre`, `descripcion`) VALUES
@@ -318,6 +328,7 @@ CREATE INDEX idx_equipos_estado ON equipos (estado);
 --  Tabla para gestionar teléfonos móviles
 CREATE TABLE telefonos (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(100) NULL,
     marca VARCHAR(100) NOT NULL,
     modelo VARCHAR(100) NOT NULL,
     imei VARCHAR(20) NOT NULL UNIQUE,
@@ -350,6 +361,7 @@ ADD fecha_entrega DATE DEFAULT NULL;
 --  Tabla para gestionar SIMs
 CREATE TABLE sims (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(100) NULL,
     numero VARCHAR(20) NOT NULL UNIQUE,         -- número de teléfono
     iccid VARCHAR(30) NOT NULL UNIQUE,          -- código único de la SIM
     operador VARCHAR(50) NOT NULL,              -- Movistar, Orange, Vodafone...
@@ -386,6 +398,20 @@ CREATE TABLE telefono_sim (
     FOREIGN KEY (telefono_id) REFERENCES telefonos(id),
     FOREIGN KEY (sim_id) REFERENCES sims(id)
 );
+
+CREATE TABLE IF NOT EXISTS adjuntos_activos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entity_type ENUM('equipo','telefono','sim') NOT NULL,
+    entity_id INT NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    stored_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(150) DEFAULT NULL,
+    file_size BIGINT UNSIGNED DEFAULT NULL,
+    uploaded_by VARCHAR(100) DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_adjuntos_entidad (entity_type, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 21 Tabla para partes de entrega / recepción de teléfonos
@@ -514,3 +540,62 @@ ALTER TABLE renovaciones_telefonos
   ADD COLUMN IF NOT EXISTS pdf_path          VARCHAR(255) DEFAULT NULL AFTER firma_path,
   ADD COLUMN IF NOT EXISTS pdf_unsigned_path VARCHAR(255) DEFAULT NULL AFTER pdf_path,
   ADD COLUMN IF NOT EXISTS pdf_signed_path   VARCHAR(255) DEFAULT NULL AFTER pdf_unsigned_path;
+
+-- 16-12-2025 Mejoras en Materiales (Imagen y Compatibilidad)
+ALTER TABLE materiales
+ADD COLUMN IF NOT EXISTS imagen VARCHAR(255) DEFAULT NULL AFTER notas;
+-- La columna 'imagen' almacenará la ruta relativa del archivo (ej: uploads/materiales/foto.jpg)
+
+CREATE TABLE IF NOT EXISTS materiales_compatibilidad (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    material_id INT NOT NULL,
+    modelo_impresora VARCHAR(150) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mat_compat_material
+        FOREIGN KEY (material_id) REFERENCES materiales(id)
+        ON DELETE CASCADE
+);
+
+-- 09-03-2026 Mejoras en Telefonos (Imagen)
+ALTER TABLE telefonos
+ADD COLUMN IF NOT EXISTS imagen VARCHAR(255) DEFAULT NULL AFTER observaciones;
+-- La columna 'imagen' almacenara la ruta relativa del archivo (ej: uploads/telefonos/foto.jpg)
+
+-- 17-03-2026 Mejoras en Equipos (IMEI PTI)
+ALTER TABLE equipos
+ADD COLUMN IF NOT EXISTS imei VARCHAR(20) NULL AFTER numero_serie;
+
+-- 10-03-2026 Flujo de Baja Definitiva (punto limpio)
+CREATE TABLE IF NOT EXISTS bajas_definitivas_lotes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(40) NOT NULL UNIQUE,
+    estado ENUM('PENDIENTE','CONFIRMADO') NOT NULL DEFAULT 'PENDIENTE',
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    creado_por VARCHAR(100) DEFAULT NULL,
+    confirmado_en DATETIME DEFAULT NULL,
+    confirmado_por VARCHAR(100) DEFAULT NULL,
+    punto_limpio VARCHAR(255) DEFAULT NULL,
+    transportado_por VARCHAR(150) DEFAULT NULL,
+    observaciones TEXT,
+    reporte_path VARCHAR(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bajas_definitivas_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    lote_id INT NOT NULL,
+    activo_tipo ENUM('equipo','telefono') NOT NULL,
+    activo_id INT NOT NULL,
+    activo_etiqueta VARCHAR(120) DEFAULT NULL,
+    activo_descripcion VARCHAR(255) NOT NULL,
+    activo_identificador VARCHAR(150) DEFAULT NULL,
+    estado_previo VARCHAR(50) NOT NULL DEFAULT 'Baja',
+    fecha_baja_original DATETIME DEFAULT NULL,
+    agregado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmado_en DATETIME DEFAULT NULL,
+    CONSTRAINT fk_bajas_def_items_lote
+        FOREIGN KEY (lote_id) REFERENCES bajas_definitivas_lotes(id)
+        ON DELETE CASCADE,
+    UNIQUE KEY uniq_bajas_def_lote_activo (lote_id, activo_tipo, activo_id),
+    KEY idx_bajas_def_activo (activo_tipo, activo_id),
+    KEY idx_bajas_def_lote (lote_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

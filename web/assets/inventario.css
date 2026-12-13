@@ -1,0 +1,122 @@
+body {
+    background: #f5f7fb;
+    color: #17243b;
+}
+.app-sidebar {
+    background: #17243b;
+}
+.app-sidebar .nav-link {
+    border-radius: .4rem;
+    padding-inline: .65rem;
+}
+.app-sidebar .nav-link.active {
+    background: #314762;
+    color: #fff;
+}
+.sidebar-section {
+    margin: 1.1rem .65rem .3rem;
+    color: #becbe0;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.app-main .card {
+    border-color: #dce3ed;
+    border-radius: .65rem;
+}
+.app-main .table thead th {
+    background-color: #edf2f8;
+}
+.app-main .btn-primary {
+    --bs-btn-bg: #254f83;
+    --bs-btn-border-color: #254f83;
+    --bs-btn-hover-bg: #1b3d68;
+    --bs-btn-hover-border-color: #1b3d68;
+}
+.filter-options > summary {
+    color: #254f83;
+    cursor: pointer;
+    width: fit-content;
+}
+.asset-summary {
+    background: #fff;
+    border: 1px solid #dce3ed;
+    border-radius: .65rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+.asset-summary dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+    margin-bottom: 0;
+}
+.asset-summary dt {
+    font-size: .85rem;
+    color: #4a5b74;
+}
+.asset-summary dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.asset-create-header {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #dfe6ef;
+}
+
+.asset-create-form > .card,
+.asset-create-form > .row .card {
+    border: 1px solid #dfe6ef;
+    border-radius: .75rem;
+    box-shadow: 0 .125rem .375rem rgb(23 36 59 / 6%);
+}
+
+.asset-create-form .card-header {
+    padding: .8rem 1rem;
+    background: #f0f4f9;
+    border-bottom-color: #dfe6ef;
+    color: #17243b;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.asset-create-form .form-label {
+    font-weight: 600;
+}
+
+.asset-create-form .asset-create-required {
+    color: #b02a37;
+}
+
+.asset-create-form .asset-create-conditional .form-label {
+    color: #245482;
+}
+
+.asset-create-form .asset-create-state-dot {
+    display: inline-block;
+    width: .625rem;
+    height: .625rem;
+    margin-right: .25rem;
+    border-radius: 50%;
+}
+
+.asset-create-form .sim-numero-destacado {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.asset-create-actions {
+    margin-top: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid #dfe6ef;
+}
+
+.sap-logo-icon {
+    display: inline-block;
+    width: 26px;
+    height: auto;
+    margin-inline-end: .25em;
+    vertical-align: -.05em;
+}

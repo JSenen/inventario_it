@@ -35,6 +35,13 @@ class PdfService {
         $html = preg_replace_callback('/\[\[\s*([^\]]+?)\s*\]\]/u', $cb, $html);
         $html = preg_replace_callback('/\{\s*([A-Za-z0-9_]+)\s*\}/u',   $cb, $html);
 
+        // If gd is missing, Dompdf fails when rendering images (PNG in particular).
+        // Keep PDF generation working by stripping images and CSS background images.
+        if (!extension_loaded('gd')) {
+            $html = preg_replace('/<img\b[^>]*>/iu', '', $html);
+            $html = preg_replace('/background-image\s*:\s*url\([^)]+\)\s*;?/iu', '', $html);
+        }
+
         if ($debugSaveHtml && $debugOutPath) @file_put_contents($debugOutPath, $html);
 
         $opts = new Options();

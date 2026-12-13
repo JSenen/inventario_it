@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 
 function safe_return_url(string $fallback = 'sims.php'): string
 {
@@ -78,6 +79,7 @@ try {
     ");
     $stmtSim->execute([':sim' => (int)$rel['sim_id']]);
 
+    logActividad($pdo,'LIBERAR_SIM','SIM liberada del teléfono.',['modulo'=>'TELEFONIA','entidad'=>'sims','entidad_id'=>(string)$simId]);
     $pdo->commit();
 
     header('Location: ' . safe_return_url($simId > 0 ? 'sims_ver.php?id=' . $simId : 'telefonos_ver.php?id=' . $telId));

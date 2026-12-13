@@ -1,107 +1,24 @@
 <?php
-require_once 'auth.php';
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . "/includes/logger.php";
-
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-if ($id <= 0) {
-    header('Location: materiales.php');
-    exit;
-}
-
-$stmt = $pdo->prepare("SELECT * FROM materiales WHERE id = :id");
-$stmt->execute([':id' => $id]);
-$mat = $stmt->fetch(PDO::FETCH_ASSOC);
-
-if (!$mat) {
-    header('Location: materiales.php');
-    exit;
-}
-
-$stmtMov = $pdo->prepare("
-    SELECT mm.*,
-           e.hostname,
-           e.tipo AS equipo_tipo,
-           e.numero_serie AS equipo_sn
-    FROM materiales_movimientos mm
-    LEFT JOIN equipos e ON e.id = mm.equipo_id
-    WHERE mm.material_id = :id
-    ORDER BY mm.fecha DESC, mm.id DESC
-    LIMIT 50
-");
-
-$stmtMov->execute([':id' => $id]);
-$movs = $stmtMov->fetchAll(PDO::FETCH_ASSOC);
-logActividad($pdo, 'VER_MATERIAL', 'Visualización del material ID=' . $id);
-
-include 'includes/header.php';
+require __DIR__.'/auth.php';require __DIR__.'/config.php';require __DIR__.'/includes/materiales_ui.php';
+$id=(int)($_GET['id']??0);$mat=materialBuscar($pdo,$id);
+$tipo=is_string($_GET['tipo']??null)?$_GET['tipo']:'';$q=is_string($_GET['q']??null)?mb_substr(trim($_GET['q']),0,100):'';
+$desde=is_string($_GET['desde']??null)?$_GET['desde']:'';$hasta=is_string($_GET['hasta']??null)?$_GET['hasta']:'';
+$where='mm.material_id=?';$args=[$id];
+if (in_array($tipo,['ENTRADA','SALIDA','AJUSTE'],true)) {if ($tipo==='AJUSTE') $where.=" AND mm.motivo LIKE '[AJUSTE] %'";else {$where.=" AND mm.tipo=? AND (mm.motivo NOT LIKE '[AJUSTE] %' OR mm.motivo IS NULL)";$args[]=$tipo;}}
+foreach (['desde'=>'>=','hasta'=>'<='] as $c=>$op) if (preg_match('/^\d{4}-\d{2}-\d{2}$/D',${$c})) {$where.=" AND mm.fecha $op ?";$args[]=${$c}.($c==='desde'?' 00:00:00':' 23:59:59');}
+if ($q!=='') {$where.=" AND (mm.motivo LIKE ? OR mm.usuario LIKE ? OR mm.actor_tip LIKE ? OR mm.destinatario_tip LIKE ?)";for ($i=0;$i<4;$i++) $args[]='%'.$q.'%';}
+$s=$pdo->prepare('SELECT COUNT(*) FROM materiales_movimientos mm WHERE '.$where);$s->execute($args);$total=(int)$s->fetchColumn();$pag=max(1,min(max(1,(int)ceil($total/25)),(int)($_GET['pagina']??1)));$offset=($pag-1)*25;
+$s=$pdo->prepare('SELECT mm.*,e.etiqueta,e.hostname FROM materiales_movimientos mm LEFT JOIN equipos e ON e.id=mm.equipo_id WHERE '.$where.' ORDER BY mm.fecha DESC,mm.id DESC LIMIT 25 OFFSET '.$offset);$s->execute($args);$movs=$s->fetchAll(PDO::FETCH_ASSOC);
+$s=$pdo->prepare('SELECT modelo_impresora FROM materiales_compatibilidad WHERE material_id=? ORDER BY modelo_impresora');$s->execute([$id]);$compat=$s->fetchAll(PDO::FETCH_COLUMN);
+logActividad($pdo,'VER_MATERIAL','Consulta de material.',['modulo'=>'MATERIALES','entidad'=>'materiales','entidad_id'=>(string)$id]);
+materialInicio('Material: '.$mat['referencia']);
 ?>
-
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Material: <?= htmlspecialchars($mat['descripcion']) ?></h2>
-        <div>
-            <a href="material_movimiento.php?id=<?= (int)$mat['id'] ?>" class="btn btn-success">Nuevo movimiento</a>
-            <a href="material_editar.php?id=<?= (int)$mat['id'] ?>" class="btn btn-warning">Editar</a>
-            <a href="materiales.php" class="btn btn-secondary">Volver</a>
-        </div>
-    </div>
-
-    <table class="table table-bordered">
-        <tr><th>ID</th><td><?= (int)$mat['id'] ?></td></tr>
-        <tr><th>Referencia</th><td><?= htmlspecialchars($mat['referencia']) ?></td></tr>
-        <tr><th>Descripción</th><td><?= htmlspecialchars($mat['descripcion']) ?></td></tr>
-        <tr><th>Categoría</th><td><?= htmlspecialchars($mat['categoria']) ?></td></tr>
-        <tr><th>Stock actual</th><td><?= (int)$mat['stock_actual'] . ' ' . htmlspecialchars($mat['unidad']) ?></td></tr>
-        <tr><th>Stock mínimo</th><td><?= (int)$mat['stock_minimo'] ?></td></tr>
-        <tr><th>Ubicación</th><td><?= htmlspecialchars($mat['ubicacion']) ?></td></tr>
-        <tr><th>Proveedor</th><td><?= htmlspecialchars($mat['proveedor']) ?></td></tr>
-        <tr><th>Coste unitario</th><td><?= $mat['coste_unitario'] !== null ? number_format($mat['coste_unitario'], 2) . ' €' : '-' ?></td></tr>
-        <tr><th>Notas</th><td><?= nl2br(htmlspecialchars($mat['notas'])) ?></td></tr>
-    </table>
-
-    <h4 class="mt-4">Últimos movimientos</h4>
-    <table class="table table-sm table-striped">
-        <thead>
-            <tr>
-                <th>Fecha</th>
-                <th>Tipo</th>
-                <th>Cantidad</th>
-                <th>Motivo</th>
-                <th>Equipo</th>
-                <th>Usuario</th>
-            </tr>
-        </thead>
-
-        <tbody>
-        <?php foreach ($movs as $mv): ?>
-            <tr>
-        <tr>
-            <td><?= htmlspecialchars($mv['fecha']) ?></td>
-            <td><?= htmlspecialchars($mv['tipo']) ?></td>
-            <td><?= (int)$mv['cantidad'] ?></td>
-            <td><?= htmlspecialchars($mv['motivo']) ?></td>
-            <td>
-                <?php if (!empty($mv['equipo_id'])): ?>
-                    <?php
-                        $textoEq = $mv['equipo_tipo'] . ' - ' .
-                                ($mv['hostname'] ?: 'sin hostname') .
-                                ($mv['equipo_sn'] ? ' [SN: '.$mv['equipo_sn'].']' : '');
-                    ?>
-                    <a href="equipo_ver.php?id=<?= (int)$mv['equipo_id'] ?>">
-                        <?= htmlspecialchars($textoEq) ?>
-                    </a>
-                <?php else: ?>
-                    <span class="text-muted">Sin asociar</span>
-                <?php endif; ?>
-            </td>
-            <td><?= htmlspecialchars($mv['usuario']) ?></td>
-        </tr>
-
-
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
-
-<?php include 'includes/footer.php'; ?>
+<div class="d-flex gap-2 flex-wrap mb-3"><a class="btn btn-primary" href="material_movimiento.php?id=<?= $id ?>&tipo=ENTRADA">Entrada</a><a class="btn btn-outline-primary" href="material_movimiento.php?id=<?= $id ?>&tipo=SALIDA">Salida</a><a class="btn btn-outline-secondary" href="material_movimiento.php?id=<?= $id ?>&tipo=AJUSTE">Ajustar existencias</a><a class="btn btn-outline-secondary" href="material_editar.php?id=<?= $id ?>">Editar material</a><a class="btn btn-outline-secondary" href="materiales.php">Volver</a></div>
+<section class="asset-summary card mb-3" aria-label="Resumen del material"><h2 class="h5"><?= mh($mat['descripcion']) ?></h2><p class="h3"><?= (int)$mat['stock_actual'] ?> <?= mh($mat['unidad']) ?> <?= materialBadge($mat) ?></p><p class="mb-0">Mínimo: <?= (int)$mat['stock_minimo'] ?> · <?= mh($mat['ubicacion']) ?></p><?php if ($mat['imagen']): ?><img src="<?= mh($mat['imagen']) ?>" alt="Imagen del material" class="img-thumbnail mt-2" style="max-width:180px;max-height:160px"><?php endif; ?></section>
+<table class="table table-bordered"><tbody><?php foreach (['referencia'=>'Referencia','numero_alfil'=>'Código ALFIL','descripcion'=>'Descripción','categoria'=>'Categoría','unidad'=>'Unidad','stock_actual'=>'Stock actual','stock_minimo'=>'Stock mínimo','ubicacion'=>'Ubicación','proveedor'=>'Proveedor','coste_unitario'=>'Coste unitario (€)','notas'=>'Notas'] as $c=>$label): ?><tr><th><?= $label ?></th><td><?= nl2br(mh($mat[$c]??'—')) ?></td></tr><?php endforeach; ?><tr><th>Compatibilidad</th><td><?= $compat?implode('<br>',array_map('mh',$compat)):'Sin registrar' ?></td></tr></tbody></table>
+<section class="card p-3 mt-4" id="movimientos"><h2 class="h5">Historial de movimientos</h2>
+<form method="get" class="row g-2 mb-3"><input type="hidden" name="id" value="<?= $id ?>"><div class="col-md-2"><label class="form-label" for="hist-tipo">Operación</label><select id="hist-tipo" class="form-select" name="tipo"><option value="">Todas</option><?php foreach (['ENTRADA','SALIDA','AJUSTE'] as $t): ?><option <?= $tipo===$t?'selected':'' ?>><?= $t ?></option><?php endforeach; ?></select></div><div class="col-md-2"><label class="form-label" for="hist-desde">Desde</label><input id="hist-desde" type="date" name="desde" class="form-control" value="<?= mh($desde) ?>"></div><div class="col-md-2"><label class="form-label" for="hist-hasta">Hasta</label><input id="hist-hasta" type="date" name="hasta" class="form-control" value="<?= mh($hasta) ?>"></div><div class="col-md-4"><label class="form-label" for="hist-q">Motivo o TIP</label><input id="hist-q" name="q" class="form-control" value="<?= mh($q) ?>"></div><div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary">Filtrar</button></div></form>
+<p><?= $total ?> movimientos · Página <?= $pag ?> de <?= max(1,(int)ceil($total/25)) ?>. Los movimientos antiguos pueden no tener TIP de registro ni saldo anterior.</p>
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Fecha</th><th>Operación</th><th>Cantidad</th><th>Antes → después</th><th>Motivo y notas</th><th>Equipo</th><th>Registrado por</th><th>Destinatario</th></tr></thead><tbody><?php foreach ($movs as $m): ?><tr><td><?= mh($m['fecha']) ?></td><td><?= str_starts_with($m['motivo']??'','[AJUSTE] ')?'AJUSTE':mh($m['tipo']) ?></td><td><?= $m['tipo']==='ENTRADA'?'+':'−' ?><?= (int)$m['cantidad'] ?></td><td><?= $m['stock_antes']===null?'Sin registrar':(int)$m['stock_antes'].' → '.(int)$m['stock_despues'] ?></td><td><?= mh($m['motivo']) ?><br><small><?= nl2br(mh($m['notas'])) ?></small></td><td><?php if ($m['equipo_id']): ?><a href="equipo_ver.php?id=<?= (int)$m['equipo_id'] ?>"><?= mh($m['etiqueta']?:($m['hostname']?:'Equipo '.$m['equipo_id'])) ?></a><?php else: ?>—<?php endif; ?></td><td><?= mh($m['actor_tip']?:'Sin registrar') ?><?php if (!$m['actor_tip'] && $m['usuario']): ?><br><small>Usuario histórico: <?= mh($m['usuario']) ?></small><?php endif; ?></td><td><?= mh($m['destinatario_tip']?:'—') ?></td></tr><?php endforeach; ?><?php if (!$movs): ?><tr><td colspan="8">No hay movimientos con estos filtros.</td></tr><?php endif; ?></tbody></table></div>
+<nav aria-label="Páginas de movimientos" class="d-flex gap-2"><?php foreach ([$pag-1=>'Anterior',$pag+1=>'Siguiente'] as $p=>$label): if ($p<1||$p>ceil($total/25)) continue;$url='?'.http_build_query(['id'=>$id,'tipo'=>$tipo,'desde'=>$desde,'hasta'=>$hasta,'q'=>$q,'pagina'=>$p]).'#movimientos'; ?><a class="btn btn-outline-secondary" href="<?= mh($url) ?>"><?= $label ?></a><?php endforeach; ?></nav></section>
+<?php materialFin(); ?>

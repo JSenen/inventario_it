@@ -111,9 +111,17 @@ function recibosLoadDompdf(): bool
         return true;
     }
 
-    $autoloadLoans = dirname(__DIR__, 2) . '/laptop-loans/vendor/autoload.php';
-    if (is_file($autoloadLoans)) {
-        require_once $autoloadLoans;
+    $autoloadLoansCandidates = [
+        // Layout actual en este proyecto Docker: /var/www/html/laptop-loans/vendor/autoload.php
+        dirname(__DIR__) . '/laptop-loans/vendor/autoload.php',
+        // Compatibilidad con despliegues alternativos.
+        dirname(__DIR__, 2) . '/laptop-loans/vendor/autoload.php',
+    ];
+    foreach ($autoloadLoansCandidates as $autoloadLoans) {
+        if (is_file($autoloadLoans)) {
+            require_once $autoloadLoans;
+            break;
+        }
     }
     if (class_exists(Dompdf::class)) {
         return true;

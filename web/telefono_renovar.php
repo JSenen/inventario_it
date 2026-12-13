@@ -172,9 +172,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ensureRecibosSchema($pdo);
             generarReciboRenovacionTelefonoPdf($pdo, $renovacionId, false);
 
-            $pdo->commit();
-
             logActividad($pdo, 'RENOVAR_TELEFONO', "Renovación: viejo ID={$id_origen}, nuevo ID={$nuevo_tel_id}");
+            $pdo->commit();
 
             header('Location: recibo_renovacion_telefono.php?id=' . $renovacionId);
             exit;

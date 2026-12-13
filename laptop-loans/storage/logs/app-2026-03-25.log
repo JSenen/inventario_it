@@ -1,0 +1,10 @@
+[2026-03-25 07:10:41] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"dashboard/index","ip":"10.52.2.5"}
+[2026-03-25 07:10:45] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"10.52.2.5"}
+[2026-03-25 07:11:06] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/entrega","ip":"10.52.2.5"}
+[2026-03-25 07:11:07] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
+[2026-03-25 07:11:09] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"receipts/ver","ip":"10.52.2.5"}
+[2026-03-25 07:11:17] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/devolucion","ip":"10.52.2.5"}
+[2026-03-25 07:11:33] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/devolucion","ip":"10.52.2.5"}
+[2026-03-25 07:11:33] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
+[2026-03-25 07:11:36] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"receipts/index","ip":"10.52.2.5"}
+[2026-03-25 07:11:49] INFO    AUDIT visit {"user_id":"tip:A58656F","username":"A58656F","route":"handovers/index","ip":"10.52.2.5"}
