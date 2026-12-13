@@ -13,7 +13,7 @@ $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? null;
-    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { logActividad($pdo,'CSRF_RECHAZADO','Formulario rechazado por sesión o token no válido.',['modulo'=>'AUTH','nivel'=>'SECURITY']); http_response_code(403); exit('Formulario no válido.'); }
     if (!in_array($_POST['rol'] ?? 'usuario', ['admin','usuario'], true)) { http_response_code(400); exit('Rol no válido.'); }
     $tip     = trim($_POST['tip'] ?? '');
     $rol     = $_POST['rol'] ?? 'usuario';
@@ -46,14 +46,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errores) {
         $hash = password_hash($pass1, PASSWORD_DEFAULT);
 
-        $stmt = $pdo->prepare(
-            "INSERT INTO usuarios (tip, password_hash, rol)
-             VALUES (?, ?, ?)"
-        );
-        $stmt->execute([$tip, $hash, $rol]);
+        try {
+        ejecutarCatalogoAuditado($pdo,'usuarios',null,'INSERT INTO usuarios (tip,password_hash,rol) VALUES (?,?,?)',[$tip,$hash,$rol],'CUENTA_CREADA');
 
         header("Location: admin_catalogos.php?tab=usuarios");
         exit;
+        } catch (Throwable $e) { $errores[]='No se pudo guardar el cambio. La operación se ha cancelado; revisa la conexión y la auditoría.'; }
     }
 }
 

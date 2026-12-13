@@ -1,7 +1,9 @@
 <?php
+require_once __DIR__.'/logger.php';
 
 function ensureDirectorioTipSchema(PDO $pdo): void
 {
+    if ($pdo->inTransaction()) throw new LogicException('Prepara el directorio antes de la transacción.');
     $pdo->exec("CREATE TABLE IF NOT EXISTS directorio_tip_accesos (
         usuario_id INT PRIMARY KEY,
         FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
@@ -22,6 +24,10 @@ function ensureDirectorioTipSchema(PDO $pdo): void
         tip VARCHAR(20) DEFAULT NULL,
         creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $columnas=$pdo->query('SHOW COLUMNS FROM directorio_tip_auditoria')->fetchAll(PDO::FETCH_COLUMN);
+    foreach (['ip'=>'VARCHAR(45)','ruta'=>'VARCHAR(255)','metodo'=>'VARCHAR(10)','solicitud_id'=>'CHAR(32)'] as $campo=>$tipo) if (!in_array($campo,$columnas,true)) $pdo->exec("ALTER TABLE directorio_tip_auditoria ADD COLUMN $campo $tipo");
+    $indices=$pdo->query('SHOW INDEX FROM directorio_tip_auditoria')->fetchAll(PDO::FETCH_ASSOC);
+    if (!in_array('idx_directorio_fecha',array_column($indices,'Key_name'),true)) $pdo->exec('CREATE INDEX idx_directorio_fecha ON directorio_tip_auditoria (creado_en,id)');
 }
 
 function tienePermisoDirectorioTip(PDO $pdo, int $usuarioId): bool
@@ -49,6 +55,7 @@ function puedeDirectorioTip(PDO $pdo, ?int $usuarioId = null): bool
 function exigirDirectorioTip(PDO $pdo): void
 {
     if (!puedeDirectorioTip($pdo)) {
+        logActividad($pdo,'ACCESO_PRIVADO_DENEGADO','Intento de acceso sin permiso de superusuario.',['modulo'=>'DIRECTORIO','nivel'=>'SECURITY']);
         http_response_code(403);
         exit('Acceso restringido al directorio privado.');
     }
@@ -78,8 +85,10 @@ function validarPersonaTip(array $datos): array
 
 function auditarDirectorioTip(PDO $pdo, string $accion, ?string $tip = null): void
 {
-    $stmt = $pdo->prepare('INSERT INTO directorio_tip_auditoria (usuario_id, accion, tip) VALUES (?, ?, ?)');
-    $stmt->execute([(int)($_SESSION['usuario_id'] ?? 0), $accion, $tip]);
+    $tip=$tip===null?null:logsTexto($tip,20);
+    $stmt = $pdo->prepare('INSERT INTO directorio_tip_auditoria (usuario_id, accion, tip, ip, ruta, metodo, solicitud_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $stmt->execute([(int)($_SESSION['usuario_id'] ?? 0), logsTexto($accion,20), $tip,
+        filter_var($_SERVER['REMOTE_ADDR'] ?? '',FILTER_VALIDATE_IP) ?: null, logsRutaSegura($_SERVER['REQUEST_URI'] ?? null), logsTexto($_SERVER['REQUEST_METHOD'] ?? '',10), logsSolicitudId()]);
 }
 
 function guardarPersonaTip(PDO $pdo, array $datos, bool $editar): void

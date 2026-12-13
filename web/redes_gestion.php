@@ -9,7 +9,10 @@ $errores = [];
 $mensajes = [];
 
 // --- GESTIÓN POST (crear / editar / borrar) ---
+$_SESSION['redes_csrf'] ??= bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrf=$_POST['csrf']??null;
+    if (($_SESSION['rol']??'')!=='admin'||!is_string($csrf)||!hash_equals($_SESSION['redes_csrf'],$csrf)) { http_response_code(403);exit('Acceso restringido.'); }
     $accion = $_POST['accion'] ?? '';
 
     if ($accion === 'crear') {
@@ -26,16 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errores[] = "La máscara CIDR debe estar entre 16 y 30.";
         } else {
             try {
-                $stmt = $pdo->prepare("
-                    INSERT INTO redes (nombre, direccion_red, mascara)
+                ejecutarCatalogoAuditado($pdo,'redes',null,"INSERT INTO redes (nombre, direccion_red, mascara)
                     VALUES (:nombre, :direccion_red, :mascara)
-                ");
-                $stmt->execute([
+                ",[
                     ':nombre'        => $nombre,
                     ':direccion_red' => $direccion_red,
                     ':mascara'       => (string)$mascaraInt,
-                ]);
-                logActividad($pdo, 'CREAR_RED', "Red: $nombre ($direccion_red/$mascara)");
+                ],'CREAR_RED');
 
                 header('Location: redes_gestion.php?msg=creada');
                 exit;
@@ -61,19 +61,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errores[] = "La máscara CIDR debe estar entre 16 y 30.";
         } else {
             try {
-                $stmt = $pdo->prepare("
-                    UPDATE redes
+                ejecutarCatalogoAuditado($pdo,'redes',$id,"UPDATE redes
                     SET nombre = :nombre,
                         direccion_red = :direccion_red,
                         mascara = :mascara
                     WHERE id = :id
-                ");
-                $stmt->execute([
+                ",[
                     ':nombre'        => $nombre,
                     ':direccion_red' => $direccion_red,
                     ':mascara'       => (string)$mascaraInt,
                     ':id'            => $id,
-                ]);
+                ],'EDITAR_RED');
                 header('Location: redes_gestion.php?msg=editada');
                 exit;
             } catch (Exception $e) {
@@ -99,8 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($totalIps > 0) {
                     $errores[] = "No se puede borrar la red porque tiene $totalIps IP(s) asociada(s).";
                 } else {
-                    $stmtDel = $pdo->prepare("DELETE FROM redes WHERE id = :id");
-                    $stmtDel->execute([':id' => $id]);
+                    ejecutarCatalogoAuditado($pdo,'redes',$id,'DELETE FROM redes WHERE id=?',[$id],'ELIMINAR_RED');
                     header('Location: redes_gestion.php?msg=borrada');
                     exit;
                 }
@@ -182,7 +179,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </div>
             <div class="card-body">
-                <form method="post" class="row g-3">
+                <form method="post" class="row g-3"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['redes_csrf']) ?>">
                     <?php if ($editRed): ?>
                         <input type="hidden" name="accion" value="editar">
                         <input type="hidden" name="id" value="<?= (int)$editRed['id'] ?>">
@@ -304,7 +301,7 @@ if (!empty($r['mascara'])) {
                                                 </a>
 
                                                 <form method="post" class="d-inline"
-                                                      data-confirm-message="¿Seguro que quieres borrar esta red? Solo se borrará si no tiene IPs asociadas.">
+                                                      data-confirm-message="¿Seguro que quieres borrar esta red? Solo se borrará si no tiene IPs asociadas."><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['redes_csrf']) ?>">
                                                     <input type="hidden" name="accion" value="borrar">
                                                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                                                     <button type="submit" class="btn btn-outline-danger">

@@ -1,6 +1,8 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__.'/../config.php';
+require __DIR__.'/fixtures_logs.php';
+prepararLogsTemporales($pdo);
 require __DIR__.'/../includes/telefonia_organizacion.php';
 function extensionCheck($condicion, string $mensaje): void { if (!$condicion) throw new RuntimeException($mensaje); }
 $pdo->exec('CREATE TEMPORARY TABLE ramas_extensiones (ubicacion VARCHAR(100), departamento VARCHAR(100), seccion VARCHAR(100), extension VARCHAR(20), PRIMARY KEY(ubicacion,departamento,seccion)) ENGINE=InnoDB');

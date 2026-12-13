@@ -2,6 +2,8 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 // Integración sobre tablas TEMPORARY: nunca modifica las tablas persistentes.
 require __DIR__ . '/../config.php';
+require __DIR__.'/fixtures_logs.php';
+prepararLogsTemporales($pdo);
 require __DIR__ . '/../includes/secciones_departamento.php';
 require __DIR__ . '/../includes/organizacion_local.php';
 require __DIR__ . '/../includes/telefonia_organizacion.php';

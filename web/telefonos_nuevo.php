@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
@@ -148,6 +149,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmtUpdSim->execute([':sim' => $sim_id_nueva]);
             }
 
+            auditarFilaActual($pdo,'CREAR_TELEFONO','telefonos',(int)$telefono_id,[]);
+            if ($sim_id_nueva!=='') logCambioActividad($pdo,'ASIGNAR_SIM_TELEFONO','telefonos',(int)$telefono_id,[],['sim_id'=>(int)$sim_id_nueva],['sim_id'],['modulo'=>'TELEFONIA']);
             $pdo->commit();
             header("Location: telefonos.php");
             exit;
@@ -165,6 +168,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $imagenSeleccionada = $_POST['imagen_existente'] ?? '';
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('telefono','create',$errores ?? []);
 ?>
 
 <header class="asset-create-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -406,4 +411,5 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php require __DIR__ . '/includes/secciones_departamento_form.php'; ?>
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

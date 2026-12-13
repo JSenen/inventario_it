@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/header.php';
 <div class="container mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Manual de usuario</h1>
-        <div class="text-muted small">Inventario IT · Revisado el 12/12/2026</div>
+        <div class="text-muted small">Inventario IT · Revisado el 13/12/2026</div>
     </div>
 
     <div class="card mb-3 shadow-sm">
@@ -42,6 +42,9 @@ require_once __DIR__ . '/includes/header.php';
             <li class="col mb-1"><a href="#manual-16">Directorio privado por TIP</a></li>
             <li class="col mb-1"><a href="#manual-17">Contraseña y gestión de superusuarios</a></li>
             <li class="col mb-1"><a href="#manual-18">Adjuntos y actualización del servidor</a></li>
+            <li class="col mb-1"><a href="#manual-19">Crear el plano de Intranet e Internet</a></li>
+            <li class="col mb-1"><a href="#manual-20">Actividad, auditoría de seguridad y archivo</a></li>
+        <li class="col mb-1"><a href="#manual-21">Formularios, colores y consulta de activos</a></li>
         </ol></div>
     </nav>
 
@@ -104,8 +107,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card-header"><h2 id="manual-5" class="h6 mb-0">5. Material / fungibles</h2></div>
         <div class="card-body">
             <ul class="mb-0">
-                <li>En <strong>Nuevo movimiento de stock</strong>, al asociar a equipo tienes un buscador por etiqueta, hostname, serie, usuario, tipo, marca, modelo, departamento y ubicación.</li>
-                <li>El desplegable de equipos se organiza en <strong>Con etiqueta</strong> y <strong>Sin etiqueta</strong>, y al seleccionar uno con etiqueta se muestra un indicador visual de la etiqueta elegida.</li>
+                <li>El listado resume cuántos materiales están <strong>Disponibles</strong>, <strong>Bajo mínimo</strong> o <strong>Agotados</strong>. Filtra por categoría, ubicación y estado, o busca por referencia, descripción y modelos compatibles. Excel, CSV e impresión usan los filtros actuales.</li>
+                <li>Alta y edición comparten identificación, almacén, compatibilidad, compra e imagen. El <strong>Código ALFIL</strong> es opcional: puedes registrarlo cuando lo conozcas y buscarlo desde el listado. Indica los modelos compatibles uno por línea. Las imágenes admitidas son JPG, PNG, GIF y WebP, hasta 5 MB; puedes elegir una existente. Al sustituirla se conserva el archivo anterior.</li>
+                <li>El stock inicial genera un movimiento de entrada. Después, usa <strong>Entrada</strong> para sumar, <strong>Salida</strong> para retirar o <strong>Ajustar existencias</strong> para introducir el total real contado. La edición de los datos del material no cambia el stock.</li>
+                <li>Indica cantidad y motivo. Se muestra el resultado previsto; una salida superior a las existencias se rechaza. Si las existencias cambian mientras haces un ajuste, se avisa para revisarlo antes de guardar.</li>
+                <li>La TIP de quien registra se obtiene de la sesión. Puedes indicar otra TIP como destinataria y asociar un equipo mediante búsqueda por etiqueta, hostname, serie o TIP. <strong>Sacar 1</strong> solicita confirmación y queda desactivado sin existencias.</li>
+                <li>La ficha muestra existencias, mínimo, estado e imagen. El historial incluye motivo, notas, equipo, TIP de registro, destinatario y saldo anterior/posterior. Filtra por operación, fechas y motivo/TIP; se pagina de 25 en 25. Los registros antiguos conservan su información original y no se inventan saldos ni actores.</li>
             </ul>
         </div>
     </div>
@@ -267,10 +274,50 @@ require_once __DIR__ . '/includes/header.php';
     <div class="card mb-3 shadow-sm">
         <div class="card-header"><h2 id="manual-18" class="h6 mb-0">18. Adjuntos y actualización del servidor</h2></div>
         <div class="card-body">
-            <p><strong>Adjuntos:</strong> desde la ficha de un equipo o teléfono, pulsa el nombre del archivo. Se solicita abrirlo en una pestaña nueva: PDF, TXT e imágenes suelen visualizarse; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta opción. La sección Ficheros utiliza descarga forzada.</p>
+            <p><strong>Adjuntos:</strong> desde la ficha de un equipo, teléfono o SIM, pulsa <strong>Ver</strong> para abrir el archivo o <strong>Descargar</strong> para guardarlo. Se solicita abrirlo en una pestaña nueva: PDF, TXT e imágenes suelen visualizarse; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta opción. La sección Ficheros utiliza descarga forzada.</p>
             <p><strong>Actualizar:</strong> tras una copia de seguridad, el responsable del servidor debe subir todos los archivos nuevos y modificados respetando sus carpetas, conservando la configuración y las subidas del servidor. Con el código montado como volumen normalmente no hace falta reiniciar Docker por un cambio PHP; con código dentro de una imagen o cambios de dependencias/configuración, hay que aplicar también el despliegue correspondiente.</p>
-            <p>Después, haz una recarga completa (<kbd>Ctrl</kbd>+<kbd>F5</kbd> o <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>). No necesitas reiniciar el navegador. Los campos y tablas auxiliares se preparan al abrir sus pantallas, con los permisos de base de datos adecuados; la primera activación del directorio privado debe ejecutarse en ese servidor.</p>
+            <p>Después, haz una recarga completa (<kbd>Ctrl</kbd>+<kbd>F5</kbd> o <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>). No necesitas reiniciar el navegador. Para esta actualización, prepara por consola las columnas de materiales y el esquema de auditoría siguiendo el README; la primera activación del directorio privado debe ejecutarse en ese servidor.</p>
             <p class="mb-0">No vuelvas a importar el esquema inicial sobre una base en uso como forma de actualizar. Las instrucciones técnicas y el comando de activación están en el README del proyecto.</p>
+        </div>
+    </div>
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-19" class="h6 mb-0">19. Crear el plano de Intranet e Internet</h2></div>
+        <div class="card-body">
+            <p>En <strong>Redes → Plano red</strong> puedes elegir entre <strong>Intranet corporativa · 10.52…</strong> e <strong>Internet · racks y routers propios</strong>. Cada infraestructura guarda su plano por separado. Los administradores pueden editar; el resto de cuentas lo consulta.</p>
+            <ol>
+                <li>Pulsa <strong>Añadir elemento</strong> y elige su tipo: rack, router, switch, firewall, panel de parcheo, toma, equipo, punto de acceso u otro.</li>
+                <li>Indica nombre, ubicación y notas cuando proceda. Usa <strong>Buscar dispositivo</strong> para vincularlo con una ficha del inventario por etiqueta, hostname, IP, serie o tipo. Racks y tomas pueden existir sin ficha. El vínculo permite abrir el inventario desde el detalle.</li>
+                <li>Si pertenece a un rack, selecciónalo en el formulario. Arrastra los elementos para colocarlos o edita sus posiciones X e Y. Con un elemento enfocado puedes usar las flechas; <kbd>Mayús</kbd> aumenta el paso. <strong>Ordenar plano</strong> distribuye todos los elementos, incluidos los ocultos por los filtros.</li>
+                <li>Pulsa <strong>Añadir conexión</strong> o <strong>Conectar con…</strong> desde un elemento. Elige origen y destino, sus puertos si los conoces, y el medio: cobre, fibra, Wi-Fi u otro. Cada puerto identificado solo admite una conexión.</li>
+                <li>Selecciona elementos o conexiones para ver sus datos y editarlos. Usa los filtros de ubicación y rack, la búsqueda, el zoom y <strong>Ajustar vista</strong> para recorrer el plano. El listado inferior permite consultar las conexiones de los elementos visibles.</li>
+                <li>Pulsa <strong>Guardar plano</strong>. Antes de guardarlo puedes usar <strong>Deshacer</strong>. Si otra persona ha guardado una versión más reciente, se avisa y se conservan tus cambios en pantalla; revisa la situación antes de recargar.</li>
+            </ol>
+            <p>Eliminar un elemento retira sus conexiones del plano y deja sus elementos asociados sin rack. Los dispositivos del inventario se conservan. Los cambios se aplican al guardar; salir o cambiar de infraestructura con cambios pendientes provoca un aviso del navegador.</p>
+            <p class="mb-0">Las IP ayudan a encontrar equipos, pero no determinan el cableado ni añaden dispositivos automáticamente. <strong>Ver dibujo anterior</strong> permite consultar el SVG de draw.io si se conserva en el servidor; úsalo como referencia para construir el plano nuevo.</p>
+        </div>
+    </div>
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-20" class="h6 mb-0">20. Actividad, auditoría de seguridad y archivo</h2></div>
+        <div class="card-body">
+            <p><strong>Actividad</strong> muestra a los administradores lo ocurrido en el inventario: altas, ediciones, organización, stock, adjuntos y planos. <strong>Auditoría de seguridad</strong> está reservada a superusuarios y reúne accesos, cuentas, contraseñas, permisos y consultas/cambios del directorio privado, sin mostrar los datos personales de las fichas.</p>
+            <ol>
+                <li>Selecciona <strong>Registros activos</strong> o <strong>Archivo histórico</strong>. Por defecto, la actividad activa corresponde a los últimos 30 días. Puedes ampliar o reducir el periodo.</li>
+                <li>Filtra por TIP de quien actúa, acción, módulo, nivel, tipo de objeto o ID. El buscador permite localizar una solicitud concreta para relacionar sus eventos.</li>
+                <li>Abre <strong>Ver valores anteriores y nuevos</strong> para revisar cambios de campos auditables. Los campos personales, credenciales y textos libres protegidos no muestran sus valores.</li>
+                <li><strong>Exportar CSV</strong> descarga hasta 10 000 eventos con los filtros y permisos actuales. El contenido sensible reconocido sigue oculto en la exportación.</li>
+            </ol>
+            <p>En <strong>Conservación y archivado</strong>, un superusuario puede configurar los días activos de actividad y de seguridad/directorio por separado: <strong>0 significa sin archivado</strong>; los demás valores admitidos son de 30 a 3650 días. Guardar la política requiere su contraseña actual y no mueve eventos.</p>
+            <p><strong>Archivar lote</strong> requiere confirmación y contraseña, conserva los eventos en Archivo histórico y procesa hasta 1000 por fuente. No se realiza ninguna purga definitiva ni hay una programación automática activada. El archivo sigue dentro de la base y debe incluirse en las copias.</p>
+            <p class="mb-0">Si falla la auditoría de un cambio transaccional, se cancela el guardado. Un fallo al registrar una consulta o un acceso informativo deja un respaldo técnico para que lo revise el responsable del servidor. En una actualización hay que preparar el esquema de auditoría con el comando del README antes de usar los guardados nuevos.</p>
+        </div>
+    </div>
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-21" class="h6 mb-0">21. Formularios, colores y consulta de activos</h2></div>
+        <div class="card-body">
+            <p>Crear, editar y consultar equipos, teléfonos y SIM mantiene el mismo orden por bloques. Usa los enlaces superiores para ir a identificación, asignación, relaciones, estado o notas. Despliega los apartados secundarios cuando los necesites. Los campos específicos de PTI e incidencias aparecen según el tipo y estado elegidos.</p>
+            <p><strong>Guardar y Cancelar</strong> permanecen en la parte inferior. El indicador avisa de cambios pendientes y el navegador pide confirmación si intentas salir sin guardarlos. Los errores muestran un resumen con enlaces al campo que debes revisar.</p>
+            <p>Los campos tienen fondo neutro. Azul identifica acciones y selección; verde, actividad o asignación; ámbar, avisos y cambios pendientes; rojo, errores y bajas; gris, estados neutros. El texto acompaña al color. En consulta aparece un resumen con los datos principales y accesos a los elementos relacionados.</p>
+            <p class="mb-0">Usa <strong>Copiar</strong> junto a identificadores y direcciones para evitar transcribirlos. PIN y PUK aparecen ocultos: pulsa <strong>Mostrar</strong> cuando necesites consultarlos. Se ocultan de nuevo a los 60 segundos o al cambiar de pestaña. Este enmascaramiento es visual y mantiene los permisos de acceso actuales.</p>
         </div>
     </div>
 </div>

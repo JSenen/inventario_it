@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             guardarExtensionRama($pdo, $grupo, (string)($_POST['nivel_extension'] ?? ''), $_POST['extension'] ?? '');
             header('Location: ubicaciones_sap_revision.php?extension_guardada=1', true, 303); exit;
-        } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
+        } catch (InvalidArgumentException | RuntimeException $e) { $error = $e instanceof InvalidArgumentException ? $e->getMessage() : 'No se pudo guardar la extensión. No se ha confirmado el cambio.'; }
     } elseif (($_POST['accion'] ?? '') === 'eliminar_departamento_local') {
         try {
             $claveDestino = (string)($_POST['destino_departamento'] ?? '');
@@ -109,8 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = $e instanceof PDOException ? 'No se pudo guardar la corrección. No se ha aplicado ningún cambio.' : $e->getMessage();
         }
     } elseif (($_POST['accion'] ?? '') === 'quitar') {
-        $stmt = $pdo->prepare('DELETE FROM equivalencias_sap WHERE ubicacion = ? AND departamento = ? AND seccion = ?');
-        $stmt->execute([$grupo['ubicacion'], $grupo['departamento'], $grupo['seccion']]);
+        try { quitarEquivalenciaLocal($pdo,$grupo); }
+        catch (RuntimeException $e) { $error='No se pudo retirar la equivalencia. No se ha confirmado el cambio.'; }
     } elseif (!isset($catalogo[$departamentoSap]) || ($seccionSap !== '' && !isset($catalogo[$seccionSap]))) {
         $error = 'Selecciona códigos que existan en el catálogo SAP.';
     } else {

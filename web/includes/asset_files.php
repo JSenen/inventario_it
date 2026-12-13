@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/logger.php';
 
 function ensureAssetFilesSchema(PDO $pdo): void
 {
@@ -198,6 +199,7 @@ function uploadEntityAttachments(PDO $pdo, string $entityType, int $entityId, ar
         ];
     }
 
+    if ($saved) logActividad($pdo,'SUBIR_ADJUNTOS','Archivos asociados: '.count($saved),['modulo'=>'ADJUNTOS','entidad'=>$entityType,'entidad_id'=>(string)$entityId]);
     return $saved;
 }
 
@@ -243,6 +245,7 @@ function deleteEntityAttachment(PDO $pdo, string $entityType, int $entityId, int
     $stmtDelete = $pdo->prepare("DELETE FROM adjuntos_activos WHERE id = :id");
     $stmtDelete->execute([':id' => $attachmentId]);
 
+    logActividad($pdo,'ELIMINAR_ADJUNTO','Adjunto retirado de la ficha.',['modulo'=>'ADJUNTOS','entidad'=>$entityType,'entidad_id'=>(string)$entityId]);
     $fullPath = buildAssetPathFromRelative((string)$attachment['file_path']);
     if (is_file($fullPath)) {
         @unlink($fullPath);

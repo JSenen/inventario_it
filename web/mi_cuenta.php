@@ -7,13 +7,13 @@ $_SESSION['mi_cuenta_csrf'] ??= bin2hex(random_bytes(32));
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? null;
-    if (!is_string($csrf) || !hash_equals($_SESSION['mi_cuenta_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!is_string($csrf) || !hash_equals($_SESSION['mi_cuenta_csrf'], $csrf)) { logActividad($pdo,'CSRF_RECHAZADO','Formulario rechazado por sesión o token no válido.',['modulo'=>'AUTH','nivel'=>'SECURITY']); http_response_code(403); exit('Formulario no válido.'); }
     try {
         cambiarClavePropia($pdo, (string)($_POST['actual'] ?? ''), (string)($_POST['nueva'] ?? ''), (string)($_POST['confirmacion'] ?? ''));
         session_regenerate_id(true);
         header('Location: mi_cuenta.php?guardado=1', true, 303); exit;
     } catch (InvalidArgumentException $e) { $error = $e->getMessage(); }
-    catch (PDOException $e) { $error = 'No se pudo cambiar la contraseña.'; }
+    catch (RuntimeException $e) { $error = 'No se pudo cambiar la contraseña. No se ha confirmado el cambio.'; }
 }
 require __DIR__ . '/includes/header.php';
 ?>

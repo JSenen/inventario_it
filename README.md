@@ -1,6 +1,6 @@
 # Inventario IT
 
-Documentación revisada el **12 de diciembre de 2026**.
+Documentación revisada el **13 de diciembre de 2026**.
 
 Aplicación web en PHP para la gestión interna de inventario IT: equipos, redes/IP, móviles/SIM, averías, materiales, verificaciones, recibos con firma y trazabilidad operativa.
 
@@ -29,8 +29,9 @@ Implementado:
   - Ficha de SIM con acceso directo a teléfono o equipo PTI asignado.
   - Renovación iniciable desde la ficha para mantener trazabilidad y generar recibo.
 - Redes:
-  - Catálogo de redes.
-  - Control de IP y búsqueda de IP.
+  - Catálogo de redes y control/búsqueda de IP.
+  - Editor visual con planos independientes para Intranet corporativa e Internet.
+  - Racks y elementos vinculables al inventario, conexiones con puertos, filtros, zoom y distribución guardada.
 - Averías:
   - Apertura/cierre/listado y parte imprimible.
 - Material/fungibles:
@@ -115,9 +116,9 @@ Para una instalación Apache/PHP sin Docker, publica `web/` como raíz de la apl
 2. Sube **todos los archivos modificados y los nuevos** de la versión, manteniendo las carpetas. No sustituyas `web/config.php` por las credenciales de otro entorno ni sobrescribas `web/uploads/` con los archivos del equipo de desarrollo.
 3. Con el volumen `./web:/var/www/html` del Compose actual, los cambios PHP se leen desde los archivos montados. No suele hacer falta reiniciar contenedores por cambiar código. Si despliegas el código dentro de una imagen, reconstruye/recrea el servicio; si has cambiado variables de entorno o dependencias, aplica también esos cambios.
 4. Abre Administración → Ubicaciones → Equivalencias SAP y los catálogos de departamentos/secciones. Sus helpers crean o amplían las tablas auxiliares y los campos de contacto que falten. La cuenta de base de datos de la aplicación necesita permisos para esos ajustes.
-5. Si es la primera instalación del directorio privado en ese servidor, provisiona su primer superusuario con el comando de la sección siguiente. Subir archivos no copia los permisos de la base local.
-6. Recarga completamente el navegador (`Ctrl+F5` o `Cmd+Shift+R`). No es necesario cerrar y volver a abrir el navegador.
-7. Comprueba el acceso, el árbol, los contactos y el directorio con las cuentas adecuadas. Si PHP conserva código anterior mediante OPcache, recarga el servicio PHP/Apache según la configuración del servidor.
+6. Si es la primera instalación del directorio privado en ese servidor, provisiona su primer superusuario con el comando de la sección siguiente. Subir archivos no copia los permisos de la base local.
+7. Recarga completamente el navegador (`Ctrl+F5` o `Cmd+Shift+R`). No es necesario cerrar y volver a abrir el navegador.
+8. Comprueba el acceso, el árbol, los contactos y el directorio con las cuentas adecuadas. Si PHP conserva código anterior mediante OPcache, recarga el servicio PHP/Apache según la configuración del servidor.
 
 No importes de nuevo `db/inventario_schema.sql` sobre una base en uso como procedimiento de actualización: es un esquema de instalación y contiene sentencias no idempotentes. El esquema del directorio y sus campos opcionales también puede prepararse ejecutando de nuevo el comando de provisión para una cuenta ya autorizada.
 
@@ -187,9 +188,25 @@ El acceso se comprueba en el servidor en cada petición. La búsqueda privada us
 
 Esta restricción protege el acceso mediante la aplicación: los datos se almacenan sin cifrado adicional en MariaDB y están incluidos en sus copias de seguridad. Las personas con acceso directo al servidor o a la base pueden acceder a ellos.
 
+## Plano de red interactivo
+
+En **Redes → Plano red**, selecciona **Intranet corporativa · 10.52…** o **Internet · racks y routers propios**. Cada plano conserva sus propios elementos, conexiones y posiciones. Las IP se utilizan para consultar/buscar dispositivos; la pertenencia y el cableado se registran expresamente, sin exploración automática de la red.
+
+Los administradores pueden:
+
+1. **Añadir elemento**: rack, router, switch, firewall, panel de parcheo, toma, equipo, punto de acceso u otro. Cada elemento admite ubicación, notas y asociación opcional a un rack de ese plano.
+2. **Buscar dispositivo** en el formulario para vincular una ficha existente por etiqueta, IP, hostname, serie o tipo. La ficha y las IP registradas se consultan desde el plano; no se modifican los datos del inventario al dibujar.
+3. **Añadir conexión** entre dos elementos del mismo plano, indicando puertos opcionales, medio (cobre, fibra, Wi-Fi u otro) y notas. Un puerto identificado no puede estar ocupado por dos conexiones.
+4. Arrastrar elementos, editar sus coordenadas, ordenarlos automáticamente o usar **Deshacer**. La búsqueda y los filtros de ubicación/rack facilitan recorrer el plano; **Ajustar vista** encuadra los elementos visibles.
+5. Pulsar **Guardar plano** para persistir los cambios. La página avisa si sales con cambios sin guardar. Si otra persona ha guardado una versión nueva, se bloquea la sobrescritura y tus cambios permanecen en pantalla para revisarlos antes de recargar.
+
+Las cuentas sin rol Administrador tienen modo consulta. Los guardados requieren permiso comprobado en el servidor y CSRF, y quedan registrados en actividad. Eliminar un elemento del plano retira sus conexiones y deja sin rack a sus elementos asociados; conserva los equipos del inventario.
+
+**Ver dibujo anterior** abre el SVG original como referencia si está en `web/assets/plano_racks_zona.drawio.svg`. El nuevo editor no necesita ese archivo; el contenido del SVG se utiliza como referencia para construir el plano, sin conversión automática. La tabla `planos_red` se prepara al abrir el editor y se incluye en la copia de `inventario_it`.
+
 ## Archivos adjuntos
 
-Las fichas de equipos y teléfonos permiten abrir sus adjuntos en otra pestaña. PDF, TXT e imágenes suelen visualizarse en el navegador; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta apertura. La sección Ficheros/recursos usa su propio enlace de descarga forzada.
+Las fichas de equipos, teléfonos y SIM ofrecen **Ver** para abrir sus adjuntos en otra pestaña y **Descargar** para guardarlos mediante una ruta autenticada. PDF, TXT e imágenes suelen visualizarse en el navegador; otros formatos o la configuración del navegador pueden provocar la descarga. No hay que activar esta apertura. La sección Ficheros/recursos usa su propio enlace de descarga forzada.
 
 Conserva todo `web/uploads/` en las copias y traslados: incluye imágenes, adjuntos y recibos, no solo fotografías de equipos.
 
@@ -212,6 +229,7 @@ Conserva todo `web/uploads/` en las copias y traslados: incluye imágenes, adjun
 - Recibo renovación teléfono: `web/recibo_renovacion_telefono.php`
 - Manual de usuario: `web/manual_usuario.php`
 - Administración catálogos: `web/admin_catalogos.php`
+- Plano de red: `web/plano_red.php`, API `web/plano_red_api.php`, referencia `web/plano_red_referencia.php`
 - Árbol y equivalencias SAP: `web/ubicaciones_sap_revision.php`
 - Catálogo técnico SAP: `web/ubicaciones_sap_catalogo.php`
 - Traslados pendientes SAP: `web/traslados_sap.php`
@@ -243,27 +261,42 @@ GRANT SELECT (id, referencia, descripcion, stock_actual, stock_minimo)
 
 Configura **INVENTARIO_SQL_USER** e **INVENTARIO_SQL_PASSWORD** en el entorno del despliegue (por ejemplo, en el archivo local de variables de Docker Compose) y recrea el servicio PHP. **INVENTARIO_SQL_HOST** es opcional y utiliza `db` por defecto. Con permisos por columna, indica las columnas explícitamente en la consulta. La consola admite una consulta SELECT por ejecución, con un máximo de 500 filas y un límite de tiempo de 5 segundos. El editor de tablas funciona independientemente de esta cuenta.
 
-## Logging y auditoría
+## Registro de actividad, seguridad y conservación
 
-Helper central: `web/includes/logger.php`.
+**Actividad** muestra los eventos operativos a cuentas administradoras. **Auditoría de seguridad**, exclusiva de superusuarios, reúne accesos, cambios de cuentas y permisos, contraseñas y operaciones del directorio privado. No muestra nombres ni datos de contacto del directorio.
 
-`actividad_logs.php` incluye:
+La auditoría registra TIP e ID de quien actúa, módulo, acción, nivel, fecha, objeto afectado, IP y un identificador de solicitud para correlacionar eventos de una misma petición. Los cambios de campos auditables incluyen valores anteriores y nuevos. Se cubren equipos, teléfonos, SIM, organización local y SAP, catálogos, stock, adjuntos, cuentas y planos de red, además de los eventos ya existentes.
 
-- KPIs (hoy, 7 días, errores, usuarios únicos).
-- Filtros por texto, usuario, acción, módulo, nivel y rango de fechas.
-- Paginación en servidor y consultas eficientes.
+Los campos libres, correos, credenciales, hashes, tokens, PIN/PUK y datos personales identificados se ocultan antes de guardar. Las URL conservan solo parámetros operativos permitidos; no se guardan búsquedas ni tokens de firma. La consulta y el CSV también ocultan datos sensibles reconocibles en registros antiguos, sin reescribirlos. Las asignaciones conservan TIP con formato reconocido; los nombres libres de usuarios se protegen.
 
-Eventos destacados:
+La preparación del esquema está separada de las inserciones: el logger no crea tablas ni índices durante una transacción. En cambios transaccionales, si falla su auditoría se cancela el guardado. Para eventos informativos fuera de transacción, el fallo deja un respaldo saneado en el registro técnico de PHP (`AUDITORIA_RESPALDO`) sin bloquear la consulta, el inicio ni el cierre de sesión. El respaldo no debe confundirse con un evento confirmado en la tabla.
 
-- Autenticación: `LOGIN_OK`, `LOGIN_FALLIDO`, `LOGOUT`.
-- Exportaciones de verificaciones.
-- Envío de correo de recibos y fallos:
-  - `ENVIO_CORREO_RECIBO_MOV`
-  - `ENVIO_CORREO_RECIBO_MOV_FALLO`
-  - `ENVIO_CORREO_RECIBO_RENOV`
-  - `ENVIO_CORREO_RECIBO_RENOV_FALLO`
-  - `ENVIO_CORREO_RECIBO_RENOV_TEL`
-  - `ENVIO_CORREO_RECIBO_RENOV_TEL_FALLO`
+Las pantallas ofrecen filtros por periodo, cuenta, acción, módulo, nivel y objeto, detalle desplegable, correlación por solicitud y CSV de hasta 10 000 eventos con protección frente a fórmulas. Por defecto los activos muestran 30 días; el archivo histórico se consulta por separado. Los filtros de fechas usan intervalos sobre la columna indexada y los contadores responden a los filtros actuales.
+
+### Preparar una instalación existente
+
+Antes de usar la versión nueva, ejecuta en cada servidor:
+
+```sh
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
+```
+
+Conserva el histórico y añade metadatos, índices, tablas de archivo y política. Clasifica los eventos antiguos de autenticación/seguridad sin cambiar sus textos ni fechas. El script es solo de consola. No vuelvas a importar el esquema inicial para actualizar.
+
+### Conservación y archivo
+
+En **Auditoría de seguridad → Conservación y archivado**, un superusuario puede configurar por separado los días de permanencia de actividad y seguridad/directorio. **0**, el valor inicial, conserva los registros activos sin archivado. Se admiten entre 30 y 3650 días. Guardar la política exige la contraseña actual y no mueve registros.
+
+**Archivar lote** requiere confirmación y contraseña: mueve hasta 1000 eventos de cada fuente, de forma transaccional, conservándolos en **Archivo histórico**. No existe purga definitiva ni se ha configurado ninguna tarea automática. El archivo sigue en la misma base: mejora el tamaño de las consultas activas, pero no reduce el espacio total ocupado.
+
+Para simulación o mantenimiento desde consola:
+
+```sh
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --simular
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --archivar --lotes=1
+```
+
+La simulación prevalece si se combina con `--archivar`. La ejecución respeta la política guardada; con ambos valores a 0 no archiva nada. Una eventual programación del comando corresponde al responsable del servidor y no está activada por esta actualización. Incluye también las tablas de archivo en las copias de seguridad.
 
 ## Copias de seguridad, pruebas y documentación
 
@@ -284,3 +317,40 @@ Consulta [web/README.md](web/README.md) para comandos de copia/restauración, ta
 2. Consolidar migraciones SQL versionadas.
 3. Ampliar las pruebas existentes de ramas, contactos, directorio y cuentas a renovaciones, verificaciones, exportaciones y firmas.
 4. Integrar envío SMTP corporativo (relay interno) para no depender de `mail()` local.
+
+## Presentación de equipos, teléfonos y SIM
+
+Las nueve pantallas de alta, edición y consulta comparten bloques de identificación, asignación, relaciones, estado y notas. Los datos secundarios se despliegan cuando hacen falta. Guardar y Cancelar permanecen accesibles y se avisa al salir con cambios pendientes. Los errores enlazan con el campo correspondiente.
+
+Los campos usan fondo neutro; azul para acciones y foco, verde para asignación/actividad, ámbar para avisos y cambios pendientes, rojo para errores/bajas y gris para estados neutros. Cada estado conserva su texto. Hay botones para copiar identificadores y direcciones. PIN y PUK se muestran ocultos, con revelado temporal de 60 segundos; esta protección visual no sustituye los permisos existentes.
+
+La actualización incluye `web/assets/activos_ui.css`, `web/assets/js/activos_ui.js`, `web/includes/asset_presentacion.php`, `web/includes/adjunto_descarga.php`, `web/adjunto_descargar.php` y las nueve páginas de activos. No requiere migración de base de datos. Recarga sin caché tras subirlos.
+
+## Materiales y fungibles: stock y trazabilidad
+
+El módulo incorpora filtros por categoría, ubicación y estado, resumen de disponibilidad, formularios comunes, compatibilidad al crear y editar, imágenes validadas y movimientos de entrada/salida/ajuste. El stock se modifica exclusivamente mediante movimientos después del alta. Cada movimiento nuevo guarda la TIP de la sesión, destinatario opcional y saldo anterior/posterior. Los ajustes se almacenan como entrada o salida con motivo `[AJUSTE]`, conservando el esquema de tipos existente. Los registros antiguos no se rellenan con datos supuestos.
+
+**Actualización necesaria en cada servidor**, después de la copia de seguridad y de subir todos los archivos nuevos y modificados, antes de usar materiales:
+
+```bash
+docker exec inventario_php php /var/www/html/tools/materiales_preparar.php
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
+```
+
+Sin Docker, ejecuta `php tools/materiales_preparar.php` desde la carpeta web usando la configuración de ese servidor. El comando de materiales es repetible: añade `actor_tip`, `destinatario_tip`, `stock_antes` y `stock_despues` a `materiales_movimientos`, sin modificar existencias ni históricos. No reimportes el SQL inicial sobre una base en uso.
+
+Archivos del módulo: las seis páginas `material*.php`, `includes/materiales_servicio.php`, `includes/materiales_ui.php`, `includes/material_formulario.php`, `tools/materiales_preparar.php`, `assets/js/materiales_ui.js` y los componentes compartidos `includes/asset_presentacion.php`, `assets/js/activos_ui.js`, `assets/activos_ui.css`. Conserva `uploads/materiales` y la configuración del servidor. Recarga completamente después de actualizar.
+
+Las imágenes nuevas se validan por contenido real y dimensiones, se limitan a 5 MB y se almacenan con nombre aleatorio y extensión controlada. Las anteriores se conservan al reemplazarlas. Los formularios incorporan CSRF; stock, movimiento y auditoría se guardan en la misma transacción con bloqueo de fila.
+
+Pruebas:
+
+```bash
+docker exec inventario_php php /var/www/html/tests/materiales_test.php
+docker exec inventario_php php /var/www/html/tests/materiales_concurrencia_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/materiales_http_test.php A58656F
+```
+
+La prueba de servicio usa tablas temporales. La prueba concurrente crea y retira su propio material de prueba y usa auditoría temporal; verifica que dos salidas simultáneas con una unidad generen un solo movimiento. La prueba HTTP consulta pantallas y envía formularios inválidos sin guardar activos ni existencias.
+
+Los materiales admiten **Código ALFIL opcional** (hasta 50 caracteres), conservando ceros iniciales. Se puede crear o editar, consultar y copiar desde la ficha, y buscar/exportar desde el listado. Ejecuta de nuevo `tools/materiales_preparar.php` en cada servidor para añadir `materiales.numero_alfil`; los materiales existentes quedan sin código hasta que lo registres.

@@ -353,8 +353,8 @@ if ($numero_serie !== '') {
                     'numero_alfil' => $numero_alfil,
                 ]
             );
+            auditarFilaActual($pdo,'CREAR_EQUIPO','equipos',(int)$equipoId,[]);
             $pdo->commit();
-            logActividad($pdo, 'CREAR_EQUIPO', 'Nuevo equipo creado: ID=' . $equipoId);
 
             // 👇 Si se crea ya como Activo/Prestado con usuario, consideramos salida desde almacén
             try {
@@ -396,6 +396,8 @@ if ($numero_serie !== '') {
 }
    // SOLO si NO hubo redirección, cargamos el HTML
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','create',$errores ?? []);
 ?>
 
 <header class="asset-create-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -985,4 +987,5 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <?php
 require __DIR__ . '/includes/secciones_departamento_form.php';
+cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';

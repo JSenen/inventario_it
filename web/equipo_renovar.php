@@ -300,9 +300,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $renovacionId = (int)$pdo->lastInsertId();
             generarReciboRenovacionPdf($pdo, $renovacionId, false);
 
-            $pdo->commit();
-
             logActividad($pdo, 'RENOVAR_EQUIPO', "Renovaci·n: viejo ID={$id_origen}, nuevo ID={$nuevo_equipo_id}");
+            $pdo->commit();
 
             header('Location: recibo_renovacion.php?id=' . $renovacionId);
             exit;

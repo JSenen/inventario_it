@@ -2,6 +2,7 @@
 require_once 'auth.php';
 if (($_SESSION['rol'] ?? '') !== 'admin') { http_response_code(403); exit('Acceso restringido.'); }
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/telefonia_organizacion.php';
 ensureTelefoniaOrganizacionSchema($pdo);
 $_SESSION['contactos_catalogos_csrf'] ??= bin2hex(random_bytes(32));
@@ -34,13 +35,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errores) {
-        $stmtUp = $pdo->prepare(
-            "UPDATE departamentos SET nombre = ?, descripcion = ?, extension = ?, correo = ? WHERE id = ?"
-        );
-        $stmtUp->execute([$nombre, $descripcion ?: null, $extension, $correo, $id]);
+        try {
+        ejecutarCatalogoAuditado($pdo, 'departamentos', $id, "UPDATE departamentos SET nombre = ?, descripcion = ?, extension = ?, correo = ? WHERE id = ?", [$nombre, $descripcion ?: null, $extension, $correo, $id], 'EDITAR_DEPARTAMENTO');
 
         header("Location: admin_catalogos.php?tab=departamentos");
         exit;
+        } catch (Throwable $e) { $errores[]='No se pudo guardar el cambio. La operación se ha cancelado; revisa la conexión y la auditoría.'; }
     }
 }
 ?>

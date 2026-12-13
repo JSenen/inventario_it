@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 
@@ -86,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['tip'] ?? null
             );
 
+            auditarFilaActual($pdo,'CREAR_SIM','sims',(int)$simId,[]);
             $pdo->commit();
 
             header("Location: sims.php");
@@ -108,6 +110,8 @@ $operadores = $pdo->query("
 ")->fetchAll(PDO::FETCH_COLUMN);
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('sim','create',$errores ?? []);
 ?>
 
 <div>
@@ -228,7 +232,7 @@ require_once 'includes/header.php';
                     <div class="col-md-6">
                         <label class="form-label" for="pin">PIN</label>
                         <input id="pin"
-                            type="text"
+                            type="password"
                             name="pin"
                             class="form-control"
                             value="<?= htmlspecialchars($old['pin']) ?>"
@@ -238,7 +242,7 @@ require_once 'includes/header.php';
                     <div class="col-md-6">
                         <label class="form-label" for="puk">PUK</label>
                         <input id="puk"
-                            type="text"
+                            type="password"
                             name="puk"
                             class="form-control"
                             value="<?= htmlspecialchars($old['puk']) ?>"
@@ -274,4 +278,5 @@ require_once 'includes/header.php';
     </form>
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

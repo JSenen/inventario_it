@@ -202,7 +202,7 @@ function datosGuardar(PDO $pdo, string $table, array $editable, array $preview):
     if (array_diff_key($columns, $editable)) {
         throw new RuntimeException('Cambió el esquema de la tabla. Vuelve a preparar la edición.');
     }
-    ensureActividadLogsSchema($pdo);
+
     $pdo->beginTransaction();
     try {
         $rows = datosCargarFilas($pdo, $table, array_keys($columns), array_keys($preview), true);
@@ -225,7 +225,7 @@ function datosGuardar(PDO $pdo, string $table, array $editable, array $preview):
             'tabla' => $table,
             'filas' => array_keys($preview),
             'columnas' => array_keys($columns),
-        ], JSON_THROW_ON_ERROR), ['modulo' => 'ADMIN_DATOS']);
+        ], JSON_THROW_ON_ERROR), ['modulo' => 'ADMIN_DATOS','entidad'=>$table,'cambios'=>$preview]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {

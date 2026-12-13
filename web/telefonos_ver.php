@@ -99,6 +99,8 @@ try {
 }
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('telefono','view',$errores ?? []);
 ?>
 
 <div class="container mt-4">
@@ -249,7 +251,7 @@ require_once 'includes/header.php';
                                 <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
                                     <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                         <?= htmlspecialchars($adjunto['original_name']) ?>
-                                    </a>
+                                    </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                                     <span class="text-muted small"><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></span>
                                 </li>
                             <?php endforeach; ?>
@@ -261,4 +263,5 @@ require_once 'includes/header.php';
     </div>
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

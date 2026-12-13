@@ -24,7 +24,7 @@ if ($tip !== '') {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? null;
-    if (!is_string($csrf) || !hash_equals($_SESSION['directorio_tip_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!is_string($csrf) || !hash_equals($_SESSION['directorio_tip_csrf'], $csrf)) { logActividad($pdo,'CSRF_RECHAZADO','Formulario rechazado por sesión o token no válido.',['modulo'=>'AUTH','nivel'=>'SECURITY']); http_response_code(403); exit('Formulario no válido.'); }
     try {
         $accion = $_POST['accion'] ?? '';
         if ($accion === 'guardar') {

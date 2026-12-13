@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 
@@ -97,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errores) {
         try {
             $pdo->beginTransaction();
+            $antesAuditoria=filaAuditoria($pdo,'sims',(int)$id,true);
             $stmtUpd = $pdo->prepare("
                 UPDATE sims
                    SET etiqueta      = :etiqueta,
@@ -140,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['tip'] ?? null
             );
 
+            auditarFilaActual($pdo,'EDITAR_SIM','sims',(int)$id,$antesAuditoria);
             $pdo->commit();
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
@@ -171,6 +174,8 @@ $operadores = $pdo->query("
 ")->fetchAll(PDO::FETCH_COLUMN);
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('sim','edit',$errores ?? []);
 $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
 ?>
 
@@ -326,7 +331,7 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
                     <div class="col-md-3">
                         <label class="form-label">PIN</label>
                         <input
-                            type="text"
+                            type="password"
                             name="pin"
                             class="form-control"
                             value="<?= htmlspecialchars($form['pin']) ?>"
@@ -336,7 +341,7 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
                     <div class="col-md-4">
                         <label class="form-label">PUK</label>
                         <input
-                            type="text"
+                            type="password"
                             name="puk"
                             class="form-control"
                             value="<?= htmlspecialchars($form['puk']) ?>"
@@ -379,7 +384,7 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
                                         <td>
                                             <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                                 <?= htmlspecialchars($adjunto['original_name']) ?>
-                                            </a>
+                                            </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                                         </td>
                                         <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
                                         <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
@@ -407,4 +412,5 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
     </form>
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

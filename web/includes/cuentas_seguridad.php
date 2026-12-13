@@ -46,9 +46,10 @@ function guardarCuentaInventario(PDO $pdo, int $id, string $rol, ?bool $superusu
             $total = (int)$pdo->query("SELECT COUNT(*) FROM directorio_tip_accesos a JOIN usuarios u ON u.id=a.usuario_id WHERE u.rol='admin'")->fetchColumn();
             if ($total <= 1) throw new RuntimeException('No puedes retirar el permiso al último superusuario. Nombra primero a otro.');
         }
-        $stmt = $pdo->prepare('SELECT tip FROM usuarios WHERE id=? FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT tip, rol FROM usuarios WHERE id=? FOR UPDATE');
         $stmt->execute([$id]);
-        $tip = $stmt->fetchColumn();
+        $destinatario = $stmt->fetch(PDO::FETCH_ASSOC);
+        $tip = $destinatario['tip'] ?? false;
         if ($tip === false) throw new RuntimeException('La cuenta ya no existe.');
         if ($clave !== '') {
             $stmt = $pdo->prepare('UPDATE usuarios SET rol=?, password_hash=? WHERE id=?');
@@ -62,6 +63,8 @@ function guardarCuentaInventario(PDO $pdo, int $id, string $rol, ?bool $superusu
             $stmt->execute([$id]);
             auditarDirectorioTip($pdo, $superusuario ? 'CONCEDER_SUPER' : 'REVOCAR_SUPER', $tip);
         }
+        logActividad($pdo,'CUENTA_EDITADA','Rol y permisos de cuenta revisados.',['modulo'=>'CUENTAS','nivel'=>'SECURITY','entidad'=>'usuarios','entidad_id'=>(string)$id,'cambios'=>['rol'=>['antes'=>$destinatario['rol'],'despues'=>$rol],'superusuario'=>['antes'=>$eraSuper,'despues'=>$superusuario]]]);
+        if ($clave !== '') logActividad($pdo,'CLAVE_RESTABLECIDA','Credencial actualizada sin registrar su contenido.',['modulo'=>'CUENTAS','nivel'=>'SECURITY','entidad'=>'usuarios','entidad_id'=>(string)$id]);
         $pdo->commit();
         if ($actor === $id) $_SESSION['rol'] = $rol;
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
@@ -79,8 +82,9 @@ function cambiarClavePropia(PDO $pdo, string $actual, string $nueva, string $con
         if (!$hash || !verificarClaveInventario($actual, $hash)) throw new InvalidArgumentException('La contraseña actual no es correcta.');
         $stmt = $pdo->prepare('UPDATE usuarios SET password_hash=? WHERE id=?');
         $stmt->execute([password_hash($nueva, PASSWORD_DEFAULT), (int)$_SESSION['usuario_id']]);
+        logActividad($pdo,'CLAVE_CAMBIADA','Contraseña propia actualizada; no se registra la contraseña ni su hash.',['modulo'=>'CUENTAS','nivel'=>'SECURITY','entidad'=>'usuarios','entidad_id'=>(string)$_SESSION['usuario_id']]);
         $pdo->commit();
-    } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    } catch (Throwable $e) { $pdo->rollBack(); if ($e instanceof InvalidArgumentException) logActividad($pdo,'CLAVE_CAMBIO_RECHAZADO','Cambio de contraseña rechazado; no se registra la credencial.',['modulo'=>'CUENTAS','nivel'=>'SECURITY']); throw $e; }
 }
 
 function eliminarCuentaInventario(PDO $pdo, int $id): void
@@ -96,6 +100,7 @@ function eliminarCuentaInventario(PDO $pdo, int $id): void
         if (tienePermisoDirectorioTip($pdo, $id) && !puedeDirectorioTip($pdo)) throw new RuntimeException('Esta cuenta requiere permiso de superusuario.');
         $stmt = $pdo->prepare('DELETE FROM usuarios WHERE id=?');
         $stmt->execute([$id]);
+        logActividad($pdo,'CUENTA_ELIMINADA','Cuenta de acceso eliminada.',['modulo'=>'CUENTAS','nivel'=>'SECURITY','entidad'=>'usuarios','entidad_id'=>(string)$id]);
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
 }

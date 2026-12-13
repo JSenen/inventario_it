@@ -1,5 +1,6 @@
 <?php
 // equipo_borrar.php
+require_once __DIR__.'/auth.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 
@@ -32,11 +33,7 @@ try {
     }
 
     // 2) No tiene movimientos → ahora sí lo borramos
-    $stmt = $pdo->prepare("DELETE FROM equipos WHERE id = :id");
-    $stmt->execute([':id' => $id]);
-
-    // Registrar actividad (manteniendo tu función)
-    logActividad($pdo, 'BORRAR_EQUIPO', 'Equipo eliminado: ID=' . $id);
+    ejecutarCatalogoAuditado($pdo,'equipos',$id,'DELETE FROM equipos WHERE id=?',[$id],'BORRAR_EQUIPO');
 
     $_SESSION['success'] = "Equipo eliminado correctamente.";
     header('Location: index.php?msg=ok');

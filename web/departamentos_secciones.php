@@ -5,6 +5,7 @@ if (($_SESSION['rol'] ?? '') !== 'admin') {
     exit('Acceso restringido.');
 }
 require_once __DIR__ . '/config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureSeccionesDepartamentoSchema($pdo);
@@ -72,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt = $pdo->prepare('UPDATE departamentos SET secciones_configuradas = 1 WHERE id = ?');
             $stmt->execute([$id]);
+            logActividad($pdo,'SECCIONES_DEPARTAMENTO','Selección de secciones locales actualizada.',['modulo'=>'ORGANIZACION','entidad'=>'departamentos','entidad_id'=>(string)$id,'cambios'=>['secciones'=>array_values($seleccionadas)]]);
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();

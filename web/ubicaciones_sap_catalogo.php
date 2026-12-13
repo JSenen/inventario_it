@@ -5,6 +5,7 @@ if (($_SESSION['rol'] ?? '') !== 'admin') {
     exit('Acceso restringido.');
 }
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 
 $_SESSION['catalogo_sap_csrf'] ??= bin2hex(random_bytes(32));
 $consultaCatalogo = 'SELECT codigo, denominacion, codigo_superior FROM ubicaciones_tecnicas_sap ORDER BY codigo';
@@ -55,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : 'UPDATE ubicaciones_tecnicas_sap SET denominacion = ?, codigo_superior = ? WHERE codigo = ?';
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute([$denominacion, $superior === '' ? null : $superior, $codigo]);
+                logCambioActividad($pdo,'CATALOGO_SAP_GUARDAR','ubicacion_sap',$codigo,$catalogo[$codigo]??[],['denominacion'=>$denominacion,'codigo_superior'=>$superior?:null],['denominacion','codigo_superior'],['modulo'=>'ORGANIZACION']);
                 $pdo->commit();
                 header('Location: ubicaciones_sap_catalogo.php?guardado=1&codigo=' . rawurlencode($codigo), true, 303);
                 exit;

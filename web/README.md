@@ -1,6 +1,6 @@
 # Inventario IT: instalación y mantenimiento de la aplicación web
 
-Revisado el **12 de diciembre de 2026**.
+Revisado el **13 de diciembre de 2026**.
 
 El [README principal](../README.md) describe las funciones, roles y actualización del servidor. El [manual integrado](manual_usuario.php) explica las tareas de usuario. Este documento reúne las rutas de archivos, preparación del esquema, copias de seguridad y pruebas para mantener el despliegue.
 
@@ -35,6 +35,14 @@ En una actualización con el volumen de código montado basta normalmente con de
 Los scripts de inicialización de `db/` se ejecutan sobre un volumen vacío. No vuelvas a importar el esquema inicial en una base existente para actualizarla. El repositorio no crea por defecto una cuenta administradora activa ni instala automáticamente la base de Portátiles formación; consulta el [README de ese módulo](../laptop-loans/README.md).
 
 ### Preparar las funciones recientes
+
+Antes de realizar cambios con esta versión, prepara la auditoría en el servidor:
+
+```sh
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
+```
+
+No cambia la política inicial (sin archivado) ni elimina eventos. Después:
 
 1. Abre Administración → Ubicaciones → Equivalencias SAP. Se preparan las equivalencias, secciones por departamento, ramas locales, exclusiones y contactos telefónicos.
 2. Abre los catálogos de departamentos y secciones: los campos opcionales de correo y extensión se añaden si faltan.
@@ -71,6 +79,36 @@ La cuenta de conexión necesita permisos de creación y modificación de esquema
 En `ramas_extensiones`, una sección vacía identifica el contacto del departamento en esa ubicación. Un valor de extensión vacío guardado desde el árbol indica explícitamente que la rama no tiene extensión. Las correcciones conservan estos contactos y detectan fusiones con extensiones incompatibles. Al crear una nueva entrada del catálogo por renombrado se conservan correo y extensión anteriores.
 
 El árbol permite guardar equivalencias sin cambiar nombres o adoptar las denominaciones SAP. La adopción de nombres está marcada inicialmente: renombra el departamento en esa ubicación y la sección del grupo elegido si hay sección SAP. Las secciones propias pueden mantenerse sin código SAP. Los borrados por rama exigen traslado si hay contenido, conservan las ramas homónimas de otros ámbitos y no eliminan el catálogo SAP.
+
+## Editor de planos de red
+
+`plano_red.php` muestra dos planos independientes: `intranet` e `internet`. La interfaz utiliza HTML/SVG y recursos locales (`assets/plano_red.css` y `assets/js/plano_red.js`); no depende de un editor externo ni envía el plano a servicios de terceros.
+
+El helper `includes/plano_red.php` crea `planos_red` con una fila por infraestructura. Cada fila almacena el documento de elementos/conexiones, una versión y los datos de última modificación. Las filas iniciales están vacías. Abrir la pantalla no importa ni deduce cableado desde las IP o desde el SVG anterior.
+
+| Operación | Comportamiento |
+| --- | --- |
+| Consulta | Disponible a cuentas autenticadas; filtros, zoom, detalle y enlaces a fichas. |
+| Edición | Rol Administrador comprobado en la base; las cuentas con permiso de superusuario también conservan ese rol base. |
+| Inventario | Vínculo opcional por ID de equipo, mostrando etiqueta, hostname e IP registradas al cargar. La búsqueda devuelve hasta 30 resultados y no incluye datos del directorio privado. |
+| Posiciones | Arrastre, flechas de teclado, coordenadas en formulario o distribución automática. |
+| Conexiones | Extremos del mismo plano, puertos opcionales y medio cobre/fibra/Wi-Fi/otro. |
+| Guardado | POST JSON con CSRF, validación, transacción, revisión de versión y auditoría `PLANO_RED_GUARDAR`. |
+
+`plano_red_api.php` ofrece lectura del plano, búsqueda de equipos para edición y guardado. Un documento admite hasta 500 elementos y 1000 conexiones; la petición de guardado admite hasta 1 MiB. Se rechazan identificadores repetidos, racks externos al plano, puertos duplicados, coordenadas fuera de rango y equipos vinculados que ya no existan. Un mismo equipo solo aparece una vez en cada plano. Los conflictos de versión devuelven HTTP 409 sin sustituir el documento vigente.
+
+**Guardar plano** es explícito; los cambios temporales y el historial de deshacer viven en la pestaña hasta guardar o salir. Ante un error de guardado se conservan en pantalla. El editor no realiza sondeos, descubrimiento de dispositivos ni comprobaciones de disponibilidad de red.
+
+`plano_red_referencia.php` conserva la vista del dibujo anterior. Mantén su archivo `assets/plano_racks_zona.drawio.svg` en el servidor si lo utilizas; si falta, se muestra un aviso y el editor sigue funcionando. La nueva topología se construye en el editor usando el dibujo como referencia.
+
+Al desplegar, incluye los PHP nuevos, el helper, el JS y el CSS; no basta con sustituir `plano_red.php`. No se necesita un comando de provisión específico: el esquema se crea al abrir la pantalla con los permisos habituales de creación de tablas. Las copias de `inventario_it` incluyen los planos.
+
+Pruebas con tablas temporales y verificación HTTP sin guardar documentos reales:
+
+```sh
+docker exec inventario_php php /var/www/html/tests/plano_red_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/plano_red_http_test.php TIP_ADMINISTRADORA
+```
 
 ## Directorio privado y cuentas
 
@@ -139,3 +177,65 @@ docker exec --user www-data inventario_php php /var/www/html/tests/directorio_ti
 ```
 
 La prueba HTTP realiza consultas a la aplicación y puede generar sus registros normales de auditoría. Los scripts de pruebas y de provisión rechazan el acceso HTTP.
+
+## Mantenimiento de auditoría
+
+`includes/logger.php` inserta eventos sin ejecutar DDL. `ensureActividadLogsSchema` solo debe invocarse fuera de transacciones; el comando de preparación y las pantallas de consulta preparan el esquema explícitamente. Las operaciones auditadas incorporan su evento antes del commit; las lecturas e incidencias informativas disponen de respaldo en el log técnico PHP si falla la tabla. El prefijo del respaldo es `AUDITORIA_RESPALDO` y el contenido también está saneado.
+
+`actividad_logs` incorpora `usuario_id`, `entidad`, `entidad_id`, `cambios`, `solicitud_id` y `visibilidad`. Los índices combinados cubren ámbito/fecha, actor/fecha, objeto y solicitud. La clasificación de los eventos antiguos se realiza al añadir `visibilidad`, conservando los valores originales. `directorio_tip_auditoria` conserva metadatos de petición, pero ningún valor personal de las fichas.
+
+`actividad_logs.php` muestra el ámbito operativo. `auditoria_seguridad.php` exige permiso de superusuario y combina eventos de seguridad con auditoría del directorio. La misma restricción se aplica a exportaciones y a la configuración; cambiar parámetros de URL no amplía los permisos. Los eventos antiguos se sanean al mostrarlos o exportarlos, sin alterar los originales en la base. El CSV neutraliza los valores que puedan interpretarse como fórmulas.
+
+`logs_politica` separa los días activos de operación y seguridad/directorio. Los dos valores empiezan en 0. `logs_mantenimiento.php` permite configurar la política y ejecutar lotes con reautenticación; **Archivo histórico** permite consultar `actividad_logs_archivo` y `directorio_tip_auditoria_archivo`. Cada lote bloquea la política, copia los eventos seleccionados y retira sus filas activas en la misma transacción; si hay conflicto se cancela el lote completo. No hay eliminación definitiva ni tarea programada por defecto. El archivo ocupa espacio en la misma base y debe conservarse en los backups.
+
+El comando de consola permite preparar, simular o archivar. `--archivar` procesa un lote por defecto, con máximo 1000 eventos por fuente. `--lotes=N` permite entre 1 y 100 ejecuciones; `--simular` nunca mueve datos aunque aparezca junto a `--archivar`.
+
+```sh
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --simular
+docker exec inventario_php php /var/www/html/tests/logger_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/logs_http_test.php TIP_SUPERUSUARIO
+```
+
+Las pruebas de logger usan exclusivamente tablas temporales y eventos ficticios; comprueban secretos, diferencias de campos, rollback, partición de seguridad, intervalos de fecha y archivado. La prueba HTTP no cambia la política ni mueve eventos reales, aunque sus consultas y rechazos generan la auditoría normal de la aplicación.
+
+## Interfaz común de activos
+
+Altas, ediciones y fichas de equipos, teléfonos y SIM comparten `includes/asset_presentacion.php`, `assets/activos_ui.css` y `assets/js/activos_ui.js`. Se conservan los controles y las reglas de cada formulario; el script reorganiza sus bloques, añade navegación, errores enlazados, copiado y aviso de cambios pendientes. Los colores son semánticos y mantienen etiquetas textuales. PIN/PUK quedan enmascarados y se ocultan de nuevo a los 60 segundos o al cambiar de pestaña.
+
+`adjunto_descargar.php` requiere sesión, comprueba el activo y limita la ruta real a `uploads/adjuntos`, incluidos enlaces simbólicos. Envía descarga forzada; Ver conserva la apertura del navegador. Esta actualización visual no requiere cambios de esquema.
+
+Comprobación HTTP de las nueve pantallas, con una cuenta administradora existente y sin guardar activos:
+
+```bash
+docker exec --user www-data -i inventario_php php /var/www/html/tests/activos_ui_http_test.php A58656F
+```
+
+## Materiales y fungibles: stock y trazabilidad
+
+El módulo incorpora filtros por categoría, ubicación y estado, resumen de disponibilidad, formularios comunes, compatibilidad al crear y editar, imágenes validadas y movimientos de entrada/salida/ajuste. El stock se modifica exclusivamente mediante movimientos después del alta. Cada movimiento nuevo guarda la TIP de la sesión, destinatario opcional y saldo anterior/posterior. Los ajustes se almacenan como entrada o salida con motivo `[AJUSTE]`, conservando el esquema de tipos existente. Los registros antiguos no se rellenan con datos supuestos.
+
+**Actualización necesaria en cada servidor**, después de la copia de seguridad y de subir todos los archivos nuevos y modificados, antes de usar materiales:
+
+```bash
+docker exec inventario_php php /var/www/html/tools/materiales_preparar.php
+docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
+```
+
+Sin Docker, ejecuta `php tools/materiales_preparar.php` desde la carpeta web usando la configuración de ese servidor. El comando de materiales es repetible: añade `actor_tip`, `destinatario_tip`, `stock_antes` y `stock_despues` a `materiales_movimientos`, sin modificar existencias ni históricos. No reimportes el SQL inicial sobre una base en uso.
+
+Archivos del módulo: las seis páginas `material*.php`, `includes/materiales_servicio.php`, `includes/materiales_ui.php`, `includes/material_formulario.php`, `tools/materiales_preparar.php`, `assets/js/materiales_ui.js` y los componentes compartidos `includes/asset_presentacion.php`, `assets/js/activos_ui.js`, `assets/activos_ui.css`. Conserva `uploads/materiales` y la configuración del servidor. Recarga completamente después de actualizar.
+
+Las imágenes nuevas se validan por contenido real y dimensiones, se limitan a 5 MB y se almacenan con nombre aleatorio y extensión controlada. Las anteriores se conservan al reemplazarlas. Los formularios incorporan CSRF; stock, movimiento y auditoría se guardan en la misma transacción con bloqueo de fila.
+
+Pruebas:
+
+```bash
+docker exec inventario_php php /var/www/html/tests/materiales_test.php
+docker exec inventario_php php /var/www/html/tests/materiales_concurrencia_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/materiales_http_test.php A58656F
+```
+
+La prueba de servicio usa tablas temporales. La prueba concurrente crea y retira su propio material de prueba y usa auditoría temporal; verifica que dos salidas simultáneas con una unidad generen un solo movimiento. La prueba HTTP consulta pantallas y envía formularios inválidos sin guardar activos ni existencias.
+
+Los materiales admiten **Código ALFIL opcional** (hasta 50 caracteres), conservando ceros iniciales. Se puede crear o editar, consultar y copiar desde la ficha, y buscar/exportar desde el listado. Ejecuta de nuevo `tools/materiales_preparar.php` en cada servidor para añadir `materiales.numero_alfil`; los materiales existentes quedan sin código hasta que lo registres.

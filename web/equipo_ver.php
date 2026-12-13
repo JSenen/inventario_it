@@ -346,6 +346,8 @@ $stmtSustituido->execute([':id' => $id_equipo]);
 $sustituido = $stmtSustituido->fetch(PDO::FETCH_ASSOC);
 
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','view',$errores ?? []);
 ?>
 
 <div class="mt-4">
@@ -729,7 +731,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td>
                                         <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                             <?= htmlspecialchars($adjunto['original_name']) ?>
-                                        </a>
+                                        </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                                     </td>
                                     <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
                                     <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
@@ -816,4 +818,5 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
 </div>
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once __DIR__ . '/includes/footer.php'; ?>

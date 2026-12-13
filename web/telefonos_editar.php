@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
@@ -170,6 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             $pdo->beginTransaction();
+            $antesAuditoria=filaAuditoria($pdo,'telefonos',(int)$id,true);
 
             // 1) Actualizar datos del teléfono
             $stmtUpd = $pdo->prepare("
@@ -312,6 +314,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Caso D: había SIM y se deja la misma -> no hacemos nada en relaciones
             // (ya cubierto: no entra en ninguna de las condiciones anteriores)
 
+            auditarFilaActual($pdo,'EDITAR_TELEFONO','telefonos',(int)$id,$antesAuditoria);
+            if ((string)$sim_id_actual!==(string)$sim_id_nueva) logCambioActividad($pdo,'CAMBIAR_SIM_TELEFONO','telefonos',(int)$id,['sim_id'=>$sim_id_actual],['sim_id'=>$sim_id_nueva],['sim_id'],['modulo'=>'TELEFONIA']);
             $pdo->commit();
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
@@ -348,6 +352,8 @@ $adjuntosTelefono = listEntityAttachments($pdo, 'telefono', $id);
 
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('telefono','edit',$errores ?? []);
 ?>
 
 <div class="container mt-4">
@@ -552,7 +558,7 @@ require_once 'includes/header.php';
                                         <td>
                                             <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                                 <?= htmlspecialchars($adjunto['original_name']) ?>
-                                            </a>
+                                            </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                                         </td>
                                         <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
                                         <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
@@ -648,4 +654,5 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php require __DIR__ . '/includes/secciones_departamento_form.php'; ?>
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

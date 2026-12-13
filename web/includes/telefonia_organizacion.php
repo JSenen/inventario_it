@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/logger.php';
 
 function ensureTelefoniaOrganizacionSchema(PDO $pdo): void
 {
@@ -23,8 +24,15 @@ function validarExtensionOrganizacion($valor): ?string
 function guardarExtensionRama(PDO $pdo, array $grupo, string $nivel, $valor): void
 {
     if (!in_array($nivel, ['departamento','seccion'], true) || $grupo['departamento'] === '' || ($nivel === 'seccion' && $grupo['seccion'] === '')) throw new InvalidArgumentException('Elige un departamento o sección existente.');
-    $stmt = $pdo->prepare('INSERT INTO ramas_extensiones (ubicacion, departamento, seccion, extension) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE extension=VALUES(extension)');
-    $stmt->execute([$grupo['ubicacion'], $grupo['departamento'], $nivel === 'departamento' ? '' : $grupo['seccion'], validarExtensionOrganizacion($valor)]);
+    $extension=validarExtensionOrganizacion($valor);$seccion=$nivel==='departamento'?'':$grupo['seccion'];
+    $propia=!$pdo->inTransaction();if ($propia) $pdo->beginTransaction();
+    try {
+        $stmt=$pdo->prepare('SELECT extension FROM ramas_extensiones WHERE ubicacion=? AND departamento=? AND seccion=? FOR UPDATE');$stmt->execute([$grupo['ubicacion'],$grupo['departamento'],$seccion]);$anterior=$stmt->fetchColumn();
+        $stmt=$pdo->prepare('INSERT INTO ramas_extensiones (ubicacion, departamento, seccion, extension) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE extension=VALUES(extension)');$stmt->execute([$grupo['ubicacion'],$grupo['departamento'],$seccion,$extension]);
+        logCambioActividad($pdo,'EXTENSION_RAMA','rama',hash('sha256',serialize([$grupo['ubicacion'],$grupo['departamento'],$seccion])),['extension'=>$anterior===false?null:$anterior],['extension'=>$extension],['extension'],['modulo'=>'ORGANIZACION']);
+        if ($propia) $pdo->commit();
+    } catch (Throwable $e) { if ($propia&&$pdo->inTransaction()) $pdo->rollBack();throw $e; }
+
 }
 
 function validarCorreoOrganizacion($valor): ?string

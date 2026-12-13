@@ -65,6 +65,8 @@ $nombreSeccion = $dispositivoActual['seccion'] ?? null;
 ) : [null, null];
 
 require_once 'includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('sim','view',$errores ?? []);
 ?>
 
 <div class="container mt-4">
@@ -123,8 +125,8 @@ require_once 'includes/header.php';
         <tr><th>ICCID</th> <td><?= htmlspecialchars($sim['iccid']) ?></td></tr>
         <tr><th>Operador</th> <td><?= htmlspecialchars($sim['operador']) ?></td></tr>
         <!-- <tr><th>Tarifa</th> <td><?= htmlspecialchars($sim['tarifa']) ?></td></tr> -->
-        <tr><th>PIN</th> <td><?= htmlspecialchars($sim['pin'] ?: '-') ?></td></tr>
-        <tr><th>PUK</th> <td><?= htmlspecialchars($sim['puk'] ?: '-') ?></td></tr>
+        <tr><th>PIN</th> <td><?= secretoActivo('PIN',$sim['pin'] ?? null) ?></td></tr>
+        <tr><th>PUK</th> <td><?= secretoActivo('PUK',$sim['puk'] ?? null) ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
         <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
@@ -201,7 +203,7 @@ require_once 'includes/header.php';
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
                             <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                 <?= htmlspecialchars($adjunto['original_name']) ?>
-                            </a>
+                            </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                             <span class="text-muted small"><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></span>
                         </li>
                     <?php endforeach; ?>
@@ -212,4 +214,5 @@ require_once 'includes/header.php';
 
 </div>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php cerrarPresentacionActivo();
+require_once 'includes/footer.php'; ?>

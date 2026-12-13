@@ -1,6 +1,8 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config.php';
+require __DIR__.'/fixtures_logs.php';
+prepararLogsTemporales($pdo);
 require __DIR__ . '/../includes/directorio_tip.php';
 require __DIR__ . '/../includes/admin_datos.php';
 function comprobarTip(bool $valor, string $mensaje): void { if (!$valor) throw new RuntimeException($mensaje); }
@@ -8,7 +10,6 @@ function comprobarTip(bool $valor, string $mensaje): void { if (!$valor) throw n
 $pdo->exec("CREATE TEMPORARY TABLE usuarios (id INT PRIMARY KEY, rol VARCHAR(20)) ENGINE=InnoDB");
 $pdo->exec('CREATE TEMPORARY TABLE directorio_tip_accesos (usuario_id INT PRIMARY KEY) ENGINE=InnoDB');
 $pdo->exec("CREATE TEMPORARY TABLE directorio_tip (tip VARCHAR(20) COLLATE utf8mb4_bin PRIMARY KEY, rango VARCHAR(100), nombre VARCHAR(100), apellidos VARCHAR(150), correo VARCHAR(150), movil VARCHAR(30), extension VARCHAR(20)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-$pdo->exec('CREATE TEMPORARY TABLE directorio_tip_auditoria (usuario_id INT, accion VARCHAR(20), tip VARCHAR(20)) ENGINE=InnoDB');
 $pdo->exec("INSERT INTO usuarios VALUES (1,'admin'), (2,'admin'), (3,'usuario')");
 $pdo->exec('INSERT INTO directorio_tip_accesos VALUES (1),(3)');
 comprobarTip(!puedeDirectorioTip($pdo, 0), 'Acceso anónimo permitido');

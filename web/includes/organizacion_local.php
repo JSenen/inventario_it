@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/logger.php';
 
 /** Planifica el cambio completo antes de escribir para detectar fusiones incompatibles. */
 function planificarEquivalenciasLocales(array $filas, array $origen, string $nivel, string $nombre): array
@@ -151,6 +152,8 @@ function renombrarRamaLocal(PDO $pdo, array $origen, string $nivel, string $nomb
             JOIN secciones s ON UPPER(TRIM(s.nombre)) COLLATE utf8mb4_bin = UPPER(TRIM(e.seccion)) COLLATE utf8mb4_bin
             WHERE d.secciones_configuradas = 1 AND $dondeTelefonos");
         $stmt->execute($valoresDestino);
+        logActividad($pdo,'RENOMBRAR_RAMA','Corrección de '.$nivel.' en '.$origen['ubicacion'].' / '.$origen['departamento'].' / '.$origen['seccion'],
+            ['modulo'=>'ORGANIZACION','entidad'=>'rama','entidad_id'=>hash('sha256',serialize($origen)), 'cambios'=>[$nivel=>['antes'=>$origen[$nivel],'despues'=>$nombreClave]]]);
         if ($transaccionPropia) $pdo->commit();
     } catch (Throwable $e) {
         if ($transaccionPropia) $pdo->rollBack();
@@ -196,6 +199,7 @@ function crearSeccionLocal(PDO $pdo, array $grupo, string $nombre): void
         $stmt->execute([$grupo['ubicacion'], $grupo['departamento'], claveSeccionInventario($nombre)]);
         $stmt = $pdo->prepare('DELETE FROM secciones_excluidas WHERE ubicacion=? AND departamento=? AND seccion=?');
         $stmt->execute([$grupo['ubicacion'], $grupo['departamento'], claveSeccionInventario($nombre)]);
+        logActividad($pdo,'CREAR_SECCION_LOCAL','Sección propia en '.$grupo['ubicacion'].' / '.$grupo['departamento'],['modulo'=>'ORGANIZACION','entidad'=>'seccion_local','entidad_id'=>hash('sha256',serialize($grupo)), 'cambios'=>['seccion'=>['antes'=>null,'despues'=>claveSeccionInventario($nombre)]]]);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -205,8 +209,11 @@ function crearSeccionLocal(PDO $pdo, array $grupo, string $nombre): void
 
 function confirmarOrganizacionSap(PDO $pdo, array $grupo, string $dep, ?string $sec, array $catalogo, bool $usarNombres): void
 {
+    $grupoOriginal=$grupo;
     $pdo->beginTransaction();
     try {
+        $stmt=$pdo->prepare('SELECT departamento_sap,seccion_sap FROM equivalencias_sap WHERE ubicacion=? AND departamento=? AND seccion=? FOR UPDATE');
+        $stmt->execute([$grupo['ubicacion'],$grupo['departamento'],$grupo['seccion']]);$anterior=$stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         $stmt = $pdo->prepare('INSERT INTO equivalencias_sap (ubicacion, departamento, seccion, departamento_sap, seccion_sap) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE departamento_sap = VALUES(departamento_sap), seccion_sap = VALUES(seccion_sap)');
         $stmt->execute([$grupo['ubicacion'], $grupo['departamento'], $grupo['seccion'], $dep, $sec]);
         if ($usarNombres) {
@@ -217,6 +224,7 @@ function confirmarOrganizacionSap(PDO $pdo, array $grupo, string $dep, ?string $
             }
             renombrarRamaLocal($pdo, $grupo, 'departamento', $catalogo[$dep]['denominacion']);
         }
+        logActividad($pdo,'CONFIRMAR_EQUIVALENCIA_SAP','Equivalencia confirmada en '.$grupo['ubicacion'].' / '.$grupo['departamento'],['modulo'=>'ORGANIZACION','entidad'=>'equivalencia_sap','entidad_id'=>hash('sha256',serialize($grupoOriginal)), 'cambios'=>['departamento_sap'=>['antes'=>$anterior['departamento_sap']??null,'despues'=>$dep],'seccion_sap'=>['antes'=>$anterior['seccion_sap']??null,'despues'=>$sec],'adoptar_nombres'=>$usarNombres]]);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -261,6 +269,7 @@ function eliminarSeccionLocal(PDO $pdo, array $origen, ?array $destino = null): 
         }
         $stmt = $pdo->prepare('INSERT IGNORE INTO secciones_excluidas (ubicacion, departamento, seccion) VALUES (?, ?, ?)');
         $stmt->execute($valores);
+        logActividad($pdo,'ELIMINAR_SECCION_LOCAL','Retirada de '.$origen['ubicacion'].' / '.$origen['departamento'].' / '.$origen['seccion'],['modulo'=>'ORGANIZACION','entidad'=>'rama','entidad_id'=>hash('sha256',serialize($origen)), 'cambios'=>['seccion_origen'=>$origen['seccion'],'seccion_destino'=>$destino['seccion']??null,'equipos_trasladados'=>count($equipos),'telefonos_trasladados'=>count($telefonos)]]);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -329,9 +338,22 @@ function eliminarDepartamentoLocal(PDO $pdo, array $origen, ?array $destino = nu
         }
         $stmt = $pdo->prepare('INSERT IGNORE INTO departamentos_excluidos (ubicacion, departamento) VALUES (?, ?)');
         $stmt->execute($valores);
+        logActividad($pdo,'ELIMINAR_DEPARTAMENTO_LOCAL','Retirada del departamento en '.$origen['ubicacion'],['modulo'=>'ORGANIZACION','entidad'=>'rama','entidad_id'=>hash('sha256',serialize($origen)), 'cambios'=>['departamento'=>['antes'=>$origen['departamento'],'despues'=>$destino['departamento']??null]]]);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
+}
+
+function quitarEquivalenciaLocal(PDO $pdo,array $grupo): void
+{
+    $pdo->beginTransaction();
+    try {
+        $valores=[$grupo['ubicacion'],$grupo['departamento'],$grupo['seccion']];
+        $stmt=$pdo->prepare('SELECT departamento_sap,seccion_sap FROM equivalencias_sap WHERE ubicacion=? AND departamento=? AND seccion=? FOR UPDATE');$stmt->execute($valores);$antes=$stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $stmt=$pdo->prepare('DELETE FROM equivalencias_sap WHERE ubicacion=? AND departamento=? AND seccion=?');$stmt->execute($valores);
+        logCambioActividad($pdo,'QUITAR_EQUIVALENCIA_SAP','equivalencia_sap',hash('sha256',serialize($valores)),$antes,[],['departamento_sap','seccion_sap'],['modulo'=>'ORGANIZACION']);
+        $pdo->commit();
+    } catch (Throwable $e) { $pdo->rollBack();throw $e; }
 }

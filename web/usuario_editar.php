@@ -27,7 +27,7 @@ $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? null;
-    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { logActividad($pdo,'CSRF_RECHAZADO','Formulario rechazado por sesión o token no válido.',['modulo'=>'AUTH','nivel'=>'SECURITY']); http_response_code(403); exit('Formulario no válido.'); }
     if (!in_array($_POST['rol'] ?? 'usuario', ['admin','usuario'], true)) { http_response_code(400); exit('Rol no válido.'); }
     try {
         $super = puedeDirectorioTip($pdo) ? isset($_POST['superusuario']) : null;

@@ -187,6 +187,7 @@ CREATE TABLE pc_monitores (
 -- Tabla principal de material / fungibles
 CREATE TABLE materiales (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    numero_alfil VARCHAR(50) NULL,
     referencia     VARCHAR(50)  NOT NULL,
     descripcion    VARCHAR(255) NOT NULL,
     categoria      VARCHAR(50)  NOT NULL,
@@ -206,6 +207,10 @@ CREATE TABLE materiales (
 CREATE TABLE materiales_movimientos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     material_id INT NOT NULL,
+    actor_tip VARCHAR(100) NULL,
+    destinatario_tip VARCHAR(100) NULL,
+    stock_antes INT NULL,
+    stock_despues INT NULL,
     fecha       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     tipo        ENUM('ENTRADA','SALIDA') NOT NULL,
     cantidad    INT NOT NULL,

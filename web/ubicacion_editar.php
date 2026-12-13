@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/ubicaciones_schema.php';
 
 ensureUbicacionesSchema($pdo);
@@ -30,13 +31,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errores) {
-        $stmtUp = $pdo->prepare(
-            "UPDATE ubicaciones SET nombre = ?, descripcion = ?, ubicacion_tecnica_sap = ? WHERE id = ?"
-        );
-        $stmtUp->execute([$nombre, $descripcion ?: null, $ubicacionTecnicaSap === '' ? null : $ubicacionTecnicaSap, $id]);
+        try {
+        ejecutarCatalogoAuditado($pdo, 'ubicaciones', $id, "UPDATE ubicaciones SET nombre = ?, descripcion = ?, ubicacion_tecnica_sap = ? WHERE id = ?", [$nombre, $descripcion ?: null, $ubicacionTecnicaSap === '' ? null : $ubicacionTecnicaSap, $id], 'EDITAR_UBICACION');
 
         header("Location: admin_catalogos.php?tab=ubicaciones");
         exit;
+        } catch (Throwable $e) { $errores[]='No se pudo guardar el cambio. La operación se ha cancelado; revisa la conexión y la auditoría.'; }
     }
 }
 ?>

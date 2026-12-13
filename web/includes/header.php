@@ -508,7 +508,7 @@ $adminTab = strtolower((string)($_GET['tab'] ?? ''));
 
 $isDashboard = ($currentPage === 'dashboard.php');
 $isEquipos = ($currentPage === 'index.php') || str_starts_with($currentPage, 'equipo_');
-$isRedes = in_array($currentPage, ['redes.php', 'redes_gestion.php', 'buscar_ip.php', 'plano_red.php'], true);
+$isRedes = in_array($currentPage, ['redes.php', 'redes_gestion.php', 'buscar_ip.php', 'plano_red.php', 'plano_red_referencia.php'], true);
 $isMoviles = in_array($currentPage, ['telefonos.php', 'sims.php'], true)
     || str_starts_with($currentPage, 'telefono_')
     || str_starts_with($currentPage, 'ficheros_')
@@ -520,7 +520,7 @@ $isManual = ($currentPage === 'manual_usuario.php');
 $isUsuarioAsociado = ($currentPage === 'usuario_asociado.php');
 $isAdmin = in_array($currentPage, ['admin_catalogos.php', 'verificaciones_reportes.php', 'admin_datos.php', 'directorio_tip.php'], true);
 $isRecibos = in_array($currentPage, ['renovaciones.php', 'movimientos.php', 'traslados_sap.php', 'recibo_movimiento.php', 'recibo_renovacion.php', 'recibo_renovacion_telefono.php'], true);
-$isLogs = ($currentPage === 'actividad_logs.php');
+$isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php','logs_mantenimiento.php'],true);
 ?>
 
     <!--
@@ -644,7 +644,8 @@ $isLogs = ($currentPage === 'actividad_logs.php');
         </li>
         <?php if (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin'): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $isLogs ? 'active' : '' ?>" href="actividad_logs.php">📝 Logs</a>
+                <a class="nav-link <?= $isLogs ? 'active' : '' ?>" href="actividad_logs.php">📝 Actividad</a>
+                <?php if ($puedeVerDirectorioTip): ?><a class="nav-link <?= $currentPage==='auditoria_seguridad.php'?'active':'' ?>" href="auditoria_seguridad.php">🔒 Auditoría de seguridad</a><?php endif; ?>
             </li>
         <?php endif; ?>
     </ul>

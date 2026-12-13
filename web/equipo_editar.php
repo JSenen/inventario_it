@@ -415,6 +415,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     ensureTrasladosSapSchema($pdo);
                     $pdo->beginTransaction();
+                    $antesAuditoria = filaAuditoria($pdo,'equipos',(int)$id_equipo,true);
                     $stmtOrigenSap = $pdo->prepare("
                         SELECT estado, ubicacion, departamento, seccion_id FROM equipos WHERE id = ? FOR UPDATE
                     ");
@@ -712,8 +713,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'numero_alfil' => $numero_alfil,
                 ]
             );
+            auditarFilaActual($pdo,'EDITAR_EQUIPO','equipos',(int)$id_equipo,$antesAuditoria);
             $pdo->commit();
-            logActividad($pdo, 'EDITAR_EQUIPO', 'Equipo editado: ID=' . $id);
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
                 ? array_map('intval', $_POST['borrar_adjuntos'])
@@ -844,7 +845,9 @@ $mac_val = $ipRow['mac'] ?? '';
 $red_sel = $ipRow['red_id'] ?? '';
 $adjuntosEquipo = listEntityAttachments($pdo, 'equipo', $id_equipo);
 
-require_once __DIR__ . '/includes/header.php'; 
+require_once __DIR__ . '/includes/header.php';
+require_once __DIR__.'/includes/asset_presentacion.php';
+iniciarPresentacionActivo('equipo','edit',$errores ?? []);
 ?>
 
 
@@ -1346,7 +1349,7 @@ $imagenSeleccionada = $_POST['imagen_existente']
                                 <td>
                                     <a href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">
                                         <?= htmlspecialchars($adjunto['original_name']) ?>
-                                    </a>
+                                    </a> <span class="d-inline-flex gap-1 ms-2"><a class="btn btn-sm btn-outline-secondary" href="<?= htmlspecialchars($adjunto['file_path']) ?>" target="_blank" rel="noopener">Ver</a><a class="btn btn-sm btn-outline-primary" href="adjunto_descargar.php?id=<?= (int)$adjunto['id'] ?>">Descargar</a></span>
                                 </td>
                                 <td><?= htmlspecialchars(formatAttachmentSize((int)($adjunto['file_size'] ?? 0))) ?></td>
                                 <td><?= htmlspecialchars($adjunto['created_at'] ?? '') ?></td>
@@ -2012,4 +2015,5 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <?php
 require __DIR__ . '/includes/secciones_departamento_form.php';
+cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';

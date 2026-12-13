@@ -1,11 +1,12 @@
 <?php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../config.php';
+require __DIR__.'/fixtures_logs.php';
+prepararLogsTemporales($pdo);
 require __DIR__ . '/../includes/cuentas_seguridad.php';
 function cuentaCheck($condicion, string $mensaje): void { if (!$condicion) throw new RuntimeException($mensaje); }
 $pdo->exec('CREATE TEMPORARY TABLE usuarios (id INT PRIMARY KEY, tip VARCHAR(20), rol VARCHAR(20), password_hash VARCHAR(255)) ENGINE=InnoDB');
 $pdo->exec('CREATE TEMPORARY TABLE directorio_tip_accesos (usuario_id INT PRIMARY KEY) ENGINE=InnoDB');
-$pdo->exec('CREATE TEMPORARY TABLE directorio_tip_auditoria (usuario_id INT, accion VARCHAR(20), tip VARCHAR(20)) ENGINE=InnoDB');
 $stmt=$pdo->prepare('INSERT INTO usuarios VALUES (?,?,?,?)');
 foreach ([1,2,3] as $id) $stmt->execute([$id,'PRUEBA-'.$id,'admin',hash('sha3-256','ClaveInicial123')]);
 $pdo->exec('INSERT INTO directorio_tip_accesos VALUES (1)');

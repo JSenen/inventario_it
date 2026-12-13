@@ -13,5 +13,10 @@ if (count($usuarios) !== 1 || $usuarios[0]['rol'] !== 'admin') { fwrite(STDERR, 
 ensureDirectorioTipSchema($pdo);
 $revocar = array_key_exists('revocar', $opciones);
 $stmt = $pdo->prepare($revocar ? 'DELETE FROM directorio_tip_accesos WHERE usuario_id=?' : 'INSERT IGNORE INTO directorio_tip_accesos (usuario_id) VALUES (?)');
-$stmt->execute([$usuarios[0]['id']]);
+$pdo->beginTransaction();
+try {
+    $stmt->execute([$usuarios[0]['id']]);
+    if ($stmt->rowCount()>0) auditarDirectorioTip($pdo,$revocar?'REVOCAR_SUPER_CLI':'CONCEDER_SUPER_CLI',$tip);
+    $pdo->commit();
+} catch (Throwable $e) { $pdo->rollBack();throw $e; }
 echo $revocar ? "Permiso de directorio revocado.\n" : "Permiso de directorio concedido a la cuenta indicada.\n";

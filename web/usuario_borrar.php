@@ -9,7 +9,7 @@ if (tienePermisoDirectorioTip($pdo, $id) && !puedeDirectorioTip($pdo)) { http_re
 $_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? null;
-    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { http_response_code(403); exit('Formulario no válido.'); }
+    if (!is_string($csrf) || !hash_equals($_SESSION['usuarios_csrf'], $csrf)) { logActividad($pdo,'CSRF_RECHAZADO','Formulario rechazado por sesión o token no válido.',['modulo'=>'AUTH','nivel'=>'SECURITY']); http_response_code(403); exit('Formulario no válido.'); }
     if ($id === (int)$_SESSION['usuario_id']) { http_response_code(400); exit('No puedes eliminar tu propia cuenta.'); }
     try { eliminarCuentaInventario($pdo, $id); }
     catch (InvalidArgumentException | RuntimeException $e) { http_response_code(403); exit('No se puede eliminar esta cuenta.'); }

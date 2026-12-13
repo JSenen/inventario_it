@@ -1,322 +1,76 @@
 <?php
-require_once 'auth.php';
-require_once 'config.php';
-require_once __DIR__ . '/includes/logger.php';
-
-if (($_SESSION['rol'] ?? '') !== 'admin') {
-    http_response_code(403);
-    exit('Acceso denegado');
-}
-
-ensureActividadLogsSchema($pdo);
-
-$f_q          = trim($_GET['q'] ?? '');
-$f_usuario    = trim($_GET['usuario'] ?? '');
-$f_accion     = trim($_GET['accion'] ?? '');
-$f_modulo     = trim($_GET['modulo'] ?? '');
-$f_nivel      = strtoupper(trim($_GET['nivel'] ?? ''));
-$f_desde      = trim($_GET['desde'] ?? '');
-$f_hasta      = trim($_GET['hasta'] ?? '');
-$f_limit      = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
-$f_limit      = max(20, min(200, $f_limit));
-$page         = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-$page         = max(1, $page);
-$offset       = ($page - 1) * $f_limit;
-
-$where = [];
-$params = [];
-
-if ($f_q !== '') {
-    $where[] = "(
-        l.accion LIKE :q
-        OR l.detalles LIKE :q
-        OR l.usuario_tip LIKE :q
-        OR l.ip LIKE :q
-        OR COALESCE(l.ruta, '') LIKE :q
-        OR COALESCE(l.user_agent, '') LIKE :q
-    )";
-    $params[':q'] = '%' . $f_q . '%';
-}
-if ($f_usuario !== '') {
-    $where[] = 'l.usuario_tip = :usuario';
-    $params[':usuario'] = $f_usuario;
-}
-if ($f_accion !== '') {
-    $where[] = 'l.accion = :accion';
-    $params[':accion'] = $f_accion;
-}
-if ($f_modulo !== '') {
-    $where[] = 'COALESCE(l.modulo, \'\') = :modulo';
-    $params[':modulo'] = $f_modulo;
-}
-if ($f_nivel !== '' && in_array($f_nivel, ['INFO', 'WARN', 'ERROR', 'SECURITY'], true)) {
-    $where[] = 'COALESCE(l.nivel, \'INFO\') = :nivel';
-    $params[':nivel'] = $f_nivel;
-}
-if ($f_desde !== '') {
-    $where[] = 'DATE(l.creado_en) >= :desde';
-    $params[':desde'] = $f_desde;
-}
-if ($f_hasta !== '') {
-    $where[] = 'DATE(l.creado_en) <= :hasta';
-    $params[':hasta'] = $f_hasta;
-}
-
-$whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
-
-$sqlCount = "SELECT COUNT(*) FROM actividad_logs l $whereSql";
-$stmtCount = $pdo->prepare($sqlCount);
-foreach ($params as $k => $v) {
-    $stmtCount->bindValue($k, $v, PDO::PARAM_STR);
-}
-$stmtCount->execute();
-$total = (int)$stmtCount->fetchColumn();
-$totalPages = max(1, (int)ceil($total / $f_limit));
-if ($page > $totalPages) {
-    $page = $totalPages;
-    $offset = ($page - 1) * $f_limit;
-}
-
-$sqlLogs = "
-    SELECT
-        l.id,
-        l.usuario_tip,
-        l.accion,
-        COALESCE(l.modulo, 'GENERAL') AS modulo,
-        COALESCE(l.nivel, 'INFO') AS nivel,
-        l.detalles,
-        l.ip,
-        l.ruta,
-        l.metodo,
-        l.user_agent,
-        l.creado_en
-    FROM actividad_logs l
-    $whereSql
-    ORDER BY l.id DESC
-    LIMIT :limit OFFSET :offset
-";
-$stmtLogs = $pdo->prepare($sqlLogs);
-foreach ($params as $k => $v) {
-    $stmtLogs->bindValue($k, $v, PDO::PARAM_STR);
-}
-$stmtLogs->bindValue(':limit', $f_limit, PDO::PARAM_INT);
-$stmtLogs->bindValue(':offset', $offset, PDO::PARAM_INT);
-$stmtLogs->execute();
-$logs = $stmtLogs->fetchAll(PDO::FETCH_ASSOC);
-
-$usuarios = $pdo->query("SELECT usuario_tip, COUNT(*) c FROM actividad_logs GROUP BY usuario_tip ORDER BY usuario_tip ASC LIMIT 300")->fetchAll(PDO::FETCH_ASSOC);
-$acciones = $pdo->query("SELECT accion FROM actividad_logs GROUP BY accion ORDER BY MAX(id) DESC LIMIT 300")->fetchAll(PDO::FETCH_COLUMN);
-$modulos  = $pdo->query("SELECT COALESCE(modulo, 'GENERAL') AS modulo FROM actividad_logs GROUP BY COALESCE(modulo, 'GENERAL') ORDER BY modulo ASC LIMIT 200")->fetchAll(PDO::FETCH_COLUMN);
-
-$stats = $pdo->query("
-    SELECT
-        COUNT(*) AS total,
-        SUM(DATE(creado_en) = CURDATE()) AS hoy,
-        SUM(creado_en >= DATE_SUB(NOW(), INTERVAL 7 DAY)) AS semana,
-        SUM(COALESCE(nivel, 'INFO') = 'ERROR') AS errores,
-        COUNT(DISTINCT usuario_tip) AS usuarios
-    FROM actividad_logs
-")->fetch(PDO::FETCH_ASSOC);
-
-function badgeNivel(string $nivel): string
-{
-    $n = strtoupper($nivel);
-    if ($n === 'ERROR') {
-        return 'danger';
+require 'auth.php';
+require __DIR__.'/config.php';
+require __DIR__.'/includes/logs_consulta.php';
+header('Cache-Control: no-store, private');
+header('Referrer-Policy: no-referrer');
+$seguridad=isset($vistaSeguridad) && $vistaSeguridad===true;
+$puedePrivado=puedeDirectorioTip($pdo);
+$stmt=$pdo->prepare("SELECT 1 FROM usuarios WHERE id=? AND rol='admin'");$stmt->execute([(int)$_SESSION['usuario_id']]);
+if (!$stmt->fetchColumn() || ($seguridad && !$puedePrivado)) { logActividad($pdo,'ACCESO_LOGS_DENEGADO','Consulta de auditoría sin permiso.',['modulo'=>'AUTH','nivel'=>'SECURITY']);http_response_code(403);exit('Acceso restringido.'); }
+ensureLogsMantenimientoSchema($pdo);
+$archivo=($_GET['archivo']??'')==='1';
+if ($archivo && !array_key_exists('desde',$_GET)) $_GET['desde']='';
+$error=null;
+try { $f=logsFiltros($_GET); } catch (InvalidArgumentException $e) { $error=$e->getMessage();$f=logsFiltros([]); }
+$ruta=$seguridad?'auditoria_seguridad.php':'actividad_logs.php';
+if (isset($_GET['csv']) && !$error) {
+    [$where,$parametros]=logsWhere($f);$fuente=logsFuente($seguridad,$archivo);
+    auditarDirectorioTip($pdo,$seguridad?'EXPORTAR_SEGURIDAD':'EXPORTAR_ACTIVIDAD');
+    $stmt=$pdo->prepare("SELECT * FROM $fuente $where ORDER BY creado_en DESC,orden_id DESC,fuente DESC LIMIT 10000");$stmt->execute($parametros);
+    header('Content-Type: text/csv; charset=utf-8');header('Content-Disposition: attachment; filename="'.($seguridad?'auditoria_seguridad':'actividad').'.csv"');
+    $salida=fopen('php://output','w');fwrite($salida,"\xEF\xBB\xBF");
+    $campos=['id','creado_en','usuario_tip','modulo','nivel','accion','entidad','entidad_id','detalles','cambios','ip','ruta','solicitud_id'];fputcsv($salida,$campos);
+    while ($fila=$stmt->fetch(PDO::FETCH_ASSOC)) {
+        $fila=logsRegistroSeguro($fila);$valores=[];
+        foreach ($campos as $campo) { $valor=(string)($fila[$campo]??'');$valores[]=preg_match('/\A[\p{Z}\s\x{FEFF}]*[=+@\-]/u',$valor)?"'".$valor:$valor; }
+        fputcsv($salida,$valores);
     }
-    if ($n === 'WARN') {
-        return 'warning';
-    }
-    if ($n === 'SECURITY') {
-        return 'dark';
-    }
-    return 'secondary';
+    fclose($salida);exit;
 }
-
-function buildPageLink(int $newPage): string
-{
-    $query = $_GET;
-    $query['page'] = $newPage;
-    return 'actividad_logs.php?' . http_build_query($query);
-}
-
-include 'includes/header.php';
+$resultado=consultarLogs($pdo,$f,$seguridad,$archivo);
+if ($seguridad) auditarDirectorioTip($pdo,'CONSULTAR_AUDITORIA');
+function logH($valor): string { return htmlspecialchars((string)($valor??''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); }
+function logUrl(array $extra=[]): string { global $ruta,$f,$archivo;return $ruta.'?'.http_build_query(array_merge($f,['archivo'=>$archivo?'1':'0'],$extra)); }
+require __DIR__.'/includes/header.php';
 ?>
-
-<div class="container mt-4 mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h4 mb-0">Registro de actividad</h2>
-        <div class="text-muted small">Total logs: <?= number_format((int)($stats['total'] ?? 0), 0, ',', '.') ?></div>
+<div class="container-fluid mt-4 mb-5">
+    <h2 class="h4"><?= $seguridad?'Auditoría de seguridad y directorio privado':'Registro de actividad operativa' ?></h2>
+    <p class="text-muted small"><?= $seguridad?'Acceso exclusivo de superusuario. Incluye accesos, cuentas y operaciones del directorio sin nombres ni datos de contacto.':'Los eventos de seguridad y del directorio privado se consultan en una vista separada por superusuarios.' ?> En activos se muestran por defecto los últimos 30 días; el archivo permite recorrer todo el histórico. Los detalles sensibles se ocultan también en registros antiguos.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm btn-outline-primary" href="actividad_logs.php">Actividad operativa</a>
+        <?php if ($puedePrivado): ?><a class="btn btn-sm btn-outline-primary" href="auditoria_seguridad.php">Auditoría de seguridad</a><a class="btn btn-sm btn-outline-secondary" href="logs_mantenimiento.php">Conservación y archivado</a><?php endif; ?>
+        <a class="btn btn-sm <?= !$archivo?'btn-primary':'btn-outline-primary' ?>" href="<?= logH(logUrl(['archivo'=>0,'page'=>1])) ?>">Registros activos</a>
+        <a class="btn btn-sm <?= $archivo?'btn-primary':'btn-outline-primary' ?>" href="<?= logH(logUrl(['archivo'=>1,'page'=>1,'desde'=>'','hasta'=>''])) ?>">Archivo histórico</a>
     </div>
-
-    <div class="row g-2 mb-3">
-        <div class="col-md-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body py-2">
-                    <div class="small text-muted">Hoy</div>
-                    <div class="h5 mb-0"><?= number_format((int)($stats['hoy'] ?? 0), 0, ',', '.') ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body py-2">
-                    <div class="small text-muted">Últimos 7 días</div>
-                    <div class="h5 mb-0"><?= number_format((int)($stats['semana'] ?? 0), 0, ',', '.') ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body py-2">
-                    <div class="small text-muted">Errores</div>
-                    <div class="h5 mb-0 text-danger"><?= number_format((int)($stats['errores'] ?? 0), 0, ',', '.') ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body py-2">
-                    <div class="small text-muted">Usuarios distintos</div>
-                    <div class="h5 mb-0"><?= number_format((int)($stats['usuarios'] ?? 0), 0, ',', '.') ?></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <form class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small mb-1">Buscar</label>
-                    <input type="text" name="q" class="form-control form-control-sm" value="<?= htmlspecialchars($f_q) ?>" placeholder="acción, detalle, ruta, ip...">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Usuario</label>
-                    <select name="usuario" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($usuarios as $u): ?>
-                            <?php $tip = (string)$u['usuario_tip']; ?>
-                            <option value="<?= htmlspecialchars($tip) ?>" <?= $f_usuario === $tip ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($tip) ?> (<?= (int)$u['c'] ?>)
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Acción</label>
-                    <select name="accion" class="form-select form-select-sm">
-                        <option value="">Todas</option>
-                        <?php foreach ($acciones as $a): ?>
-                            <option value="<?= htmlspecialchars($a) ?>" <?= $f_accion === $a ? 'selected' : '' ?>><?= htmlspecialchars($a) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1">Módulo</label>
-                    <select name="modulo" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach ($modulos as $m): ?>
-                            <option value="<?= htmlspecialchars($m) ?>" <?= $f_modulo === $m ? 'selected' : '' ?>><?= htmlspecialchars($m) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-1">
-                    <label class="form-label small mb-1">Nivel</label>
-                    <select name="nivel" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <?php foreach (['INFO', 'WARN', 'ERROR', 'SECURITY'] as $n): ?>
-                            <option value="<?= $n ?>" <?= $f_nivel === $n ? 'selected' : '' ?>><?= $n ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-1">
-                    <label class="form-label small mb-1">Desde</label>
-                    <input type="date" name="desde" class="form-control form-control-sm" value="<?= htmlspecialchars($f_desde) ?>">
-                </div>
-                <div class="col-md-1">
-                    <label class="form-label small mb-1">Hasta</label>
-                    <input type="date" name="hasta" class="form-control form-control-sm" value="<?= htmlspecialchars($f_hasta) ?>">
-                </div>
-                <div class="col-md-1">
-                    <label class="form-label small mb-1">Filas</label>
-                    <select name="limit" class="form-select form-select-sm">
-                        <?php foreach ([20, 50, 100, 200] as $l): ?>
-                            <option value="<?= $l ?>" <?= $f_limit === $l ? 'selected' : '' ?>><?= $l ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-12 d-flex justify-content-end gap-2">
-                    <a href="actividad_logs.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
-                    <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span><strong>Resultados</strong></span>
-            <span class="small text-muted">
-                Mostrando <?= $total > 0 ? ($offset + 1) : 0 ?>-<?= min($offset + $f_limit, $total) ?> de <?= number_format($total, 0, ',', '.') ?>
-            </span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-striped table-sm align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th style="width:70px;">ID</th>
-                        <th style="width:120px;">Fecha</th>
-                        <th style="width:120px;">Usuario</th>
-                        <th style="width:120px;">Módulo</th>
-                        <th style="width:110px;">Nivel</th>
-                        <th style="width:220px;">Acción</th>
-                        <th>Detalles</th>
-                        <th style="width:110px;">IP</th>
-                        <th style="width:240px;">Ruta</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if ($logs): ?>
-                        <?php foreach ($logs as $log): ?>
-                            <tr>
-                                <td><?= (int)$log['id'] ?></td>
-                                <td class="small"><?= htmlspecialchars((string)$log['creado_en']) ?></td>
-                                <td><span class="badge bg-light text-dark border"><?= htmlspecialchars((string)$log['usuario_tip']) ?></span></td>
-                                <td><span class="badge bg-info-subtle text-info-emphasis border"><?= htmlspecialchars((string)$log['modulo']) ?></span></td>
-                                <td><span class="badge bg-<?= badgeNivel((string)$log['nivel']) ?>"><?= htmlspecialchars((string)$log['nivel']) ?></span></td>
-                                <td><code><?= htmlspecialchars((string)$log['accion']) ?></code></td>
-                                <td class="small">
-                                    <div class="text-break" style="max-width: 420px; white-space: pre-line;"><?= htmlspecialchars((string)($log['detalles'] ?? '')) ?></div>
-                                    <?php if (!empty($log['user_agent'])): ?>
-                                        <div class="text-muted mt-1 text-break">UA: <?= htmlspecialchars((string)$log['user_agent']) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td><?= htmlspecialchars((string)($log['ip'] ?? '')) ?></td>
-                                <td class="small">
-                                    <div><span class="badge bg-secondary"><?= htmlspecialchars((string)($log['metodo'] ?? '-')) ?></span></div>
-                                    <div class="text-muted text-break"><?= htmlspecialchars((string)($log['ruta'] ?? '')) ?></div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="9" class="text-center text-muted py-4">Sin resultados para los filtros seleccionados.</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php if ($totalPages > 1): ?>
-            <div class="card-footer d-flex justify-content-between align-items-center">
-                <div class="small text-muted">Página <?= $page ?> de <?= $totalPages ?></div>
-                <div class="btn-group btn-group-sm">
-                    <a class="btn btn-outline-secondary <?= $page <= 1 ? 'disabled' : '' ?>" href="<?= $page > 1 ? htmlspecialchars(buildPageLink($page - 1)) : '#' ?>">Anterior</a>
-                    <a class="btn btn-outline-secondary <?= $page >= $totalPages ? 'disabled' : '' ?>" href="<?= $page < $totalPages ? htmlspecialchars(buildPageLink($page + 1)) : '#' ?>">Siguiente</a>
-                </div>
-            </div>
-        <?php endif; ?>
-    </div>
+    <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= logH($error) ?></div><?php endif; ?>
+    <form class="card card-body mb-3"><input type="hidden" name="archivo" value="<?= $archivo?'1':'0' ?>"><div class="row g-2 align-items-end">
+        <?php foreach (['q'=>'Buscar acción, detalle, objeto o solicitud','usuario'=>'TIP de quien actúa','accion'=>'Acción','modulo'=>'Módulo','entidad'=>'Tipo de objeto','entidad_id'=>'ID del objeto'] as $campo=>$etiqueta): ?>
+            <div class="col-md-4 col-xl-2"><label for="log-<?= $campo ?>" class="form-label small"><?= $etiqueta ?></label><input id="log-<?= $campo ?>" name="<?= $campo ?>" class="form-control form-control-sm" value="<?= logH($f[$campo]) ?>" maxlength="<?= $campo==='q'?200:255 ?>"></div>
+        <?php endforeach; ?>
+        <div class="col-md-2"><label for="log-nivel" class="form-label small">Nivel</label><select id="log-nivel" name="nivel" class="form-select form-select-sm"><option value="">Todos</option><?php foreach (['INFO','WARN','ERROR','SECURITY'] as $nivel): ?><option <?= $f['nivel']===$nivel?'selected':'' ?>><?= $nivel ?></option><?php endforeach; ?></select></div>
+        <?php foreach (['desde'=>'Desde','hasta'=>'Hasta'] as $campo=>$etiqueta): ?><div class="col-md-2"><label for="log-<?= $campo ?>" class="form-label small"><?= $etiqueta ?></label><input id="log-<?= $campo ?>" name="<?= $campo ?>" type="date" class="form-control form-control-sm" value="<?= logH($f[$campo]) ?>"></div><?php endforeach; ?>
+        <div class="col-md-2"><label for="log-limit" class="form-label small">Por página</label><select id="log-limit" name="limit" class="form-select form-select-sm"><?php foreach ([20,50,100,200] as $n): ?><option <?= $f['limit']===$n?'selected':'' ?>><?= $n ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-4 d-flex gap-2"><button class="btn btn-sm btn-primary">Filtrar</button><a class="btn btn-sm btn-outline-secondary" href="<?= $ruta ?>">Últimos 30 días</a><a class="btn btn-sm btn-outline-secondary" href="<?= logH(logUrl(['desde'=>'','hasta'=>'','page'=>1])) ?>">Todo el periodo</a></div>
+    </div></form>
+    <div class="d-flex flex-wrap gap-3 justify-content-between mb-2"><div aria-live="polite"><?= (int)$resultado['stats']['total'] ?> eventos · <?= (int)$resultado['stats']['errores'] ?> errores · <?= (int)$resultado['stats']['usuarios'] ?> cuentas distintas <span class="text-muted small">(con los filtros actuales)</span></div><a class="btn btn-sm btn-outline-secondary" href="<?= logH(logUrl(['csv'=>1])) ?>">Exportar CSV (hasta 10 000 eventos)</a></div>
+    <div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>Fecha / ID</th><th>Cuenta / módulo</th><th>Nivel / acción</th><th>Objeto</th><th>Detalle y cambios</th><th>Origen</th></tr></thead><tbody>
+    <?php foreach ($resultado['filas'] as $fila): ?><tr>
+        <td class="small text-nowrap"><?= logH($fila['creado_en']) ?><br>#<?= logH($fila['id']) ?> · <?= logH($fila['fuente']) ?></td>
+        <td><?= logH($fila['usuario_tip']) ?><br><span class="small text-muted"><?= logH($fila['modulo']) ?></span></td>
+        <td><span class="badge bg-<?= $fila['nivel']==='ERROR'?'danger':($fila['nivel']==='WARN'?'warning text-dark':($fila['nivel']==='SECURITY'?'dark':'secondary')) ?>"><?= logH($fila['nivel']) ?></span><br><code><?= logH($fila['accion']) ?></code></td>
+        <td class="small text-break"><?= logH($fila['entidad']) ?><br><?= logH($fila['entidad_id']) ?></td>
+        <td style="min-width:220px;max-width:560px"><div class="small text-break" style="white-space:pre-wrap"><?= logH($fila['detalles']) ?></div>
+            <?php if (!empty($fila['cambios'])): ?><details><summary class="small">Ver valores anteriores y nuevos</summary><pre class="small text-wrap mb-1"><?= logH(json_encode(json_decode($fila['cambios'],true),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE)) ?></pre></details><?php endif; ?>
+            <?php if (!empty($fila['solicitud_id'])): ?><div class="text-muted small text-break">Solicitud: <?= logH($fila['solicitud_id']) ?></div><?php endif; ?>
+        </td><td class="small text-break"><?= logH($fila['ip']) ?><br><?= logH($fila['metodo']) ?> <?= logH($fila['ruta']) ?></td>
+    </tr><?php endforeach; ?>
+    <?php if (!$resultado['filas']): ?><tr><td colspan="6" class="text-center p-4">No hay eventos con esos filtros.</td></tr><?php endif; ?>
+    </tbody></table></div>
+    <nav class="d-flex gap-2 align-items-center" aria-label="Páginas de logs">
+        <?php if ($resultado['pagina']>1): ?><a class="btn btn-sm btn-outline-secondary" href="<?= logH(logUrl(['page'=>$resultado['pagina']-1])) ?>">Anterior</a><?php endif; ?>
+        <span class="small">Página <?= $resultado['pagina'] ?> de <?= $resultado['paginas'] ?></span>
+        <?php if ($resultado['pagina']<$resultado['paginas']): ?><a class="btn btn-sm btn-outline-secondary" href="<?= logH(logUrl(['page'=>$resultado['pagina']+1])) ?>">Siguiente</a><?php endif; ?>
+    </nav>
 </div>
-
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require __DIR__.'/includes/footer.php'; ?>
