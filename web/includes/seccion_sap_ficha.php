@@ -1,6 +1,6 @@
 <?php if ($nombreDepartamento !== null || $departamentoSap): ?>
     <tr>
-        <th><?php if ($departamentoSap): ?><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> <?php endif; ?>Departamento</th>
+        <th><?php if ($departamentoSap): ?><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> <?php endif; ?>Departamento anterior · referencia</th>
         <td>
             <?= htmlspecialchars(trim($nombreDepartamento ?? '') ?: ($departamentoSap['denominacion'] ?? '')) ?>
             <?php if ($departamentoSap): ?>
@@ -30,5 +30,5 @@
         </tr>
     <?php endif; ?>
 <?php elseif ($nombreSeccion !== null): ?>
-    <tr><th>Sección</th><td><?= htmlspecialchars($nombreSeccion) ?></td></tr>
+    <tr><th>Sección anterior · referencia</th><td><?= htmlspecialchars($nombreSeccion) ?></td></tr>
 <?php endif; ?>

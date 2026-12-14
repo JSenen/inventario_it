@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 require_once __DIR__ . '/includes/ubicaciones_schema.php';
@@ -63,6 +64,9 @@ $nombreSeccion = $dispositivoActual['seccion'] ?? null;
     $nombreDepartamento,
     $nombreSeccion
 ) : [null, null];
+$ubicacionSap=uaSapFicha($pdo,'sim',(int)$id);
+$departamentoSap=$seccionSap=null;
+
 
 require_once 'includes/header.php';
 require_once __DIR__.'/includes/asset_presentacion.php';
@@ -117,7 +121,8 @@ iniciarPresentacionActivo('sim','view',$errores ?? []);
         </dl>
     </section>
 
-    <table class="table table-bordered">
+    <?php uaFicha($pdo,'sim',(int)$id); ?>
+<table class="table table-bordered">
         <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($sim['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
         <tr><th>Etiqueta</th> <td><span class="etiqueta-ok"><?= htmlspecialchars($sim['etiqueta'] ?? '') ?></span></td></tr>
         <tr><th>Número</th> <td><span class="sim-numero-destacado"><?= htmlspecialchars($sim['numero']) ?></span></td></tr>
@@ -129,7 +134,7 @@ iniciarPresentacionActivo('sim','view',$errores ?? []);
         <tr><th>PUK</th> <td><?= secretoActivo('PUK',$sim['puk'] ?? null) ?></td></tr>
         <tr><th>Estado</th> <td><?= htmlspecialchars($sim['estado']) ?></td></tr>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
-        <tr><th>Ubicación del dispositivo asignado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
+        <tr><th>Organización local del dispositivo asociado</th><td><?= htmlspecialchars($ubicacionSim !== '' ? $ubicacionSim : '—') ?></td></tr>
         <tr>
             <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
             <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>

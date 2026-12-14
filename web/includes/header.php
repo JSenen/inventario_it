@@ -584,6 +584,7 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
         <li class="nav-item">
             <a class="nav-link <?= $currentPage === 'ficheros.php' ? 'active' : '' ?>" href="ficheros.php">🗂️ Ficheros</a>
         </li>
+        <li class="nav-item"><a class="nav-link" href="organizar_ubicaciones.php">Ubicaciones físicas / SAP</a></li>
         <li class="sidebar-section">Operaciones</li>
         <li class="nav-item">
             <a class="nav-link <?= $isAverias ? 'active' : '' ?>" href="averias_list.php">⚠️ Gestión de averías</a>

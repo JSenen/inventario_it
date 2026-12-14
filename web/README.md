@@ -1,6 +1,6 @@
 # Inventario IT: instalación y mantenimiento de la aplicación web
 
-Revisado el **13 de diciembre de 2026**.
+Revisado el **14 de diciembre de 2026**.
 
 El [README principal](../README.md) describe las funciones, roles y actualización del servidor. El [manual integrado](manual_usuario.php) explica las tareas de usuario. Este documento reúne las rutas de archivos, preparación del esquema, copias de seguridad y pruebas para mantener el despliegue.
 
@@ -239,3 +239,62 @@ docker exec --user www-data inventario_php php /var/www/html/tests/materiales_ht
 La prueba de servicio usa tablas temporales. La prueba concurrente crea y retira su propio material de prueba y usa auditoría temporal; verifica que dos salidas simultáneas con una unidad generen un solo movimiento. La prueba HTTP consulta pantallas y envía formularios inválidos sin guardar activos ni existencias.
 
 Los materiales admiten **Código ALFIL opcional** (hasta 50 caracteres), conservando ceros iniciales. Se puede crear o editar, consultar y copiar desde la ficha, y buscar/exportar desde el listado. Ejecuta de nuevo `tools/materiales_preparar.php` en cada servidor para añadir `materiales.numero_alfil`; los materiales existentes quedan sin código hasta que lo registres.
+
+## Ubicación física y ubicación técnica SAP independientes
+
+En **Ubicaciones físicas / SAP** se gestionan tres vistas: árbol de ubicaciones físicas (sedes, edificios, plantas o dependencias), organización local de referencia y jerarquía oficial SAP. Cada equipo, teléfono y SIM puede tener una ubicación física y un código SAP diferentes, con revisión independiente. Ejemplo: equipo físicamente en Unidad Portuaria Barcelona y asignado técnicamente a GEAS dentro de la jerarquía SAP.
+
+Los valores existentes de ubicación/departamento/sección y las equivalencias de grupos se conservan. No se convierte automáticamente una ubicación antigua en un destino físico ni una equivalencia de grupo en una asignación individual revisada. Las fichas muestran los nuevos datos explícitos y los anteriores como organización local. Los cambios de la organización local no reescriben estas asignaciones.
+
+Uso:
+
+1. Un administrador crea la jerarquía física con **Crear ubicación física**. **Editar** permite cambiar nombre y superior; se impiden ciclos y nombres duplicados bajo el mismo superior.
+2. Selecciona una rama de la organización local para localizar activos existentes. Las ramas físicas/SAP filtran las asignaciones nuevas que ya se han revisado; buscar en el árbol SAP no asigna activos.
+3. Selecciona equipos, teléfonos o SIM (máximo 500 por lote; páginas de 50). La selección se conserva al cambiar de filtro, rama o página. Puedes vaciarla antes de preparar otro lote.
+4. Elige destino físico, destino SAP o ambos. **Conservar valor actual** deja intacto ese dato y su revisión. **Sin asignación** lo vacía y lo marca como revisado.
+5. **Revisar cambios** muestra el antes y después por activo. **Confirmar y guardar lote** aplica todo en una transacción con auditoría. La vista previa caduca a los 10 minutos. Si un activo cambia desde la revisión, el lote completo se cancela.
+
+Los usuarios ordinarios consultan; solo administradores editan. Los nueve formularios y fichas de activos incluyen las ubicaciones independientes. Una SIM tiene asignación propia: no se traslada automáticamente al mover su teléfono o equipo; selecciónala también cuando corresponda. Los activos nuevos o sustitutos comienzan pendientes salvo asignación explícita. Los departamentos y secciones propios se siguen gestionando desde el árbol local enlazado.
+
+**Actualización en cada servidor**, después de copiar todos los archivos nuevos y modificados y antes de usar el organizador:
+
+```bash
+docker exec inventario_php php /var/www/html/tools/ubicaciones_activos_preparar.php
+```
+
+Sin Docker, ejecuta `php tools/ubicaciones_activos_preparar.php` desde la carpeta web con la configuración del servidor. Es repetible y crea `ubicaciones_fisicas` y `activos_ubicaciones`; no modifica activos ni realiza asignaciones automáticas. Requiere el catálogo `ubicaciones_tecnicas_sap` existente y la auditoría preparada como se indica arriba. Las instalaciones nuevas incluyen `db/ubicaciones_activos.sql`. No reimportes el SQL inicial sobre una base existente.
+
+Archivos nuevos: `web/organizar_ubicaciones.php`, `web/organizar_ubicaciones_api.php`, `web/includes/ubicaciones_activos.php`, `web/includes/ubicaciones_activos_ui.php`, `web/assets/organizar_ubicaciones.css`, `web/assets/js/organizar_ubicaciones.js`, `web/tools/ubicaciones_activos_preparar.php` y el SQL auxiliar. Sube también las nueve pantallas de activos, la cabecera, el componente visual compartido y la pantalla de equivalencias modificados. Conserva la configuración y las carpetas de subidas.
+
+Validación sin modificar asignaciones reales:
+
+```bash
+docker exec inventario_php php /var/www/html/tests/ubicaciones_activos_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/ubicaciones_activos_http_test.php A58656F
+```
+
+La prueba de servicio utiliza tablas temporales. La prueba HTTP consulta y genera una vista previa sin confirmarla; verifica permisos, CSRF y tokens de confirmación.
+
+### Aprovechar las ubicaciones existentes
+
+El organizador incluye **Aprovechar ubicaciones que ya existen en el inventario**, abierto inicialmente si el árbol físico está vacío. Lee tanto el catálogo `ubicaciones` como los valores usados en equipos y teléfonos, incluidos nombres que no estén en el catálogo. Las variantes que solo difieren en mayúsculas o espacios se proponen juntas, mostrando los nombres originales y los recuentos; no se modifica el origen.
+
+Marca las candidatas que sean lugares físicos. Para cada una puedes indicar otro nombre y un superior existente, o reutilizar directamente una ubicación física existente. Varias candidatas con el mismo destino se agrupan. Si coinciden nombre y superior con una ubicación ya creada, se reutiliza sin duplicarla. Puedes incorporar primero las sedes y después sus dependencias.
+
+La opción **Asignar también los equipos y teléfonos pendientes** permite trasladar solo los activos sin revisión física. Los que ya tengan ubicación física revisada, aunque esté vacía, se conservan; SAP y las SIM no se modifican. Desmárcala para recuperar únicamente los nombres. **Revisar incorporación** muestra destinos, recuentos y una lista desplegable de los activos incluidos. Solo **Confirmar incorporación** escribe los datos; la vista previa caduca a los 10 minutos. Si cambian las fuentes, los activos o el árbol físico, hay que revisarla de nuevo. Creación, agrupación, asignaciones y auditoría se confirman en una sola transacción.
+
+Límites: 100 candidatas y 500 activos por lote. Si una candidata supera 500 activos pendientes, incorpora solo el nombre y utiliza después el listado del organizador para asignar sus activos en varios lotes. La lista de candidatas es global, aunque se abra el organizador desde la ficha de un único activo.
+
+Esta ampliación no requiere otra migración si ya están preparadas las tablas de ubicaciones independientes. Incluye los nuevos `web/includes/ubicaciones_importacion.php` y `web/assets/js/ubicaciones_importacion.js`, además del organizador, API, servicio compartido, JavaScript principal y CSS modificados. Prueba de integración con tablas temporales: `docker exec inventario_php php /var/www/html/tests/ubicaciones_importacion_test.php`.
+
+### Jerarquía local: ubicación → departamento → sección
+
+La estructura revisada distingue tres tipos de rama. Un **departamento** pertenece a una **ubicación** y una **sección** a un **departamento**. Ejemplo: `ZONA → MANDO OPERACIONES → PLANA MAYOR OPERACIONES`. Se permiten también sububicaciones (por ejemplo, edificio o planta) dentro de otra ubicación. Las secciones homónimas de departamentos distintos son nodos diferentes.
+
+Cada rama muestra su tipo y accesos para añadir departamentos o secciones según corresponda. En el formulario **Crear ubicación, departamento o sección** elige el tipo y el superior. El servidor valida padres, ciclos, nombres repetidos dentro del mismo superior y cambios de tipo incompatibles con los hijos. Mover un departamento conserva sus secciones y los activos asignados a ellas. SAP se mantiene independiente.
+
+Al aprovechar ubicaciones existentes, **Recuperar también los departamentos y sus secciones de cada ubicación** viene marcado. La vista previa muestra las ramas que se crearán o reutilizarán y la sección/departamento de destino de cada activo pendiente. Se recuperan relaciones usadas por equipos/teléfonos y ramas locales explícitas sin activos; no se asigna un catálogo genérico de secciones a departamentos desconocidos. Si un activo tiene sección pero no departamento, se conserva su dato anterior y queda en la ubicación para revisarlo, sin inventar un padre.
+
+Puedes recuperar toda la estructura dejando desmarcada la asignación de activos. Esto permite incorporar una ubicación grande y sus departamentos/secciones antes de asignar sus activos en lotes de hasta 500. Los registros ya revisados no se trasladan automáticamente. Los valores antiguos continúan disponibles como referencia y las fichas muestran la ruta revisada, su departamento y su sección.
+
+**Actualización:** vuelve a ejecutar `docker exec inventario_php php /var/www/html/tools/ubicaciones_activos_preparar.php`. El comando añade `ubicaciones_fisicas.nivel`, conserva los nodos anteriores como ubicaciones y no mueve activos ni cambia sus asignaciones. Sube también el servicio/UI de ubicaciones, el importador, sus scripts, la API, la página del organizador, el componente visual compartido y `includes/seccion_sap_ficha.php` modificados. Los tests temporales cubren la jerarquía del ejemplo, secciones homónimas, ramas sin activos y traslados completos de departamentos.

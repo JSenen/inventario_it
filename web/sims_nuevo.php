@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
@@ -88,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             auditarFilaActual($pdo,'CREAR_SIM','sims',(int)$simId,[]);
+            uaGuardarFormulario($pdo,'sim',(int)$simId,true);
             $pdo->commit();
 
             header("Location: sims.php");
@@ -275,7 +277,8 @@ iniciarPresentacionActivo('sim','create',$errores ?? []);
             <a href="sims.php" class="btn btn-outline-secondary">Cancelar</a>
             <button type="submit" class="btn btn-success">Crear SIM</button>
         </div>
-    </form>
+    <?php uaFormulario($pdo,'sim',0); ?>
+</form>
 </div>
 
 <?php cerrarPresentacionActivo();

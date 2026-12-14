@@ -2,6 +2,7 @@
 // equipo_editar.php
 require_once 'auth.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
@@ -176,6 +177,8 @@ $monitoresSeleccionados = $stmtMonSel->fetchAll(PDO::FETCH_COLUMN);
 
 
 $errores = [];
+try { $ua_estado_inicial=uaEstado($pdo,'equipo',(int)$id_equipo); } catch (PDOException $e) { $ua_estado_inicial=null; }
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // ID del equipo: primero miro POST, si no, cojo el de GET
@@ -714,6 +717,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]
             );
             auditarFilaActual($pdo,'EDITAR_EQUIPO','equipos',(int)$id_equipo,$antesAuditoria);
+            uaGuardarFormulario($pdo,'equipo',(int)$id_equipo);
             $pdo->commit();
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
@@ -1492,6 +1496,7 @@ $mostrarAveria   = (strcasecmp($equipo['estado'] ?? '', 'Averiado') === 0);
             <button type="submit" class="btn btn-success">Guardar cambios</button>
         </div>
     </div>
+<?php uaFormulario($pdo,'equipo',(int)$id_equipo); ?>
 </form>
 
 <script>

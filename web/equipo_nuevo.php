@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
@@ -354,6 +355,7 @@ if ($numero_serie !== '') {
                 ]
             );
             auditarFilaActual($pdo,'CREAR_EQUIPO','equipos',(int)$equipoId,[]);
+            uaGuardarFormulario($pdo,'equipo',(int)$equipoId,true);
             $pdo->commit();
 
             // 👇 Si se crea ya como Activo/Prestado con usuario, consideramos salida desde almacén
@@ -813,6 +815,7 @@ usort($imagenes_existentes, function ($a, $b) {
         <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
         <button type="submit" class="btn btn-success">Crear equipo</button>
     </div>
+<?php uaFormulario($pdo,'equipo',0); ?>
 </form>
 
 <!-- JavaScript para mostrar/ocultar bloque de monitores -->

@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
@@ -77,6 +78,8 @@ usort($imagenes_existentes, function ($a, $b) {
 
 
 $errores = [];
+
+try { $ua_estado_inicial=uaEstado($pdo,'telefono',(int)$id); } catch (PDOException $e) { $ua_estado_inicial=null; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -316,6 +319,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             auditarFilaActual($pdo,'EDITAR_TELEFONO','telefonos',(int)$id,$antesAuditoria);
             if ((string)$sim_id_actual!==(string)$sim_id_nueva) logCambioActividad($pdo,'CAMBIAR_SIM_TELEFONO','telefonos',(int)$id,['sim_id'=>$sim_id_actual],['sim_id'=>$sim_id_nueva],['sim_id'],['modulo'=>'TELEFONIA']);
+            uaGuardarFormulario($pdo,'telefono',(int)$id);
             $pdo->commit();
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
@@ -635,7 +639,8 @@ iniciarPresentacionActivo('telefono','edit',$errores ?? []);
 
         <button type="submit" class="btn btn-success">Guardar cambios</button>
         <a href="telefonos_ver.php?id=<?= (int)$id ?>" class="btn btn-secondary">Cancelar</a>
-    </form>
+    <?php uaFormulario($pdo,'telefono',(int)$id); ?>
+</form>
 </div>
 
 <script src="assets/js/gestion_imagenes.js"></script>

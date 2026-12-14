@@ -44,7 +44,8 @@ require_once __DIR__ . '/includes/header.php';
             <li class="col mb-1"><a href="#manual-18">Adjuntos y actualización del servidor</a></li>
             <li class="col mb-1"><a href="#manual-19">Crear el plano de Intranet e Internet</a></li>
             <li class="col mb-1"><a href="#manual-20">Actividad, auditoría de seguridad y archivo</a></li>
-        <li class="col mb-1"><a href="#manual-21">Formularios, colores y consulta de activos</a></li>
+        <li class="col mb-1"><a href="#manual-22">Separar ubicación física y SAP</a></li>
+            <li class="col mb-1"><a href="#manual-21">Formularios, colores y consulta de activos</a></li>
         </ol></div>
     </nav>
 
@@ -318,6 +319,25 @@ require_once __DIR__ . '/includes/header.php';
             <p><strong>Guardar y Cancelar</strong> permanecen en la parte inferior. El indicador avisa de cambios pendientes y el navegador pide confirmación si intentas salir sin guardarlos. Los errores muestran un resumen con enlaces al campo que debes revisar.</p>
             <p>Los campos tienen fondo neutro. Azul identifica acciones y selección; verde, actividad o asignación; ámbar, avisos y cambios pendientes; rojo, errores y bajas; gris, estados neutros. El texto acompaña al color. En consulta aparece un resumen con los datos principales y accesos a los elementos relacionados.</p>
             <p class="mb-0">Usa <strong>Copiar</strong> junto a identificadores y direcciones para evitar transcribirlos. PIN y PUK aparecen ocultos: pulsa <strong>Mostrar</strong> cuando necesites consultarlos. Se ocultan de nuevo a los 60 segundos o al cambiar de pestaña. Este enmascaramiento es visual y mantiene los permisos de acceso actuales.</p>
+        </div>
+    </div>
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-22" class="h6 mb-0">22. Separar ubicación física y ubicación técnica SAP</h2></div>
+        <div class="card-body">
+            <p><strong>La relación se mantiene dentro del árbol:</strong> Ubicación → Departamento → Sección. Por ejemplo: <strong>ZONA → MANDO OPERACIONES → PLANA MAYOR OPERACIONES</strong>. Cada departamento pertenece a su ubicación y cada sección a su departamento; las secciones con igual nombre de departamentos distintos se conservan separadas. SAP se asigna por separado.</p>
+            <p>En el menú <strong>Ubicaciones físicas / SAP</strong> verás tres árboles: estructura local revisada, datos anteriores de referencia y catálogo SAP. Un equipo puede estar físicamente en <strong>Unidad Portuaria Barcelona</strong> y pertenecer técnicamente al <strong>GEAS</strong>. Cada dato se revisa y guarda por separado.</p>
+            <p><strong>Para reutilizar lo que ya tienes:</strong> abre <strong>Aprovechar ubicaciones que ya existen en el inventario</strong>. Verás los nombres del catálogo y los usados en equipos y teléfonos, con sus variantes y recuentos. Marca los que sean lugares físicos. Puedes cambiar el nombre al crear, elegir un superior o llevar varias candidatas a un mismo destino físico existente. Deja marcada <strong>Recuperar también los departamentos y sus secciones</strong> para traer la jerarquía que ya tienes, incluidas las ramas locales sin activos. La vista previa muestra esas ramas y el destino completo de cada activo.</p>
+            <p>Deja marcada <strong>Asignar también los equipos y teléfonos pendientes</strong> si quieres asignar los activos que todavía no tienen revisión física. Los ya revisados y SAP se conservan. Desmárcala para incorporar solo los nombres. Pulsa <strong>Revisar incorporación</strong>, revisa los destinos y despliega la lista de activos incluidos; después pulsa <strong>Confirmar incorporación</strong>. No se guarda nada antes de confirmar. El límite es de 100 candidatas y 500 activos por lote. Para una ubicación con más activos, incorpora primero solo su nombre y después asígnalos en varios lotes desde el listado.</p>
+            <ol>
+                <li>Con permiso de administrador, pulsa <strong>Crear ubicación física</strong> para añadir una ubicación, departamento o sección. Elige el tipo de rama: los departamentos necesitan una ubicación superior y las secciones un departamento. También puedes usar los botones <strong>+ Departamento</strong> y <strong>+ Sección</strong> del árbol. Elige su superior si corresponde. <strong>Editar</strong> permite renombrarla o cambiarla de rama sin perder sus activos.</li>
+                <li>Abre una rama de <strong>Organización del inventario</strong> para encontrar los activos existentes. Puedes buscar por etiqueta o nombres y filtrar por tipo y datos pendientes. Los árboles físico y SAP muestran activos ya asignados a esas ramas; un activo pendiente se busca por su organización de referencia.</li>
+                <li>Marca los activos que quieras revisar. El selector superior marca solo la página visible. La selección se conserva entre páginas y filtros; el contador indica el total. El máximo por lote es 500. Usa <strong>Vaciar selección</strong> antes de preparar otro grupo.</li>
+                <li>Elige la ubicación física, la unidad SAP o ambas. <strong>Conservar valor actual</strong> no cambia ese dato. <strong>Sin asignación</strong> lo deja vacío, pero revisado.</li>
+                <li>Pulsa <strong>Revisar cambios</strong>, comprueba el antes y después y confirma con <strong>Guardar lote</strong>. La vista previa caduca a los 10 minutos. Si otra persona ha modificado algún activo, se cancela todo el lote para revisarlo de nuevo.</li>
+            </ol>
+            <p>Los valores antiguos de ubicación, departamento y sección se conservan como <strong>organización local de referencia</strong>; no se adoptan automáticamente como ubicación física ni como asignación SAP revisada. Para renombrar o reorganizar las ramas revisadas, usa <strong>Editar</strong> en el árbol. Si trasladas un departamento a otra ubicación, sus secciones y activos siguen dentro de él; SAP se conserva. El enlace a los datos anteriores permite revisar las referencias originales.</p>
+            <p>Las altas, ediciones y fichas de equipo, teléfono y SIM incluyen los dos datos. Las SIM tienen su propia asignación: si también deben trasladarse, selecciónalas expresamente. Un equipo sustituto comienza pendiente salvo que lo asignes. Los usuarios ordinarios consultan; los administradores guardan cambios.</p>
+            <p class="mb-0">Al actualizar el servidor, hay que ejecutar el comando de preparación de ubicaciones del README. Se crean tablas auxiliares sin reasignar ni cambiar los activos existentes.</p>
         </div>
     </div>
 </div>

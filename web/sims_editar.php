@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/sims_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
@@ -51,6 +52,8 @@ $form = [
     'fecha_baja'    => (string)($sim['fecha_baja'] ?? ''),
     'observaciones' => (string)($sim['observaciones'] ?? ''),
 ];
+
+try { $ua_estado_inicial=uaEstado($pdo,'sim',(int)$id); } catch (PDOException $e) { $ua_estado_inicial=null; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $etiqueta    = trim($_POST['etiqueta'] ?? '');
@@ -143,6 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             auditarFilaActual($pdo,'EDITAR_SIM','sims',(int)$id,$antesAuditoria);
+            uaGuardarFormulario($pdo,'sim',(int)$id);
             $pdo->commit();
 
             $adjuntosABorrar = isset($_POST['borrar_adjuntos']) && is_array($_POST['borrar_adjuntos'])
@@ -409,7 +413,8 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
             </button>
             <a href="sims_ver.php?id=<?= (int)$id ?>" class="btn btn-secondary">Cancelar</a>
         </div>
-    </form>
+    <?php uaFormulario($pdo,'sim',(int)$id); ?>
+</form>
 </div>
 
 <?php cerrarPresentacionActivo();

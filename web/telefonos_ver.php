@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
@@ -33,6 +34,9 @@ $nombreSeccion = $tel['seccion'] ?? '';
     $nombreDepartamento,
     $nombreSeccion
 );
+$ubicacionSap=uaSapFicha($pdo,'telefono',(int)$id);
+$departamentoSap=$seccionSap=null;
+
 
 $estadoTelefono = (string)($tel['estado'] ?? '');
 $estadoKey = strtr(trim($estadoTelefono), [
@@ -151,7 +155,8 @@ iniciarPresentacionActivo('telefono','view',$errores ?? []);
     <div class="row">
         <!-- Datos principales -->
         <div class="col-md-8">
-            <table class="table table-bordered">
+            <?php uaFicha($pdo,'telefono',(int)$id); ?>
+<table class="table table-bordered">
                 <tr><th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th> <td><?= htmlspecialchars($tel['numero_alfil'] ?? 'Sin asignar') ?></td></tr>
                 <tr><th>Etiqueta</th>        <td><span class="<?= !empty($tel['etiqueta']) ? 'etiqueta-ok' : 'etiqueta-missing' ?>"><?= htmlspecialchars(!empty($tel['etiqueta']) ? $tel['etiqueta'] : '(sin etiqueta)') ?></span></td></tr>
                 <tr><th>Marca</th>           <td><?= htmlspecialchars($tel['marca'] ?? '') ?></td></tr>
@@ -173,7 +178,7 @@ iniciarPresentacionActivo('telefono','view',$errores ?? []);
                     </td>
                 </tr>
                 <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
-                <tr><th>Ubicación</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
+                <tr><th>Organización local · ubicación heredada</th>       <td><?= htmlspecialchars($tel['ubicacion'] ?? '') ?></td></tr>
                 <tr>
                     <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
                     <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>

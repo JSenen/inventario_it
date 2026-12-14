@@ -216,6 +216,8 @@ require_once 'includes/header.php';
 ?>
 
 <div class="container-fluid mt-4">
+<div class="alert alert-info"><strong>Ubicación física y SAP por activo:</strong> usa el nuevo <a href="organizar_ubicaciones.php">organizador visual</a> para asignarlas de forma independiente. Esta pantalla conserva los departamentos, secciones y equivalencias de referencia; sus cambios no sustituyen las asignaciones revisadas de cada activo.</div>
+
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="mb-0"><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Equivalencias SAP</h2>
         <div class="d-flex flex-wrap gap-2">

@@ -1,0 +1,18 @@
+.ua-paneles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.ua-arbol {max-height:24rem;overflow:auto;min-height:8rem;font-size:.88rem}
+.ua-arbol ul {list-style:none;padding-left:1rem;border-left:1px solid #d5dfeb}
+.ua-arbol>ul {padding-left:0;border:0}
+.ua-arbol summary {cursor:pointer;padding:.2rem}
+.ua-rama {border:0;background:transparent;text-align:left;color:#254f83;border-radius:.3rem;padding:.3rem;overflow-wrap:anywhere}
+.ua-rama:hover,.ua-rama[aria-pressed=true] {background:#dce8f5}
+.ua-estado {display:block;font-size:.8rem;color:#725000}
+#organizador-ubicaciones td {font-size:.86rem;max-width:24rem;overflow-wrap:anywhere}
+#ua-previa {border-left:4px solid #254f83;background:#f0f5fb;padding:1rem}
+#ua-resumen {max-height:20rem;overflow:auto}
+@media(max-width:1000px){.ua-paneles{grid-template-columns:1fr}.ua-arbol{max-height:15rem}}
+.ua-importar-tabla {max-height:26rem;overflow:auto}
+.ua-importar-tabla thead {position:sticky;top:0;background:#edf3f9;z-index:1}
+.ua-importar-tabla .form-control,.ua-importar-tabla .form-select {min-width:12rem}
+#ua-importador>summary {cursor:pointer;color:#254f83}
+#ua-importar-previa {border-left:4px solid #254f83;background:#f0f5fb;padding:1rem}
+#ua-importar-resumen {max-height:24rem;overflow:auto}

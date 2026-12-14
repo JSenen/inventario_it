@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
@@ -151,6 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             auditarFilaActual($pdo,'CREAR_TELEFONO','telefonos',(int)$telefono_id,[]);
             if ($sim_id_nueva!=='') logCambioActividad($pdo,'ASIGNAR_SIM_TELEFONO','telefonos',(int)$telefono_id,[],['sim_id'=>(int)$sim_id_nueva],['sim_id'],['modulo'=>'TELEFONIA']);
+            uaGuardarFormulario($pdo,'telefono',(int)$telefono_id,true);
             $pdo->commit();
             header("Location: telefonos.php");
             exit;
@@ -393,6 +395,7 @@ iniciarPresentacionActivo('telefono','create',$errores ?? []);
         <a href="telefonos.php" class="btn btn-outline-secondary">Cancelar</a>
         <button type="submit" class="btn btn-success">Crear teléfono</button>
     </div>
+<?php uaFormulario($pdo,'telefono',0); ?>
 </form>
 
 <script src="assets/js/gestion_imagenes.js"></script>

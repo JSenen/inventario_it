@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . '/includes/verificaciones.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
@@ -44,6 +45,9 @@ $nombreSeccion = $equipo['seccion_nombre'] ?? '';
     $nombreDepartamento,
     $nombreSeccion
 );
+$ubicacionSap=uaSapFicha($pdo,'equipo',(int)$id_equipo);
+$departamentoSap=$seccionSap=null;
+
 
 $estadoRaw = trim((string)($equipo['estado'] ?? ''));
 $estadoLower = strtolower($estadoRaw);
@@ -442,7 +446,8 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
     <?php endif; ?>
 
     <h4>Información del equipo</h4>
-    <table class="table table-bordered">
+    <?php uaFicha($pdo,'equipo',(int)$id_equipo); ?>
+<table class="table table-bordered">
         <tr>
             <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Número ALFIL (SAP 7.70)</th>
             <td><?= htmlspecialchars($equipo['numero_alfil'] ?? 'Sin asignar') ?></td>
@@ -489,7 +494,7 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
             </td>
         </tr>
         <?php require __DIR__ . '/includes/seccion_sap_ficha.php'; ?>
-        <tr><th>Ubicación</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
+        <tr><th>Organización local · ubicación heredada</th> <td><?= htmlspecialchars((string)$equipo['ubicacion']) ?></td></tr>
         <tr>
             <th><img src="assets/sap-logo.svg" class="sap-logo-icon" width="26" height="13" alt=""> Ubicación técnica de SAP</th>
             <td><?= htmlspecialchars($ubicacionSap['codigo'] ?? '—') ?> <?= htmlspecialchars($ubicacionSap['denominacion'] ?? '') ?></td>

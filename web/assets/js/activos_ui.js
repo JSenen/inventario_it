@@ -42,6 +42,7 @@
     }
     function grupoCampo(nombre) {
         nombre = nombre.replace(/\[\]$/,'');
+        if (['ua_fisica','ua_sap'].includes(nombre)) return 'ubicaciones';
         if (tipo === 'material') {
             if (['stock_actual','stock_minimo','cantidad','tipo','motivo'].includes(nombre)) return 'estado';
             if (['modelos_compatibles','equipo_id','destinatario_tip'].includes(nombre)) return 'relaciones';
@@ -58,6 +59,8 @@
     }
     function esColumna(el) { return [...el.classList].some(c => /^col(?:-(?:sm|md|lg|xl|xxl))?(?:-\d+)?$/.test(c)); }
     function organizarFormulario(form) {
+        const legacyLabel=form.querySelector('[name="ubicacion"]')?.labels?.[0];
+        if (tipo !== 'material' && legacyLabel) {legacyLabel.textContent='Ubicación anterior · referencia';for(const name of ['departamento','seccion','seccion_id']){const label=form.querySelector('[name="'+name+'"]')?.labels?.[0];if(label)label.textContent=(name==='departamento'?'Departamento':'Sección')+' anterior · referencia';}}
         const originales = campos(form), operaciones = [], contenedores = new Map();
         const antiguos = [...form.querySelectorAll('.card,.row')];
         const directos = [...form.children].filter(el => el.matches('h2,h3,hr,p.form-text'));
@@ -71,6 +74,7 @@
             if (card && !card.querySelector('input:not([type="hidden"]),select,textarea')) panelesMedia.add(card);
         }
         function contenedor(field) {
+            const panelUbicaciones = field.closest('.ua-form-panel'); if (panelUbicaciones) return panelUbicaciones;
             for (const card of panelesMedia) if (card.contains(field)) return card;
             const condicional = field.closest('#bloqueAveria,#bloque-imei-pti,#bloque-sim-pti,#bloque-dock-pti,#bloque-monitores'); if (condicional && form.contains(condicional)) return condicional;
             let fallback = null;
@@ -85,7 +89,7 @@
             if (field.type === 'hidden' || field.type === 'submit') continue;
             const bloque = contenedor(field);
             if (!bloque || bloque === form || bloque.contains(form)) continue;
-            const grupo = panelesMedia.has(bloque) ? 'documentos' : bloque.id === 'bloqueAveria' ? 'incidencias' : grupoCampo(field.name);
+            const grupo = panelesMedia.has(bloque) ? 'documentos' : bloque.classList.contains('ua-form-panel') ? 'ubicaciones' : bloque.id === 'bloqueAveria' ? 'incidencias' : grupoCampo(field.name);
             if (!contenedores.has(bloque)) contenedores.set(bloque,grupo);
         }
         for (const card of panelesMedia) contenedores.set(card,'documentos');
@@ -93,7 +97,7 @@
         // Un bloque especial incluye todos sus controles y no se descompone por dentro.
         for (const [bloque] of [...contenedores]) if ([...contenedores.keys()].some(otro => otro !== bloque && otro.contains(bloque))) contenedores.delete(bloque);
         const definiciones = [
-            ['identificacion','Identificación',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],
+            ['identificacion','Identificación',false],['ubicaciones','Ubicación física y SAP',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],
             ['relaciones',tipo === 'material' ? (form.querySelector('[name="tipo"]') ? 'Destino · opcional' : 'Compatibilidad') : tipo === 'sim' ? 'Línea y asignación' : 'Relaciones y red',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],
             ['notas','Notas',false],['documentos',tipo === 'material' ? 'Imagen · opcional' : 'Imagen y adjuntos',true],['adicionales',tipo === 'material' ? 'Compra · opcional' : 'Compra y licencias · opcional',true],
             ['seguridad','Seguridad · PIN y PUK',true],['incidencias','Datos de avería',false]
@@ -109,7 +113,7 @@
             for (const [bloque,clave] of contenedores) {
                 operaciones.push(bloque); grupos.get(clave).cuerpo.append(bloque);
                 bloque.classList.add(panelesMedia.has(bloque) ? 'asset-media-panel' : 'asset-field');
-                if (panelesMedia.has(bloque) || bloque.querySelector('textarea,select[multiple],input[type="file"]') || ['bloqueAveria','bloque-monitores'].includes(bloque.id)) bloque.classList.add('asset-field-wide');
+                if (bloque.classList.contains('ua-form-panel') || panelesMedia.has(bloque) || bloque.querySelector('textarea,select[multiple],input[type="file"]') || ['bloqueAveria','bloque-monitores'].includes(bloque.id)) bloque.classList.add('asset-field-wide');
             }
             form.prepend(fragmento);
             const actuales = new Set(campos(form));
@@ -209,7 +213,7 @@
             const orden = [['identificacion','Identificación',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],['relaciones','Red y relaciones',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],['notas','Notas',false],['adicionales','Compra y datos adicionales',true],['seguridad','Seguridad · PIN y PUK',true]];
             function grupo(etiqueta) {
                 if (/^(pin|puk)$/.test(etiqueta)) return 'seguridad';
-                if (/usuario|ubicacion|departamento|seccion/.test(etiqueta)) return 'asignacion';
+                if (/usuario|ubicacion|organizacion local|departamento|seccion/.test(etiqueta)) return 'asignacion';
                 if (/^(ip|mac|red)|sim asignada|dock/.test(etiqueta)) return 'relaciones';
                 if (/proveedor|coste|licencia|tarifa/.test(etiqueta)) return 'adicionales';
                 if (/observaciones|notas/.test(etiqueta)) return 'notas';
