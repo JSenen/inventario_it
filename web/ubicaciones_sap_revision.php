@@ -307,9 +307,9 @@ require_once 'includes/header.php';
                         $unidadLocal = implode(' / ', array_filter([$grupoActual['departamento'], $grupoActual['seccion']], 'strlen'));
                         ?>
                         <tr id="grupo-<?= $claveGrupo ?>" data-grupo-sap data-estado="<?= $estado ?>"
-                            data-ubicacion="<?= htmlspecialchars($sede) ?>"
-                            data-departamento-local="<?= htmlspecialchars($grupoActual['departamento'] ?: 'Sin departamento') ?>"
-                            data-seccion-local="<?= htmlspecialchars($grupoActual['seccion'] ?: 'Sin sección') ?>"
+                            data-ubicacion="<?= htmlspecialchars($grupoActual['ubicacion']) ?>"
+                            data-departamento-local="<?= htmlspecialchars($grupoActual['departamento']) ?>"
+                            data-seccion-local="<?= htmlspecialchars($grupoActual['seccion']) ?>"
                             data-destino-sap="<?= htmlspecialchars($secSap ?? $depSap ?? '') ?>">
                             <td class="ps-3">
                                 <div class="fw-semibold"><?= htmlspecialchars($sede) ?></div>
@@ -552,17 +552,29 @@ require_once 'includes/header.php';
             });
             nodo.grupos.push(fila);
         });
-        function render(nodo, contenedor, nivel) {
+        function render(nodo, contenedor, nivel, ruta = []) {
             const ul = document.createElement('ul');
             contenedor.append(ul);
             [...nodo.hijos].sort(([a], [b]) => a.localeCompare(b, 'es', { numeric: true })).forEach(([nombre, hijo]) => {
                 const li = document.createElement('li'), detalles = document.createElement('details'), titulo = document.createElement('summary');
-                titulo.textContent = nombre;
+                titulo.textContent = nombre || ['Sin ubicación', 'Sin departamento', 'Sin sección'][nivel];
                 detalles.open = nivel === 0 || Boolean(buscar.value || estado.value);
                 detalles.append(titulo);
                 li.append(detalles);
                 ul.append(li);
-                render(hijo, detalles, nivel + 1);
+                const rutaHija = [...ruta, nombre];
+                if (vista.value === 'local') {
+                    const parametros = new URLSearchParams();
+                    const campos = ['ubicacion', 'departamento', 'seccion'];
+
+                    rutaHija.forEach((valor, indice) => parametros.set(campos[indice], valor));
+                    const enlace = document.createElement('a');
+                    enlace.href = 'equipos_rama.php?' + parametros.toString();
+                    enlace.className = 'btn btn-sm btn-outline-primary my-1';
+                    enlace.textContent = 'Ver equipos';
+                    detalles.append(enlace);
+                }
+                render(hijo, detalles, nivel + 1, rutaHija);
             });
             nodo.grupos.forEach(fila => {
                 const li = document.createElement('li');
