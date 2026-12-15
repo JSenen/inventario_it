@@ -43,13 +43,17 @@ function registrarTrasladoSapEquipo(PDO $pdo, int $id, array $origen, array $des
         $unidadNueva[] = trim($destino[$campo] ?? '');
     }
 
-    if ($unidadNueva === ['', '', '']
+    if (($unidadNueva === ['', '', ''] && empty($destino['sap_codigo']))
         || (!$desdeAlmacen && array_map('claveSeccionInventario', $unidadAnterior) === array_map('claveSeccionInventario', $unidadNueva))) {
         return;
     }
 
     $sapOrigen = $desdeAlmacen ? null : buscarEquivalenciaSap($pdo, ...$unidadAnterior);
-    $sapDestino = buscarEquivalenciaSap($pdo, ...$unidadNueva);
+    $codigoDestino = $destino['sap_codigo'] ?? null;
+    if ($codigoDestino === null) {
+        $sapDestino = buscarEquivalenciaSap($pdo, ...$unidadNueva);
+        $codigoDestino = $sapDestino['seccion_codigo'] ?? $sapDestino['departamento_codigo'] ?? null;
+    }
     $stmt = $pdo->prepare("
         INSERT INTO traslados_sap_equipos
             (equipo_id, tipo, equipo, numero_serie, numero_alfil, origen, destino, origen_sap, destino_sap)
@@ -62,8 +66,8 @@ function registrarTrasladoSapEquipo(PDO $pdo, int $id, array $origen, array $des
         $destino['numero_serie'] ?? null,
         $destino['numero_alfil'] ?? null,
         $desdeAlmacen ? 'Almacén' : implode(' / ', array_filter($unidadAnterior, 'strlen')),
-        implode(' / ', array_filter($unidadNueva, 'strlen')),
+        implode(' / ', array_filter($unidadNueva, 'strlen')) ?: $codigoDestino,
         $sapOrigen['seccion_codigo'] ?? $sapOrigen['departamento_codigo'] ?? null,
-        $sapDestino['seccion_codigo'] ?? $sapDestino['departamento_codigo'] ?? null,
+        $codigoDestino,
     ]);
 }

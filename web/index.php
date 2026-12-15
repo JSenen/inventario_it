@@ -1,6 +1,7 @@
 <?php
 // index.php
 require_once 'auth.php';
+require_once __DIR__ . '/includes/ubicaciones_activos.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 
@@ -114,6 +115,13 @@ $deptStats = $deptStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Listas para filtros rápidos
 $tiposFiltro = $pdo->query("SELECT nombre FROM tipos_equipo ORDER BY nombre ASC")->fetchAll(PDO::FETCH_COLUMN);
+try {
+    $ramasFisicasFiltro = $pdo->query('SELECT * FROM ubicaciones_fisicas ORDER BY nombre, id')->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    if ($e->getCode() !== '42S02') throw $e;
+    $ramasFisicasFiltro = [];
+}
+
 $ubicacionesFiltro = $pdo->query("SELECT nombre FROM ubicaciones ORDER BY nombre ASC")->fetchAll(PDO::FETCH_COLUMN);
 $seccionesFiltro = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -357,20 +365,32 @@ require_once __DIR__ . '/includes/header.php';
                     <label class="form-label mb-0 small text-muted">Ubicación</label>
                     <select id="filtroUbicacion" class="form-select form-select-sm">
                         <option value="">Todas</option>
+                        <?php foreach ($ramasFisicasFiltro as $rama): ?>
+                            <?php if ($rama['nivel'] !== 'ubicacion') continue; ?>
+                            <option value="fisica:<?= (int)$rama['id'] ?>"><?= htmlspecialchars(uaRuta($ramasFisicasFiltro, $rama['id'])) ?></option>
+                        <?php endforeach; ?>
+                        <?php if ($ramasFisicasFiltro): ?><optgroup label="Organización anterior"><?php endif; ?>
                         <?php foreach ($ubicacionesFiltro as $ubi): ?>
                             <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
                                 <?= htmlspecialchars($ubi) ?>
                             </option>
                         <?php endforeach; ?>
+                        <?php if ($ramasFisicasFiltro): ?></optgroup><?php endif; ?>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label mb-0 small text-muted">Sección</label>
                     <select id="filtroSeccion" class="form-select form-select-sm">
                         <option value="">Todas</option>
+                        <?php foreach ($ramasFisicasFiltro as $rama): ?>
+                            <?php if ($rama['nivel'] !== 'seccion') continue; ?>
+                            <option value="fisica:<?= (int)$rama['id'] ?>"><?= htmlspecialchars(uaRuta($ramasFisicasFiltro, $rama['id'])) ?></option>
+                        <?php endforeach; ?>
+                        <?php if ($ramasFisicasFiltro): ?><optgroup label="Organización anterior"><?php endif; ?>
                         <?php foreach ($seccionesFiltro as $sec): ?>
                             <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
                         <?php endforeach; ?>
+                        <?php if ($ramasFisicasFiltro): ?></optgroup><?php endif; ?>
                     </select>
                 </div>
                 <div class="col-md-2">

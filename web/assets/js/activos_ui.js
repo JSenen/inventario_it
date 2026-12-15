@@ -74,6 +74,8 @@
             if (card && !card.querySelector('input:not([type="hidden"]),select,textarea')) panelesMedia.add(card);
         }
         function contenedor(field) {
+            const bloqueEquipo = field.closest('[data-equipo-ubicaciones],[data-equipo-referencia]');
+            if (bloqueEquipo) return bloqueEquipo;
             const panelUbicaciones = field.closest('.ua-form-panel'); if (panelUbicaciones) return panelUbicaciones;
             for (const card of panelesMedia) if (card.contains(field)) return card;
             const condicional = field.closest('#bloqueAveria,#bloque-imei-pti,#bloque-sim-pti,#bloque-dock-pti,#bloque-monitores'); if (condicional && form.contains(condicional)) return condicional;
@@ -91,6 +93,9 @@
             if (!bloque || bloque === form || bloque.contains(form)) continue;
             const grupo = panelesMedia.has(bloque) ? 'documentos' : bloque.classList.contains('ua-form-panel') ? 'ubicaciones' : bloque.id === 'bloqueAveria' ? 'incidencias' : grupoCampo(field.name);
             if (!contenedores.has(bloque)) contenedores.set(bloque,grupo);
+        }
+        for (const bloque of form.querySelectorAll('[data-equipo-ubicaciones],[data-equipo-referencia]')) {
+            contenedores.set(bloque, 'asignacion');
         }
         for (const card of panelesMedia) contenedores.set(card,'documentos');
         const rau = form.querySelector('#rauEmailBox'); if (rau) contenedores.set(rau,'incidencias');
@@ -113,7 +118,7 @@
             for (const [bloque,clave] of contenedores) {
                 operaciones.push(bloque); grupos.get(clave).cuerpo.append(bloque);
                 bloque.classList.add(panelesMedia.has(bloque) ? 'asset-media-panel' : 'asset-field');
-                if (bloque.classList.contains('ua-form-panel') || panelesMedia.has(bloque) || bloque.querySelector('textarea,select[multiple],input[type="file"]') || ['bloqueAveria','bloque-monitores'].includes(bloque.id)) bloque.classList.add('asset-field-wide');
+                if (bloque.matches('.ua-form-panel,[data-equipo-ubicaciones],[data-equipo-referencia]') || panelesMedia.has(bloque) || bloque.querySelector('textarea,select[multiple],input[type="file"]') || ['bloqueAveria','bloque-monitores'].includes(bloque.id)) bloque.classList.add('asset-field-wide');
             }
             form.prepend(fragmento);
             const actuales = new Set(campos(form));

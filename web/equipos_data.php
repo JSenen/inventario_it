@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/ubicaciones_activos.php';
 require_once __DIR__ . '/includes/verificaciones.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
@@ -10,6 +11,22 @@ ini_set('display_errors', '0');
 try {
     ensureEquiposSchema($pdo);
     ensureTablaVerificaciones($pdo);
+
+    try {
+        $ramasFisicas = $pdo->query('SELECT * FROM ubicaciones_fisicas')->fetchAll(PDO::FETCH_ASSOC);
+        $pdo->query('SELECT tipo FROM activos_ubicaciones LIMIT 0');
+        $ubicacionesJoin = "LEFT JOIN activos_ubicaciones ua ON ua.tipo = 'equipo' AND ua.activo_id = e.id";
+        $ubicacionesSelect = 'ua.fisica_revisada, ua.fisica_id,';
+        $referenciaPendiente = 'COALESCE(ua.fisica_revisada, 0) = 0 AND ';
+    } catch (PDOException $e) {
+        if ($e->getCode() !== '42S02') throw $e;
+        $ramasFisicas = [];
+        $ubicacionesJoin = $ubicacionesSelect = $referenciaPendiente = '';
+    }
+    $rutasFisicas = [];
+    foreach ($ramasFisicas as $rama) {
+        $rutasFisicas[(int)$rama['id']] = uaRuta($ramasFisicas, $rama['id']);
+    }
 
     // DataTables params
     $req = $_GET ?: $_POST;
@@ -89,13 +106,26 @@ try {
         $where[] = 'e.tipo = :tipo';
         $params[':tipo'] = $tipo;
     }
-    if ($ubicacion !== '') {
-        $where[] = 'e.ubicacion = :ubicacion';
-        $params[':ubicacion'] = $ubicacion;
-    }
-    if ($seccion_id !== '') {
-        $where[] = 'e.seccion_id = :seccion_id';
-        $params[':seccion_id'] = (int)$seccion_id;
+    foreach (['ubicacion' => $ubicacion, 'seccion_id' => $seccion_id] as $campo => $valor) {
+        if ($valor === '') continue;
+        if (preg_match('/^fisica:(\d+)$/D', (string)$valor, $partes)) {
+            $id = (int)$partes[1];
+            if (!$ubicacionesJoin || !isset($rutasFisicas[$id])) {
+                $where[] = '1 = 0';
+                continue;
+            }
+            $ids = [$id => true];
+            do {
+                $cantidadAnterior = count($ids);
+                foreach ($ramasFisicas as $rama) {
+                    if (isset($ids[(int)$rama['padre_id']])) $ids[(int)$rama['id']] = true;
+                }
+            } while (count($ids) > $cantidadAnterior);
+            $where[] = 'ua.fisica_revisada = 1 AND ua.fisica_id IN (' . implode(', ', array_keys($ids)) . ')';
+        } else {
+            $where[] = "({$referenciaPendiente}e.$campo = :$campo)";
+            $params[":$campo"] = $campo === 'seccion_id' ? (int)$valor : $valor;
+        }
     }
     if ($etiqueta_estado === 'con') {
         $where[] = "(e.etiqueta IS NOT NULL AND e.etiqueta <> '')";
@@ -162,6 +192,7 @@ try {
     $sqlCount = "
         SELECT COUNT(*)
         FROM equipos e
+        $ubicacionesJoin
         LEFT JOIN ips_equipos ip ON ip.equipo_id = e.id AND ip.es_principal = 1
         LEFT JOIN redes r ON r.id = ip.red_id
         $whereSql
@@ -175,6 +206,7 @@ try {
 $sqlData = "
     SELECT
         e.*,
+        $ubicacionesSelect
         ip.ip     AS ip_principal,
         ip.mac    AS ip_mac,
         r.nombre  AS red_nombre,
@@ -193,6 +225,7 @@ $sqlData = "
         ver.estado_equipo AS ultima_verificacion_estado
         $dockSelect
     FROM equipos e
+    $ubicacionesJoin
     LEFT JOIN ips_equipos ip ON ip.equipo_id = e.id AND ip.es_principal = 1
     LEFT JOIN redes r        ON r.id = ip.red_id
     LEFT JOIN secciones s    ON s.id = e.seccion_id
@@ -228,6 +261,10 @@ $sqlData = "
     $data = [];
 
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        if (!empty($row['fisica_revisada'])) {
+            $row['ubicacion'] = $rutasFisicas[(int)$row['fisica_id']] ?? 'Sin asignación';
+            $row['departamento'] = $row['seccion_nombre'] = '';
+        }
 
         $colIdentificador = $historico === '1'
             ? htmlspecialchars((string)$row['id'])

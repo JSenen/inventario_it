@@ -7,7 +7,6 @@ require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 require_once __DIR__ . '/includes/traslados_sap_helper.php';
-require_once __DIR__ . '/includes/secciones_departamento.php';
 
 ensureEquiposSchema($pdo);
 ensureAssetFilesSchema($pdo);
@@ -21,22 +20,9 @@ $serviciosStmt = $pdo->query("SELECT nombre FROM tipos_servicio ORDER BY nombre 
 $servicios = $serviciosStmt->fetchAll(PDO::FETCH_ASSOC);
 
 
-// Cargar ubicaciones desde la tabla ubicaciones
-$ubicacionesStmt = $pdo->query("SELECT nombre FROM ubicaciones ORDER BY nombre ASC");
-$ubicaciones = $ubicacionesStmt->fetchAll(PDO::FETCH_ASSOC);
-
-// Cargar departamentos desde la tabla departamentos
-$departamentosStmt = $pdo->query("SELECT nombre FROM departamentos ORDER BY nombre ASC");
-$departamentos = $departamentosStmt->fetchAll(PDO::FETCH_ASSOC);
-
 // Cargar redes para el select
 $redesStmt = $pdo->query("SELECT id, nombre, direccion_red FROM redes ORDER BY id ASC");
 $redes = $redesStmt->fetchAll(PDO::FETCH_ASSOC);
-
-// Cargar secciones para el select
-$seccionesStmt = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC");   
-$secciones = $seccionesStmt->fetchAll(PDO::FETCH_ASSOC);
-$relacionesSecciones = cargarSeccionesPorDepartamento($pdo);
 
 // Tabla de relación SIM↔equipo (para PTI) por si aún no existe
 $pdo->exec("
@@ -89,26 +75,17 @@ $errores = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $estado           = $_POST['estado'] ?? '';
-    $usuario_asignado = trim($_POST['usuario_asignado'] ?? '');
-
-    $estadosRequierenUsuario = ['Activo', 'Prestado'];
-
-    if (in_array($estado, $estadosRequierenUsuario, true) && $usuario_asignado === '') {
-        $_SESSION['error'] = "Para crear un equipo en estado '{$estado}' debes indicar un usuario asignado.";
-        header('Location: equipo_nuevo.php');
-        exit;
-    }
-
-
     $tipo            = trim($_POST['tipo'] ?? '');
     $marca           = strtoupper(trim($_POST['marca'] ?? ''));
     $modelo          = strtoupper(trim($_POST['modelo'] ?? ''));
     $numero_serie    = strtoupper(trim($_POST['numero_serie'] ?? ''));
     $imei            = strtoupper(trim($_POST['imei'] ?? ''));
     $hostname        = strtoupper(trim($_POST['hostname'] ?? ''));
-    $usuario_asignado= strtoupper(trim($_POST['usuario_asignado'] ?? ''));
-    $departamento    = strtoupper(trim($_POST['departamento'] ?? ''));
-    $ubicacion       = strtoupper(trim($_POST['ubicacion'] ?? ''));
+    $usuario = $_POST['usuario_asignado'] ?? '';
+    $usuario_asignado = is_string($usuario) ? strtoupper(trim($usuario)) : '';
+    if ($usuario_asignado === '') {
+        $errores['usuario_asignado'] = 'Indica el usuario asignado.';
+    }
     $fecha_compra    = $_POST['fecha_compra'] ?? null;
     $proveedor       = strtoupper(trim($_POST['proveedor'] ?? 'GC'));
     $coste           = $_POST['coste'] ?? null;
@@ -184,9 +161,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($tipo === '') {
         $errores['tipo'] = "El campo Tipo es obligatorio.";
     }
-    $seccion_id = isset($_POST['seccion_id']) && $_POST['seccion_id'] !== ''
-    ? (int) $_POST['seccion_id']
-    : null;
 
     // Manejo de la imagen del equipo
 $imagenRuta = null;
@@ -229,15 +203,6 @@ if ($numero_serie !== '') {
         $errores['numero_serie'] = "El número de serie $numero_serie ya existe en otro equipo.";
     }
 }
-    $seccionesPorId = array_column($secciones, 'nombre', 'id');
-    if (!departamentoPermitido($relacionesSecciones, $ubicacion, $departamento)) {
-        $errores['departamento'] = 'Este departamento se ha eliminado de la ubicación seleccionada.';
-    }
-    if ($seccion_id !== null && (!isset($seccionesPorId[$seccion_id])
-        || !seccionPermitida($relacionesSecciones, $ubicacion, $departamento, $seccionesPorId[$seccion_id]))) {
-        $errores['seccion_id'] = 'Selecciona una sección asociada al departamento.';
-    }
-
     if (empty($errores)) {
         $adjuntosSubidos = [];
         try {
@@ -245,9 +210,9 @@ if ($numero_serie !== '') {
             $pdo->beginTransaction();
 
             $sqlEquipo = "INSERT INTO equipos 
-                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, departamento, ubicacion, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, seccion_id, licencias, numero_alfil)
+                (tipo, marca, modelo, numero_serie, imei, hostname, usuario_asignado, fecha_compra, proveedor, coste, estado, notas, etiqueta, imagen, licencias, numero_alfil)
                 VALUES 
-                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :departamento, :ubicacion, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :seccion_id, :licencias, :numero_alfil)";
+                (:tipo, :marca, :modelo, :numero_serie, :imei, :hostname, :usuario_asignado, :fecha_compra, :proveedor, :coste, :estado, :notas, :etiqueta, :imagen, :licencias, :numero_alfil)";
             $stmtEq = $pdo->prepare($sqlEquipo);
             $stmtEq->execute([
                 ':tipo'            => $tipo,
@@ -257,8 +222,6 @@ if ($numero_serie !== '') {
                 ':imei'            => $imei !== '' ? $imei : null,
                 ':hostname'        => $hostname,
                 ':usuario_asignado'=> $usuario_asignado,
-                ':departamento'    => $departamento,
-                ':ubicacion'       => $ubicacion,
                 ':fecha_compra'    => $fecha_compra ?: null,
                 ':proveedor'       => $proveedor,
                 ':coste'           => $coste !== '' ? $coste : null,
@@ -267,7 +230,6 @@ if ($numero_serie !== '') {
                 ':numero_alfil' => $numero_alfil === '' ? null : $numero_alfil,
                 ':etiqueta'        => $etiqueta,
                 ':imagen'          => $imagenRuta,
-                ':seccion_id'      => $seccion_id,
                 ':licencias'      => $licencias !== '' ? $licencias : null,
             ]);
 
@@ -339,23 +301,19 @@ if ($numero_serie !== '') {
                 ]);
             }
 
-            registrarTrasladoSapEquipo(
-                $pdo,
-                $equipoId,
-                ['estado' => 'Almacén'],
-                [
+            auditarFilaActual($pdo, 'CREAR_EQUIPO', 'equipos', (int)$equipoId, []);
+            uaGuardarFormulario($pdo, 'equipo', (int)$equipoId, true);
+            $codigoSap = $_POST['ua_sap'] ?? 'mantener';
+            if (!in_array($codigoSap, ['mantener', 'quitar'], true)) {
+                registrarTrasladoSapEquipo($pdo, (int)$equipoId, ['estado' => 'ALMACEN'], [
                     'estado' => $estado,
-                    'ubicacion' => $ubicacion,
-                    'departamento' => $departamento,
-                    'seccion' => $seccionesPorId[$seccion_id] ?? null,
+                    'sap_codigo' => $codigoSap,
                     'marca' => $marca,
                     'modelo' => $modelo,
                     'numero_serie' => $numero_serie,
                     'numero_alfil' => $numero_alfil,
-                ]
-            );
-            auditarFilaActual($pdo,'CREAR_EQUIPO','equipos',(int)$equipoId,[]);
-            uaGuardarFormulario($pdo,'equipo',(int)$equipoId,true);
+                ]);
+            }
             $pdo->commit();
 
             // 👇 Si se crea ya como Activo/Prestado con usuario, consideramos salida desde almacén
@@ -554,59 +512,19 @@ usort($imagenes_existentes, function ($a, $b) {
             </div>
 
             <div class="card mb-3 shadow-sm">
-                <h2 class="card-header">Asignación y ubicación</h2>
+                <h2 class="card-header">Asignación</h2>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label" for="usuario_asignado">Usuario asignado</label>
-                            <input id="usuario_asignado" type="text" name="usuario_asignado" class="form-control campo-destacado" value="<?= htmlspecialchars($_POST['usuario_asignado'] ?? '') ?>">
+                            <label class="form-label" for="usuario_asignado">Usuario asignado <span class="asset-create-required" aria-hidden="true">*</span></label>
+                            <input id="usuario_asignado" type="text" name="usuario_asignado" required class="form-control campo-destacado" value="<?= htmlspecialchars($usuario_asignado ?? '') ?>">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label bi-geo-alt-fill" for="ubicacion">Ubicación</label>
-                            <select id="ubicacion" name="ubicacion" class="form-select campo-destacado">
-                                <option value="">-- Selecciona ubicación --</option>
-                                <?php foreach ($ubicaciones as $u): ?>
-                                    <?php
-                                        $nombreUbic = $u['nombre'];
-                                        $valorPost  = $_POST['ubicacion'] ?? '';
-                                        $selected   = (strtoupper($valorPost) === strtoupper($nombreUbic)) ? 'selected' : '';
-                                    ?>
-                                    <option value="<?= htmlspecialchars(strtoupper($nombreUbic)) ?>" <?= $selected ?>>
-                                        <?= htmlspecialchars($nombreUbic) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label bi-diagram-3" for="departamento">Departamento</label>
-                            <select id="departamento" name="departamento" class="form-select campo-destacado">
-                                <option value="">-- Selecciona departamento --</option>
-                                <?php foreach ($departamentos as $d): ?>
-                                    <?php
-                                        $nombreDep  = $d['nombre'];
-                                        $valorPost  = $_POST['departamento'] ?? '';
-                                        $selected   = (strtoupper($valorPost) === strtoupper($nombreDep)) ? 'selected' : '';
-                                    ?>
-                                    <option value="<?= htmlspecialchars(strtoupper($nombreDep)) ?>" <?= $selected ?>>
-                                        <?= htmlspecialchars($nombreDep) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>   
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label bi-grid-3x3-gap" for="seccion_id">Sección <span class="asset-create-required" aria-hidden="true">*</span></label>
-                            <select id="seccion_id" name="seccion_id" data-secciones-departamento class="form-control campo-destacado" required>
-                                <option value="">-- Selecciona sección --</option>
-                                <?php
-                                $seccionPost = $_POST['seccion_id'] ?? '';
-                                foreach ($secciones as $sec):
-                                    $selected = ($seccionPost !== '' && (int)$seccionPost === (int)$sec['id']) ? 'selected' : '';
-                                ?>
-                                    <option value="<?= $sec['id'] ?>" <?= $selected ?>>
-                                        <?= htmlspecialchars($sec['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                        <div class="col-12" data-equipo-ubicaciones>
+                            <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+                                <?php uaFormulario($pdo, 'equipo'); ?>
+                            <?php else: ?>
+                                <p>Un administrador puede asignar la ubicación física y la ubicación técnica SAP después del alta.</p>
+                            <?php endif; ?>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label" for="fecha_compra">Fecha Alta</label>
@@ -815,7 +733,6 @@ usort($imagenes_existentes, function ($a, $b) {
         <a href="index.php" class="btn btn-outline-secondary">Cancelar</a>
         <button type="submit" class="btn btn-success">Crear equipo</button>
     </div>
-<?php uaFormulario($pdo,'equipo',0); ?>
 </form>
 
 <!-- JavaScript para mostrar/ocultar bloque de monitores -->
@@ -989,6 +906,5 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php
-require __DIR__ . '/includes/secciones_departamento_form.php';
 cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';
