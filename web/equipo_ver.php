@@ -788,7 +788,7 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
     <?php if ($ip_principal): ?>
         <table class="table table-bordered">
             <tr><th>IP</th><td><?= htmlspecialchars($ip_principal['ip']) ?></td></tr>
-            <tr><th>MAC</th><td><?= htmlspecialchars($ip_principal['mac']) ?></td></tr>
+            <tr><th>MAC</th><td><?= htmlspecialchars($ip_principal['mac'] ?? '—') ?></td></tr>
         </table>
     <?php else: ?>
         <p class="text-muted">Este equipo no tiene IP principal asignada.</p>
@@ -810,7 +810,7 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
                 <?php foreach ($ips as $ip): ?>
                     <tr>
                         <td><?= htmlspecialchars($ip['ip']) ?></td>
-                        <td><?= htmlspecialchars($ip['mac']) ?></td>
+                        <td><?= htmlspecialchars($ip['mac'] ?? '—') ?></td>
                         <td><?= htmlspecialchars($ip['red_nombre']) ?></td>
                         <td><?= htmlspecialchars($ip['direccion_red']) ?></td>
                     </tr>

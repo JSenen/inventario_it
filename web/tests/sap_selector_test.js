@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {normal,unidad}=require('../assets/js/sap_selector.js');
+const g=unidad('MANDO DE OPERACIONES → ZONA DE CATALUÑA → SECCION OPERACIONES → GEAS BARCELONA · 20700600','20700600');
+assert.equal(g.titulo,'GEAS BARCELONA');assert.equal(g.codigo,'20700600');assert.equal(g.rama,'ZONA · unidades de zona');assert.ok(g.ruta.includes('SECCION OPERACIONES'));
+const c=unidad('MANDO DE OPERACIONES → ZONA DE CATALUÑA → COMANDANCIA DE BARCELONA → UOPJ → AREA FUENTES · 20711200C','20711200C');assert.equal(c.rama,'COMANDANCIA DE BARCELONA');assert.equal(c.titulo,'AREA FUENTES');
+assert.equal(unidad('MANDO DE OPERACIONES → ZONA DE CATALUÑA · 20700000','20700000').rama,'ZONA · unidades de zona');
+assert.equal(unidad('UOPJ GIRONA → AREA PERSONAS · 20720500A','20720500A').rama,'Otras unidades del catálogo');
+assert.equal(normal('Cataluña ÁREA'),'cataluna area');
+console.log('OK: nombre y código visibles, filtros por Comandancia/Zona, rutas conservadas y búsqueda sin acentos.');

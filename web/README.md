@@ -1,6 +1,6 @@
 # Inventario IT: instalación y mantenimiento de la aplicación web
 
-Revisado el **14 de diciembre de 2026**.
+Revisado el **15 de diciembre de 2026**.
 
 El [README principal](../README.md) describe las funciones, roles y actualización del servidor. El [manual integrado](manual_usuario.php) explica las tareas de usuario. Este documento reúne las rutas de archivos, preparación del esquema, copias de seguridad y pruebas para mantener el despliegue.
 
@@ -298,3 +298,46 @@ Al aprovechar ubicaciones existentes, **Recuperar también los departamentos y s
 Puedes recuperar toda la estructura dejando desmarcada la asignación de activos. Esto permite incorporar una ubicación grande y sus departamentos/secciones antes de asignar sus activos en lotes de hasta 500. Los registros ya revisados no se trasladan automáticamente. Los valores antiguos continúan disponibles como referencia y las fichas muestran la ruta revisada, su departamento y su sección.
 
 **Actualización:** vuelve a ejecutar `docker exec inventario_php php /var/www/html/tools/ubicaciones_activos_preparar.php`. El comando añade `ubicaciones_fisicas.nivel`, conserva los nodos anteriores como ubicaciones y no mueve activos ni cambia sus asignaciones. Sube también el servicio/UI de ubicaciones, el importador, sus scripts, la API, la página del organizador, el componente visual compartido y `includes/seccion_sap_ficha.php` modificados. Los tests temporales cubren la jerarquía del ejemplo, secciones homónimas, ramas sin activos y traslados completos de departamentos.
+
+## Direcciones MAC: formato único y datos existentes
+
+El formato de almacenamiento es **AA:BB:CC:DD:EE:FF**, con seis pares hexadecimales en mayúsculas. Alta y edición de equipos aceptan `aabbccddeeff`, `aa-bb-cc-dd-ee-ff`, `aa:bb:cc:dd:ee:ff` y `aabb.ccdd.eeff`, además de espacios al copiar. El navegador lo presenta normalizado al salir del campo; el servidor vuelve a validar y normalizar, incluso con JavaScript desactivado. Una MAC incompleta o con caracteres no hexadecimales no permite guardar. El campo sigue siendo opcional: vacío se guarda como NULL. No se inventan direcciones ni se prohíbe que una interfaz tenga la misma MAC en varias IP.
+
+En **Administración → Editor de datos → Direcciones IP**, MAC también es editable, con validación y vista previa del formato definitivo. IP, relaciones y estados mantienen sus restricciones anteriores. Esto permite corregir una MAC histórica inválida sin utilizar SQL.
+
+Para revisar una base existente (sin cambios):
+
+```bash
+docker exec inventario_php php /var/www/html/tools/macs_normalizar.php
+```
+
+Para normalizar las existentes e instalar la protección de futuras escrituras SQL en MariaDB:
+
+```bash
+docker exec inventario_php php /var/www/html/tools/macs_normalizar.php --aplicar --instalar-reglas
+```
+
+`--aplicar` normaliza solo los valores interpretables y convierte cadenas vacías/espacios a NULL. Deja las MAC inválidas intactas e indica sus IDs para revisión. No borra filas ni fusiona duplicados. Crea antes un respaldo JSON privado (permisos 0600) fuera de la carpeta web y muestra su ruta, por defecto en `/tmp` dentro del contenedor. Copia ese respaldo fuera del contenedor para conservarlo tras recrearlo; también puedes especificar `--respaldo=/ruta/privada/copia.json` con una carpeta existente. No sobrescribe respaldos existentes. El cambio de datos y su auditoría se confirman juntos; ante un cambio concurrente o fallo de auditoría se cancela todo el lote.
+
+`--instalar-reglas` requiere permiso TRIGGER y utiliza `CREATE OR REPLACE TRIGGER` de MariaDB. Instala reglas propias de INSERT y UPDATE de MAC en `ips_equipos`; las MAC inválidas antiguas que no se toquen no bloquean cambios en otras columnas. No se ejecuta DDL desde los formularios. Para escrituras SQL directas, el valor de entrada también debe caber en el VARCHAR(17) existente; los formularios normalizan antes de enviarlo. La validación no comprueba disponibilidad de red, fabricante, unicidad ni titularidad de la MAC.
+
+Actualiza `equipo_nuevo.php`, `equipo_editar.php`, `equipo_ver.php`, `includes/admin_datos.php` y añade `includes/mac.php`, `includes/mac_mantenimiento.php`, `assets/js/mac_ui.js` y `tools/macs_normalizar.php`. Ejecuta el comando en cada servidor y recarga completamente los formularios. No hace falta importar de nuevo el esquema SQL.
+
+Pruebas:
+
+```bash
+node web/tests/mac_ui_test.js
+docker exec inventario_php php /var/www/html/tests/mac_test.php
+docker exec inventario_php php /var/www/html/tests/mac_reglas_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/mac_http_test.php A58656F
+```
+
+El servicio usa tablas temporales. La prueba de triggers crea una tabla aislada con nombre aleatorio y la retira al terminar. La prueba HTTP fuerza un error de otro campo para comprobar la normalización sin guardar equipos ni IP.
+
+### Selector SAP con búsqueda
+
+En altas y ediciones de equipos, teléfonos y SIM y en las asignaciones del organizador, el selector SAP permite **Buscar o cambiar la unidad SAP**. Busca por nombre, código o palabras de la ruta, sin distinguir acentos ni mayúsculas. El filtro separa unidades de Zona, cada Comandancia y otras ramas del catálogo; se utiliza la jerarquía existente. Cada resultado muestra primero nombre y código, con la ruta completa debajo, sin el menú horizontal de rutas repetidas.
+
+Escribe, por ejemplo, `GEAS`, `Puerto`, `UOPJ Barcelona` o parte del código. Pulsa el resultado para seleccionarlo y utiliza después el guardado habitual del formulario o la revisión del lote. La búsqueda no guarda nada por sí sola. Se mantienen las opciones Conservar y Sin asignación. Los resultados se muestran de 30 en 30 con **Mostrar más resultados**. Con teclado, flecha abajo o Intro desde el buscador lleva al primer resultado; Tab recorre los botones y Escape cierra la búsqueda.
+
+La mejora conserva el select original y su valor enviado al servidor; sin JavaScript sigue disponible el desplegable original. Actualiza `includes/asset_presentacion.php` y `organizar_ubicaciones.php`, y añade `assets/js/sap_selector.js` y `assets/sap_selector.css`. No requiere migración ni reasignación de datos. Recarga completamente las pantallas tras actualizar. Prueba: `node web/tests/sap_selector_test.js`.

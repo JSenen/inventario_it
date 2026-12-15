@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/mac.php';
 
 function datosCatalogo(): array
 {
@@ -15,7 +16,7 @@ function datosCatalogo(): array
         'tipos_servicio' => ['Servicios', '', 'nombre'],
         'estados_equipo' => ['Estados de equipo', 'descripcion', 'nombre'],
         'redes' => ['Redes', 'notas', 'nombre direccion_red mascara gateway vlan'],
-        'ips_equipos' => ['Direcciones IP', 'notas', 'equipo_id red_id ip mac es_principal estado'],
+        'ips_equipos' => ['Direcciones IP', 'notas mac', 'equipo_id red_id ip es_principal estado'],
         'pc_monitores' => ['Asignaciones de monitores', '', 'id_pc id_monitor'],
         'equipo_sim' => ['Asignaciones de SIM a equipos', '', 'equipo_id sim_id fecha_asignacion fecha_liberacion'],
         'equipo_dock' => ['Asignaciones de DOCK', '', 'equipo_id dock_equipo_id fecha_asignacion fecha_liberacion'],
@@ -78,6 +79,7 @@ function datosValor(array $column, $value)
     if (!is_string($value) || strlen($value) > 64000 || !preg_match('/\A.{0,16000}\z/us', $value)) {
         throw new InvalidArgumentException('Valor de texto no válido o demasiado largo.');
     }
+    if ($column['COLUMN_NAME'] === 'mac') { $value=normalizarMac($value);if($value===null){if($column['IS_NULLABLE']!=='YES')throw new InvalidArgumentException('La MAC no puede quedar vacía.');return null;} }
     $length = $column['CHARACTER_MAXIMUM_LENGTH'];
     if ($length !== null && preg_match_all('/./us', $value) > (int)$length) {
         throw new InvalidArgumentException('El valor supera la longitud de la columna.');

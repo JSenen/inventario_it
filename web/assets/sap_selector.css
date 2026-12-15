@@ -1,0 +1,10 @@
+.sap-selector {min-width:0}
+.sap-actual {padding:.6rem .75rem;border:1px solid #c8d6e5;border-radius:.4rem;background:#f7faff;overflow-wrap:anywhere}
+.sap-opciones {margin-top:.4rem;border:1px solid #d6e0ec;border-radius:.4rem;padding:.6rem}
+.sap-opciones summary {cursor:pointer;color:#254f83;font-weight:600}
+.sap-opciones[open]>.form-control,.sap-opciones[open]>.form-select {margin-top:.6rem}
+.sap-resultados {max-height:19rem;overflow:auto;margin-top:.5rem}
+.sap-opcion {display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e3eaf2;background:#fff;padding:.65rem;color:#19324f;overflow-wrap:anywhere}
+.sap-opcion:hover,.sap-opcion:focus-visible {background:#e8f1fc;outline:2px solid #7ba7d4;outline-offset:-2px}
+.sap-opcion[aria-pressed=true] {border-left:4px solid #254f83;background:#edf4fc}
+.sap-opcion small {font-size:.77rem;white-space:normal}

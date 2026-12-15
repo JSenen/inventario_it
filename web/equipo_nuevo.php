@@ -1,6 +1,7 @@
 <?php
 require_once 'auth.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__.'/includes/mac.php';
 require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
@@ -99,7 +100,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $licencias       = trim($_POST['licencias'] ?? '');
 
     $ip              = trim($_POST['ip'] ?? '');
-    $mac             = strtoupper(trim($_POST['mac'] ?? ''));
+    $mac = is_string($_POST['mac'] ?? null) ? $_POST['mac'] : '';
+    try { $mac = normalizarMac($_POST['mac'] ?? null); }
+    catch (InvalidArgumentException $e) { $errores['mac'] = $e->getMessage(); }
+    $_POST['mac'] = $mac ?? '';
     $red_id          = $_POST['red_id'] ?? '';
     $monitoresSeleccionados = isset($_POST['monitores']) && is_array($_POST['monitores'])
     ? array_map('intval', $_POST['monitores'])
@@ -670,7 +674,8 @@ usort($imagenes_existentes, function ($a, $b) {
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="mac">MAC</label>
-                            <input id="mac" type="text" name="mac" class="form-control campo-destacado" placeholder="AA:BB:CC:DD:EE:FF" value="<?= htmlspecialchars($_POST['mac'] ?? '') ?>">
+                            <input id="mac" type="text" name="mac" class="form-control campo-destacado" placeholder="AA:BB:CC:DD:EE:FF" maxlength="64" autocapitalize="characters" spellcheck="false" aria-describedby="mac-ayuda" value="<?= htmlspecialchars($_POST['mac'] ?? '') ?>">
+<div class="form-text" id="mac-ayuda">Admite 12 dígitos, pares con guiones o dos puntos, o formato aabb.ccdd.eeff. Se guarda como AA:BB:CC:DD:EE:FF. Es opcional.</div>
                         </div>
                     </div>
                 </div>
@@ -906,5 +911,6 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?php
+scriptFormularioMac();
 cerrarPresentacionActivo();
 require_once __DIR__ . '/includes/footer.php';

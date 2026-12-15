@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/header.php';
 <div class="container mb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Manual de usuario</h1>
-        <div class="text-muted small">Inventario IT · Revisado el 13/12/2026</div>
+        <div class="text-muted small">Inventario IT · Revisado el 15/12/2026</div>
     </div>
 
     <div class="card mb-3 shadow-sm">
@@ -44,7 +44,8 @@ require_once __DIR__ . '/includes/header.php';
             <li class="col mb-1"><a href="#manual-18">Adjuntos y actualización del servidor</a></li>
             <li class="col mb-1"><a href="#manual-19">Crear el plano de Intranet e Internet</a></li>
             <li class="col mb-1"><a href="#manual-20">Actividad, auditoría de seguridad y archivo</a></li>
-        <li class="col mb-1"><a href="#manual-22">Separar ubicación física y SAP</a></li>
+        <li class="col mb-1"><a href="#manual-23">Unificar y corregir direcciones MAC</a></li>
+            <li class="col mb-1"><a href="#manual-22">Separar ubicación física y SAP</a></li>
             <li class="col mb-1"><a href="#manual-21">Formularios, colores y consulta de activos</a></li>
         </ol></div>
     </nav>
@@ -324,6 +325,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="card mb-3 shadow-sm">
         <div class="card-header"><h2 id="manual-22" class="h6 mb-0">22. Separar ubicación física y ubicación técnica SAP</h2></div>
         <div class="card-body">
+            <p><strong>Encontrar una unidad SAP:</strong> en las fichas y en el organizador, pulsa <strong>Buscar o cambiar la unidad SAP</strong>. Escribe parte del nombre o código, por ejemplo GEAS o Puerto. Puedes filtrar por unidades de Zona o por una Comandancia. Los resultados muestran la unidad y su código primero, y debajo su jerarquía completa. Pulsa el resultado y guarda como siempre. Buscar no aplica cambios hasta que confirmas el formulario o lote.</p>
             <p><strong>La relación se mantiene dentro del árbol:</strong> Ubicación → Departamento → Sección. Por ejemplo: <strong>ZONA → MANDO OPERACIONES → PLANA MAYOR OPERACIONES</strong>. Cada departamento pertenece a su ubicación y cada sección a su departamento; las secciones con igual nombre de departamentos distintos se conservan separadas. SAP se asigna por separado.</p>
             <p>En el menú <strong>Ubicaciones físicas / SAP</strong> verás tres árboles: estructura local revisada, datos anteriores de referencia y catálogo SAP. Un equipo puede estar físicamente en <strong>Unidad Portuaria Barcelona</strong> y pertenecer técnicamente al <strong>GEAS</strong>. Cada dato se revisa y guarda por separado.</p>
             <p><strong>Para reutilizar lo que ya tienes:</strong> abre <strong>Aprovechar ubicaciones que ya existen en el inventario</strong>. Verás los nombres del catálogo y los usados en equipos y teléfonos, con sus variantes y recuentos. Marca los que sean lugares físicos. Puedes cambiar el nombre al crear, elegir un superior o llevar varias candidatas a un mismo destino físico existente. Deja marcada <strong>Recuperar también los departamentos y sus secciones</strong> para traer la jerarquía que ya tienes, incluidas las ramas locales sin activos. La vista previa muestra esas ramas y el destino completo de cada activo.</p>
@@ -338,6 +340,15 @@ require_once __DIR__ . '/includes/header.php';
             <p>Los valores antiguos de ubicación, departamento y sección se conservan como <strong>organización local de referencia</strong>; no se adoptan automáticamente como ubicación física ni como asignación SAP revisada. Para renombrar o reorganizar las ramas revisadas, usa <strong>Editar</strong> en el árbol. Si trasladas un departamento a otra ubicación, sus secciones y activos siguen dentro de él; SAP se conserva. El enlace a los datos anteriores permite revisar las referencias originales.</p>
             <p>Las altas, ediciones y fichas de equipo, teléfono y SIM incluyen los dos datos. Las SIM tienen su propia asignación: si también deben trasladarse, selecciónalas expresamente. Un equipo sustituto comienza pendiente salvo que lo asignes. Los usuarios ordinarios consultan; los administradores guardan cambios.</p>
             <p class="mb-0">Al actualizar el servidor, hay que ejecutar el comando de preparación de ubicaciones del README. Se crean tablas auxiliares sin reasignar ni cambiar los activos existentes.</p>
+        </div>
+    </div>
+    <div class="card mb-3 shadow-sm">
+        <div class="card-header"><h2 id="manual-23" class="h6 mb-0">23. Unificar y corregir direcciones MAC</h2></div>
+        <div class="card-body">
+            <p>Al crear o editar un equipo, puedes introducir la MAC como <code>aabbccddeeff</code>, <code>aa-bb-cc-dd-ee-ff</code>, <code>aa:bb:cc:dd:ee:ff</code> o <code>aabb.ccdd.eeff</code>. Todas se guardan como <strong>AA:BB:CC:DD:EE:FF</strong>. También se eliminan los espacios al copiar. No necesitas escribir las mayúsculas ni los dos puntos.</p>
+            <p>Si la MAC está incompleta o contiene letras fuera de A–F, se avisa junto al campo y no se guarda el formulario hasta corregirla. Puedes dejarla vacía si no la conoces. No introduzcas números supuestos para rellenar el campo.</p>
+            <p>Para corregir una MAC ya registrada, edita su equipo o abre <strong>Administración → Editor de datos → Direcciones IP</strong>, filtra por ID y modifica la celda MAC. Revisa la propuesta antes de confirmar. La dirección IP y las asignaciones se mantienen.</p>
+            <p class="mb-0">El responsable del servidor dispone del comando del README para analizar y normalizar los datos anteriores e instalar las reglas de la base. Las MAC que no sean interpretables se dejan intactas para revisión, y no se borran registros ni direcciones repetidas. La columna actual tiene 17 caracteres; el formulario convierte el valor antes de guardarlo.</p>
         </div>
     </div>
 </div>

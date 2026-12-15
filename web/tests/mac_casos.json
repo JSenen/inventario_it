@@ -1,0 +1,23 @@
+[
+ {"entrada":"aabbccddeeff","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"aa-bb-cc-dd-ee-ff","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"aa:bb:cc:dd:ee:ff","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"AA:bb-CC:dd-EE:ff","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"aabb.ccdd.eeff","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":" aa bb cc dd ee ff ","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"\taa : bb : cc : dd : ee : ff\n","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":" aa-bb-cc-dd-ee-ff ","esperado":"AA:BB:CC:DD:EE:FF"},
+ {"entrada":"000102030405","esperado":"00:01:02:03:04:05"},
+ {"entrada":"","esperado":null},
+ {"entrada":"   ","esperado":null},
+ {"entrada":null,"esperado":null},
+ {"entrada":"AA:BB:CC:DD:EE","invalida":true},
+ {"entrada":"AA:BB:CC:DD:EE:GG","invalida":true},
+ {"entrada":"AABBCCDDEEFF0","invalida":true},
+ {"entrada":"A:B:C:D:E:F:0:1:2:3:4:5","invalida":true},
+ {"entrada":"AA--BB-CC-DD-EE-FF","invalida":true},
+ {"entrada":"AA_BB_CC_DD_EE_FF","invalida":true},
+ {"entrada":"MAC=aabbccddeeff","invalida":true},
+ {"entrada":"AABB-CCDD-EEFF","invalida":true},
+ {"entrada":"aa:bb:cc:dd:ee:ff\u0000","invalida":true}
+]

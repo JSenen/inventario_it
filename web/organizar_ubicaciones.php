@@ -5,6 +5,7 @@ require __DIR__.'/includes/header.php';
 $admin=($_SESSION['rol']??'')==='admin';
 ?>
 <link rel="stylesheet" href="assets/organizar_ubicaciones.css?v=<?= (int)filemtime(__DIR__.'/assets/organizar_ubicaciones.css') ?>">
+<link rel="stylesheet" href="assets/sap_selector.css?v=<?= (int)filemtime(__DIR__.'/assets/sap_selector.css') ?>">
 <main class="container-fluid py-3" id="organizador-ubicaciones" data-csrf="<?= htmlspecialchars($_SESSION['ua_csrf']) ?>" data-admin="<?= $admin?'1':'0' ?>">
 <h1 class="h3">Organizar ubicaciones</h1>
 <p>La estructura local es <strong>Ubicación → Departamento → Sección</strong>. Por ejemplo: ZONA → MANDO OPERACIONES → PLANA MAYOR OPERACIONES.</p>
@@ -47,4 +48,5 @@ $admin=($_SESSION['rol']??'')==='admin';
 <?php endif; ?>
 </main><script src="assets/js/organizar_ubicaciones.js?v=<?= (int)filemtime(__DIR__.'/assets/js/organizar_ubicaciones.js') ?>" defer></script>
 <?php if($admin): ?><script src="assets/js/ubicaciones_importacion.js?v=<?= (int)filemtime(__DIR__.'/assets/js/ubicaciones_importacion.js') ?>" defer></script><?php endif; ?>
+<script src="assets/js/sap_selector.js?v=<?= (int)filemtime(__DIR__.'/assets/js/sap_selector.js') ?>" defer></script>
 <?php require __DIR__.'/includes/footer.php'; ?>
