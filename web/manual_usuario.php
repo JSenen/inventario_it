@@ -23,7 +23,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <nav class="card mb-3 shadow-sm" aria-label="Índice del manual">
-        <div class="card-body"><h2 class="h6">Ir a una tarea</h2><ol class="row row-cols-1 row-cols-md-2 row-cols-xl-3 mb-0">
+        <div class="card-body"><h2 class="h6">Ir a una tarea</h2><p><a href="#ayuda-ubicaciones">Física y SAP</a> · <a href="#ayuda-estados">Estados y desvinculación</a> · <a href="#ayuda-consulta">Buscar y QR</a> · <a href="#ayuda-mantenimiento">Actualizar y recuperar</a></p><ol class="row row-cols-1 row-cols-md-2 row-cols-xl-3 mb-0">
             <li class="col mb-1"><a href="#manual-1">Acceso y menú principal</a></li>
             <li class="col mb-1"><a href="#manual-2">Gestión de equipos</a></li>
             <li class="col mb-1"><a href="#manual-3">Redes e IPs</a></li>
@@ -50,6 +50,34 @@ require_once __DIR__ . '/includes/header.php';
         </ol></div>
     </nav>
 
+    <section class="card p-3 mb-3" id="ayuda-ubicaciones">
+        <h2 class="h5">Organizar ubicación física y SAP, paso a paso</h2>
+        <p><strong>Física:</strong> dónde está el activo, con ubicación → departamento → sección. <strong>SAP:</strong> la unidad de la que depende. Son relaciones independientes.</p>
+        <p>Ejemplo: GEAS puede tener como ubicación física <strong>UNIDAD PORTUARIA BARCELONA → departamento local → sección local</strong>, y como dependencia SAP <strong>ZONA → OPERACIONES → GEAS</strong>.</p>
+        <ol><li>En <a href="organizar_ubicaciones.php">Ubicaciones físicas / SAP</a>, selecciona los activos de la lista.</li><li>Pulsa Continuar y elige su destino físico completo.</li><li>Elige SAP o conserva lo que ya tienen.</li><li>Pulsa Revisar cambios, comprueba los valores anteriores y propuestos, y confirma el lote.</li></ol>
+        <dl><dt>Pendiente de revisar</dt><dd>Aún no se ha confirmado ese dato.</dd><dt>Conservar</dt><dd>No cambia ni el valor actual ni su estado de revisión.</dd><dt>Sin asignación</dt><dd>Confirma que has revisado el dato y quieres dejarlo vacío.</dd></dl>
+        <h3 class="h6">Recuperar lo que ya existe</h3><p>Abre «Aprovechar ubicaciones existentes», busca las candidatas y elige un destino existente o un nombre al crear. Marca la recuperación de departamentos y secciones si corresponde. Revisa la incorporación antes de confirmarla. Los activos ya revisados no se trasladan mediante esta importación.</p>
+        <h3 class="h6">Mover o eliminar departamentos y secciones</h3><p>En el árbol físico puedes crear, renombrar o cambiar el superior de una rama. Una sección se coloca bajo su departamento y este bajo su ubicación. Para las acciones de eliminación de la organización anterior, abre «Revisar organización anterior»: si tiene contenido, elige el traslado que ofrece su pantalla y revisa el alcance. Una sección con el mismo nombre en otro departamento es independiente. No elimines registros directamente desde tablas para reorganizar ramas.</p>
+    </section>
+    <section class="card p-3 mb-3" id="ayuda-estados">
+        <h2 class="h5">Baja, desvinculación y almacén</h2>
+        <ul><li><strong>Baja:</strong> cambia el estado de uso; no equivale a borrar el registro o su historial.</li><li><strong>Desvincular monitor:</strong> elimina su relación con el PC y lo envía a Almacén. La ubicación física queda pendiente para indicar el almacén real; SAP se conserva. Todo se guarda conjuntamente.</li><li><strong>Almacén:</strong> indica su estado de disponibilidad. Comprueba también dónde está físicamente.</li><li><strong>Liberar SIM:</strong> cierra la relación vigente y deja la SIM disponible, conservando el historial.</li><li><strong>Reservar IP:</strong> se rechaza si tiene equipo asociado o está marcada como usada. Revisa primero su asignación y utiliza Liberar explícitamente si corresponde.</li></ul>
+        <p>Los borrados y cambios requieren permiso de administrador y un formulario válido. Un enlace antiguo de borrado abre una confirmación; visitarlo no borra el registro.</p>
+    </section>
+    <section class="card p-3 mb-3" id="ayuda-consulta">
+        <h2 class="h5">Encontrar activos, consultar fichas e imprimir QR</h2>
+        <p><a href="buscar.php">Buscar en inventario</a> localiza por etiqueta, ALFIL, IP, MAC, IMEI, ICCID o TIP asignada. No busca nombres, apellidos o correos del directorio privado.</p>
+        <p>Los listados ofrecen Vista esencial y Vista completa. Al volver de una ficha o edición se conservan filtros, página y posición. La ficha resume estado, TIP, ubicación física y SAP. Los formularios agrupan identificación, asignación, red, seguimiento y documentos; despliega los bloques opcionales cuando los necesites.</p>
+        <p>Azul identifica la acción principal y rojo las operaciones destructivas. Los estados siempre se identifican también por texto.</p>
+        <p>Desde una ficha pulsa Etiqueta QR. Revisa que la dirección sea accesible desde el lector e imprime. El QR solo contiene el enlace; consultar la ficha exige iniciar sesión y tener acceso al servidor. Después del acceso se recupera la ficha solicitada.</p>
+        <p>Los administradores tienen <a href="calidad_datos.php">Calidad de datos</a> para revisar pendientes y posibles incoherencias, y <a href="diagnostico.php">Diagnóstico</a> para comprobar requisitos y esquema. Son consultas sin corrección automática.</p>
+    </section>
+    <section class="card p-3 mb-3" id="ayuda-mantenimiento">
+        <h2 class="h5">Actualizar el servidor y recuperar una copia</h2>
+        <p>El procedimiento completo y único está en <strong>web/README.md · Administración y mantenimiento</strong> del repositorio. Antes de actualizar, conserva una copia coherente de bases, subidas, almacenamiento de préstamos, código y configuración.</p>
+        <ol><li>Despliega todos los archivos modificados y nuevos, conservando configuración y archivos del servidor.</li><li>Ejecuta los comandos de preparación que indica la guía. Reconstruye o recrea servicios si cambian imagen, dependencias o entorno.</li><li>Recarga el navegador y comprueba acceso, permisos, fichas, préstamos, documentos y diagnóstico.</li></ol>
+        <p>Para recuperar, restaura código, base y archivos correspondientes a la misma copia, comprueba permisos y verifica el servicio antes de permitir nuevas escrituras. No reimportes el esquema inicial sobre la base en uso. Una recarga del navegador no actualiza la base ni sustituye una copia recuperable.</p>
+    </section>
     <div class="card mb-3 shadow-sm">
         <div class="card-header"><h2 id="manual-1" class="h6 mb-0">1. Acceso y menú principal</h2></div>
         <div class="card-body">

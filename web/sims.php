@@ -204,7 +204,7 @@ $(document).ready(function () {
 
             var indiceEstado = 7;
 
-            var $celda = $('td:eq(' + indiceEstado + ')', row);
+            var $celda = $(this.api().cell(row, indiceEstado).node());
             var estado = $celda.text().toLowerCase().trim();
 
             if (estado === 'asignada') {

@@ -566,7 +566,7 @@ document.addEventListener('DOMContentLoaded', function () {
             location.reload();
         }).fail(function (xhr) {
             console.error('Error reservar:', xhr.responseText);
-            window.appDialogs.alert('Error al reservar la IP.');
+            window.appDialogs.alert(xhr.responseText || 'Error al reservar la IP.');
         });
     });
 

@@ -54,7 +54,8 @@
         if (['notas','observaciones'].includes(nombre)) return 'notas';
         if (['estado','fecha_alta','fecha_baja'].includes(nombre)) return 'estado';
         if (['usuario_asignado','ubicacion','departamento','seccion','seccion_id'].includes(nombre)) return 'asignacion';
-        if (['monitores','sim_id','sim_id_pti','dock_id_pti','red_id','ip','mac','numero','numero_corto','operador'].includes(nombre)) return 'relaciones';
+        if (['red_id','ip','mac'].includes(nombre)) return 'red';
+        if (['monitores','sim_id','sim_id_pti','dock_id_pti','numero','numero_corto','operador'].includes(nombre)) return 'relaciones';
         return 'identificacion';
     }
     function esColumna(el) { return [...el.classList].some(c => /^col(?:-(?:sm|md|lg|xl|xxl))?(?:-\d+)?$/.test(c)); }
@@ -103,7 +104,7 @@
         for (const [bloque] of [...contenedores]) if ([...contenedores.keys()].some(otro => otro !== bloque && otro.contains(bloque))) contenedores.delete(bloque);
         const definiciones = [
             ['identificacion','Identificación',false],['ubicaciones','Ubicación física y SAP',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],
-            ['relaciones',tipo === 'material' ? (form.querySelector('[name="tipo"]') ? 'Destino · opcional' : 'Compatibilidad') : tipo === 'sim' ? 'Línea y asignación' : 'Relaciones y red',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],
+            ['red','Red · IP y MAC',false],['relaciones',tipo === 'material' ? (form.querySelector('[name="tipo"]') ? 'Destino · opcional' : 'Compatibilidad') : tipo === 'sim' ? 'Línea y asignación' : 'Relaciones y red',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],
             ['notas','Notas',false],['documentos',tipo === 'material' ? 'Imagen · opcional' : 'Imagen y adjuntos',true],['adicionales',tipo === 'material' ? 'Compra · opcional' : 'Compra y licencias · opcional',true],
             ['seguridad','Seguridad · PIN y PUK',true],['incidencias','Datos de avería',false]
         ];
@@ -111,7 +112,9 @@
         const grupos = new Map(); const fragmento = document.createDocumentFragment();
         for (const [clave,titulo,plegable] of definiciones) {
             if (![...contenedores.values()].includes(clave)) continue;
-            const s = seccion(clave,titulo,plegable); grupos.set(clave,s); fragmento.append(s.el);
+            const s = seccion(clave,titulo,plegable);
+            if (clave === 'estado' && tipo !== 'material') s.cuerpo.append(crear('p','form-text asset-field-wide','El estado describe su uso. Revisa también la ubicación física; pasar a Almacén no identifica por sí solo una sede.'));
+            grupos.set(clave,s); fragmento.append(s.el);
         }
         const originalesPadres = [...contenedores.keys()].map(el => [el,el.parentNode,el.nextSibling]);
         try {
@@ -215,11 +218,12 @@
         }
         for (const tabla of tablas) {
             const mapa = new Map();
-            const orden = [['identificacion','Identificación',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],['relaciones','Red y relaciones',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],['notas','Notas',false],['adicionales','Compra y datos adicionales',true],['seguridad','Seguridad · PIN y PUK',true]];
+            const orden = [['identificacion','Identificación',false],['asignacion',tipo === 'material' ? 'Almacén y ubicación' : 'Asignación y ubicación',false],['red','Red · IP y MAC',false],['relaciones','Dispositivos relacionados',false],['estado',tipo === 'material' ? 'Existencias y movimientos' : 'Estado y seguimiento',false],['notas','Notas',false],['adicionales','Compra y datos adicionales',true],['seguridad','Seguridad · PIN y PUK',true]];
             function grupo(etiqueta) {
                 if (/^(pin|puk)$/.test(etiqueta)) return 'seguridad';
                 if (/usuario|ubicacion|organizacion local|departamento|seccion/.test(etiqueta)) return 'asignacion';
-                if (/^(ip|mac|red)|sim asignada|dock/.test(etiqueta)) return 'relaciones';
+                if (/^(ip|mac|red)/.test(etiqueta)) return 'red';
+                if (/sim asignada|dock/.test(etiqueta)) return 'relaciones';
                 if (/proveedor|coste|licencia|tarifa/.test(etiqueta)) return 'adicionales';
                 if (/observaciones|notas/.test(etiqueta)) return 'notas';
                 if (/estado|stock|fecha|creado en/.test(etiqueta)) return 'estado';

@@ -133,6 +133,7 @@ iniciarPresentacionActivo('telefono','view',$errores ?? []);
 
     <section class="asset-summary" aria-label="Resumen del teléfono">
         <dl>
+            <?php resumenUbicacionesActivo($pdo,'telefono',(int)$id); ?>
             <div><dt>Etiqueta</dt><dd><?= htmlspecialchars($tel['etiqueta'] ?: ('TEL-' . $id)) ?></dd></div>
             <div><dt>Estado</dt><dd class="<?= $estadoClase ?>"><?= htmlspecialchars($estadoTelefono ?: 'Sin estado') ?></dd></div>
             <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($tel['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>

@@ -125,6 +125,8 @@ $mostrarPopupEnvio = ($_SERVER['REQUEST_METHOD'] !== 'POST')
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
+<script src="assets/js/seguridad.js?v=1"></script>
     <meta charset="UTF-8">
     <title>Recibo de renovación de teléfono</title>
     <link rel="stylesheet" href="css/bootstrap.min.css">
@@ -139,6 +141,7 @@ $mostrarPopupEnvio = ($_SERVER['REQUEST_METHOD'] !== 'POST')
 <div class="documento">
     <div class="no-print text-end mb-3">
         <form id="formEnviarCorreoSeccion" method="post" class="d-inline">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
             <input type="hidden" name="enviar_correo_seccion" value="1">
             <button type="submit" class="btn btn-outline-primary btn-sm">Enviar correo a sección</button>
         </form>

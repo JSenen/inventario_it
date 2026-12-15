@@ -120,6 +120,8 @@ $mostrarPopupEnvio = ($_SERVER['REQUEST_METHOD'] !== 'POST')
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
+<script src="assets/js/seguridad.js?v=1"></script>
 <meta charset="UTF-8">
 <title>Recibo de movimiento #<?= htmlspecialchars($mov['id']) ?></title>
 <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
@@ -216,6 +218,7 @@ h1 {
 <div class="documento">
 <div class="no-print text-end mb-3">
     <form id="formEnviarCorreoSeccion" method="post" class="d-inline">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
         <input type="hidden" name="enviar_correo_seccion" value="1">
         <button type="submit" class="btn btn-outline-primary btn-sm">Enviar correo a sección</button>
     </form>

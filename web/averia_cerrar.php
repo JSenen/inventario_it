@@ -81,6 +81,8 @@ if ($averia['estado'] !== 'ABIERTA') {
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
+<script src="assets/js/seguridad.js?v=1"></script>
     <meta charset="UTF-8">
     <title>Cerrar avería GATI-<?= htmlspecialchars($averia['id']) ?></title>
     <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
@@ -96,6 +98,7 @@ if ($averia['estado'] !== 'ABIERTA') {
     </div>
 
     <form method="post">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
         <input type="hidden" name="id_averia" value="<?= (int)$averia['id'] ?>">
         <input type="hidden" name="equipo_id" value="<?= (int)$averia['equipo_id'] ?>">
 

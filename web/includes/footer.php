@@ -7,6 +7,7 @@
 </footer>
 
 <script src="assets/js/app_popups.js"></script>
+<script src="assets/js/listados.js?v=1"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var toggle = document.getElementById('redesToggle');

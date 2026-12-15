@@ -43,7 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ['modulo' => 'AUTH', 'nivel' => 'INFO']
                 );
 
-                header('Location: index.php');
+                $destino=$_SESSION['login_destino']??'';
+                unset($_SESSION['login_destino']);
+                $_SESSION['inventario_csrf']=bin2hex(random_bytes(32));
+                if (!is_string($destino) || !preg_match('/\A(?:equipo|telefonos|sims|material)_ver\.php\?id=[1-9][0-9]{0,9}\z/',$destino)) $destino='index.php';
+                header('Location: '.$destino);
                 exit;
             } else {
                 $errores[] = "Usuario o contraseña incorrectos.";

@@ -1,5 +1,6 @@
 <?php
 require_once 'auth.php';
+if ($_SERVER['REQUEST_METHOD']!=='POST') { header('Allow: POST'); inventarioError(405,'Método no permitido.'); }
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/movimientos_helper.php';
 require_once __DIR__ . '/includes/recibos_pdf_helper.php';

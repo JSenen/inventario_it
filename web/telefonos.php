@@ -348,7 +348,7 @@ $(document).ready(function () {
             // Índice de la columna "Estado"
             var indiceEstado = 10;
 
-            var $celda = $('td:eq(' + indiceEstado + ')', row);
+            var $celda = $(this.api().cell(row, indiceEstado).node());
             var estado = $celda.text().toLowerCase().trim()
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 

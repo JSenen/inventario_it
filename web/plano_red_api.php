@@ -4,7 +4,9 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 function respuestaPlanoRed(int $codigo, array $datos): void { http_response_code($codigo); echo json_encode($datos, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR); exit; }
 if (empty($_SESSION['usuario_id'])) respuestaPlanoRed(401, ['error'=>'Inicia sesión para consultar el plano.']);
-require __DIR__ . '/config.php';
+require __DIR__.'/includes/seguridad.php';
+inventarioProtegerPeticion();
+require_once __DIR__ . '/config.php';
 require __DIR__ . '/includes/logger.php';
 require __DIR__ . '/includes/plano_red.php';
 try {

@@ -5,7 +5,7 @@ require_once __DIR__.'/includes/logger.php';
 
 function safe_return_url(string $fallback = 'sims.php'): string
 {
-    $return = trim((string)($_GET['return'] ?? ''));
+    $return = trim((string)($_POST['return'] ?? ''));
     if ($return === '') {
         return $fallback;
     }
@@ -18,15 +18,15 @@ function safe_return_url(string $fallback = 'sims.php'): string
     if (!empty($parts['scheme']) || !empty($parts['host'])) {
         return $fallback;
     }
-    if (str_starts_with($return, '//')) {
+    if (str_starts_with($return, '//') || str_contains($return, '\\') || preg_match('/[\x00-\x20]/', $return) || !preg_match('/\A(?:sims|sims_ver|telefonos|telefonos_ver|equipo_ver|index)\.php\z/', $parts['path'] ?? '')) {
         return $fallback;
     }
 
     return $return;
 }
 
-$simId = isset($_GET['sim_id']) ? (int)$_GET['sim_id'] : 0;
-$telId = isset($_GET['telefono_id']) ? (int)$_GET['telefono_id'] : 0;
+$simId = isset($_POST['sim_id']) ? (int)$_POST['sim_id'] : 0;
+$telId = isset($_POST['telefono_id']) ? (int)$_POST['telefono_id'] : 0;
 
 if ($simId <= 0 && $telId <= 0) {
     die('Debe indicar sim_id o telefono_id.');

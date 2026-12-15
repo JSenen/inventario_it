@@ -146,6 +146,7 @@ function camposAuditoria(string $tabla): array
         'departamentos'=>['nombre','descripcion','correo','extension'], 'secciones'=>['nombre','descripcion','correo','extension'],
         'ubicaciones'=>['nombre','descripcion','ubicacion_tecnica_sap'], 'redes'=>['nombre','direccion_red','mascara','gateway','vlan'],
         'materiales'=>['numero_alfil','referencia','categoria','unidad','stock_actual','stock_minimo','ubicacion','coste_unitario','notas'],
+        'ips_equipos'=>['red_id','ip','equipo_id','mac','estado','es_principal'],
         'usuarios'=>['tip','rol']
     ];
     if (!isset($campos[$tabla])) throw new InvalidArgumentException('Entidad de auditoría no válida.');

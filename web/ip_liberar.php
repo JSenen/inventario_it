@@ -15,14 +15,9 @@ if ($idIp <= 0) {
     exit('ID inválido');
 }
 
-// LIBERAR = eliminar la fila de ips_equipos
-$sql = "DELETE FROM ips_equipos WHERE id = :id";
-$stmt = $pdo->prepare($sql);
-$ok = $stmt->execute([':id' => $idIp]);
-
-if ($ok) {
+// Liberación explícita: la eliminación y su auditoría se guardan juntas.
+require_once __DIR__.'/includes/logger.php';
+try {
+    ejecutarCatalogoAuditado($pdo,'ips_equipos',$idIp,'DELETE FROM ips_equipos WHERE id=?',[$idIp],'LIBERAR_IP');
     echo 'OK';
-} else {
-    http_response_code(500);
-    echo 'Error al liberar la IP';
-}
+} catch (Throwable $e) { error_log('Liberar IP: '.$e->getMessage()); inventarioError(500,'No se pudo liberar la IP.'); }

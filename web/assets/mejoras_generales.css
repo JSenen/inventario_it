@@ -1,0 +1,21 @@
+:root { --inventario-primary:#245580; --inventario-danger:#a52a3a; }
+.btn-primary { --bs-btn-bg:var(--inventario-primary); --bs-btn-border-color:var(--inventario-primary); --bs-btn-hover-bg:#1b4264; --bs-btn-hover-border-color:#1b4264; }
+.btn-danger { --bs-btn-bg:var(--inventario-danger); --bs-btn-border-color:var(--inventario-danger); }
+.btn-outline-primary { --bs-btn-color:var(--inventario-primary); --bs-btn-border-color:var(--inventario-primary); --bs-btn-hover-bg:var(--inventario-primary); --bs-btn-hover-border-color:var(--inventario-primary); }
+.listado-vistas [aria-pressed="true"] { background:#e9f1f8; color:#183e60; border-color:#245580; font-weight:600; }
+.asset-ficha-tools { display:flex; justify-content:flex-end; margin-top:.5rem; }
+.asset-summary dd { overflow-wrap:anywhere; }
+#organizador-ubicaciones [hidden] { display:none!important; }
+a[href*="_editar.php"].btn-warning { --bs-btn-color:#245580; --bs-btn-bg:transparent; --bs-btn-border-color:#245580; --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#245580; --bs-btn-hover-border-color:#245580; }
+.inventario-consulta a[href*="_editar.php"],.inventario-consulta a[href*="_nuevo.php"],.inventario-consulta a[href*="_renovar.php"],.inventario-consulta a[href*="_borrar.php"],.inventario-consulta a[href*="sim_liberar.php"],.inventario-consulta a[href*="monitor_desvincular.php"],.inventario-consulta button[form^="accion-segura-"] { display:none!important; }
+.ua-pasos { display:flex; list-style:none; gap:.5rem; padding:0; flex-wrap:wrap; }
+.ua-pasos li { flex:1; min-width:10rem; padding:.7rem; border:1px solid #cbd6e0; border-radius:.5rem; }
+.ua-pasos [aria-current="step"] { border-color:#245580; background:#edf4fa; font-weight:600; }
+.qr-etiqueta { width:55mm; text-align:center; margin:1.5rem 0; padding:3mm; border:1px solid #adb5bd; color:#000; background:#fff; }
+.qr-etiqueta svg { display:block; width:45mm; height:45mm; margin:auto; }
+.qr-etiqueta figcaption { overflow-wrap:anywhere; font-size:11pt; }
+@media print {
+ body:has(.qr-etiqueta) .app-sidebar,body:has(.qr-etiqueta) .sidebar,body:has(.qr-etiqueta) footer,body:has(.qr-etiqueta) .qr-controles,body:has(.qr-etiqueta) .mobile-menu-toggle { display:none!important; }
+ body:has(.qr-etiqueta) .app-main { margin:0!important; padding:0!important; }
+ .qr-etiqueta { break-inside:avoid; margin:0; }
+}

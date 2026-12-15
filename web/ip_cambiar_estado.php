@@ -18,12 +18,17 @@ if ($idIp <= 0 || !in_array($estado, $estadosValidos, true)) {
     exit('Datos inválidos');
 }
 
-$sql = "UPDATE ips_equipos SET estado = :estado WHERE id = :id";
-$stmt = $pdo->prepare($sql);
-
-if ($stmt->execute([':estado' => $estado, ':id' => $idIp])) {
-    echo 'OK';
-} else {
-    http_response_code(500);
-    echo 'Error al actualizar';
+require_once __DIR__.'/includes/logger.php';
+$pdo->beginTransaction();
+try {
+    $antes=filaAuditoria($pdo,'ips_equipos',$idIp,true);
+    if (!$antes) throw new InvalidArgumentException('La IP ya no existe.');
+    if (($estado==='RESERVADA' && !empty($antes['equipo_id'])) || ($estado==='USADA' && empty($antes['equipo_id']))) throw new InvalidArgumentException('El estado no coincide con la asignación. Libera la IP o asígnala desde la ficha del equipo.');
+    $stmt=$pdo->prepare('UPDATE ips_equipos SET estado=? WHERE id=?');$stmt->execute([$estado,$idIp]);
+    auditarFilaActual($pdo,'CAMBIAR_ESTADO_IP','ips_equipos',$idIp,$antes);
+    $pdo->commit();echo 'OK';
+} catch (Throwable $e) {
+    if($pdo->inTransaction())$pdo->rollBack();
+    if($e instanceof InvalidArgumentException)inventarioError(409,$e->getMessage());
+    error_log('Cambiar estado IP: '.$e->getMessage());inventarioError(500,'No se pudo cambiar el estado.');
 }

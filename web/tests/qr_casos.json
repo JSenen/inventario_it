@@ -1,0 +1,14 @@
+[
+  {
+    "url": "http://inventario.local/equipo_ver.php?id=123",
+    "sha256": "0f818820c0c2da5f310609518e3c8e32e347a0ab4380b0770d873ea7a9b1f39a"
+  },
+  {
+    "url": "https://inventario.ejemplo/inventario/sims_ver.php?id=17",
+    "sha256": "31de36d0f8ad8a745fc5be20c49a99a383fdfbe8bed8467f3d280997dcf95115"
+  },
+  {
+    "url": "https://ejemplo.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256": "a95515ad2a7cf907ccfa81aef43311fc5d99da59c1004e7431263dad1f59baca"
+  }
+]

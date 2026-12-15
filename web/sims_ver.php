@@ -107,6 +107,8 @@ iniciarPresentacionActivo('sim','view',$errores ?? []);
 
     <section class="asset-summary" aria-label="Resumen de la SIM">
         <dl>
+            <div><dt>TIP asignada</dt><dd><?= htmlspecialchars(trim((string)($dispositivoActual['usuario_asignado']??'')) ?: 'Sin asignar') ?></dd></div>
+            <?php resumenUbicacionesActivo($pdo,'sim',(int)$id); ?>
             <div><dt>Estado</dt><dd><?= htmlspecialchars($sim['estado']) ?></dd></div>
             <div><dt>Operador</dt><dd><?= htmlspecialchars($sim['operador']) ?></dd></div>
             <div><dt>Asignación actual</dt><dd>

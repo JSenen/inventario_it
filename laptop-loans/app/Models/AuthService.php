@@ -5,6 +5,13 @@ use App\Services\Audit;
 use App\Services\Logger;
 
 class AuthService {
+  public static function verifyInventarioPassword(string $password, string $hash): bool {
+    return preg_match('/\A[a-f0-9]{64}\z/i', $hash)
+      ? hash_equals(strtolower($hash), hash('sha3-256', $password))
+      : password_verify($password, $hash);
+  }
+
+
   public static function attempt(string $userOrEmail, string $password): ?array {
     global $CONFIG;
     $auth = $CONFIG['auth'] ?? [];
@@ -63,8 +70,9 @@ class AuthService {
         return null;
       }
 
-      $hash = hash('sha3-256', $password);
-      if (!hash_equals((string)$row[$f['password']], $hash)) {
+      $hash = (string)$row[$f['password']];
+      $valid = self::verifyInventarioPassword($password, $hash);
+      if (!$valid) {
         return null;
       }
 

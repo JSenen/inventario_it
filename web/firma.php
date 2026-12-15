@@ -54,6 +54,8 @@ if (!$mov) {
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
+<script src="assets/js/seguridad.js?v=1"></script>
     <meta charset="UTF-8">
     <title>Firma recibo equipo</title>
     <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">

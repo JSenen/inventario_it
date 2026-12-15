@@ -363,6 +363,7 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
             </a>
         </div>
         <dl>
+            <?php resumenUbicacionesActivo($pdo,'equipo',(int)$id_equipo); ?>
             <div><dt>Estado</dt><dd><span class="badge <?= $estadoClass ?>"><?= htmlspecialchars($estadoRaw ?: 'Sin estado') ?></span></dd></div>
             <div><dt>Usuario asignado</dt><dd><?= htmlspecialchars(trim((string)($equipo['usuario_asignado'] ?? '')) ?: 'Sin asignar') ?></dd></div>
             <?php foreach (['Sustituye a' => [$sustituido, 'equipo_old_id'], 'Equipo de reemplazo' => [$reemplazo, 'equipo_new_id']] as $titulo => [$relacion, $campoId]): ?>

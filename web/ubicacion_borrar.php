@@ -5,7 +5,7 @@ require_once 'config.php';
 require_once __DIR__.'/includes/logger.php';
 
 
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 if ($id <= 0) die("ID de ubicación no válido.");
 
 // Aquí podrías comprobar si hay equipos usando esa ubicación

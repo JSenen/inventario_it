@@ -99,7 +99,7 @@
                     cancelBtn.classList.remove('d-none');
                     cancelBtn.textContent = options.cancelText || 'Cancelar';
                     okBtn.textContent = options.okText || 'Confirmar';
-                    okBtn.className = options.okClass || 'btn btn-success';
+                    okBtn.className = options.okClass || 'btn btn-primary';
                 }
 
                 var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -166,6 +166,7 @@
 
         window.appDialogs.confirm(form.dataset.confirmMessage, {
             title: form.dataset.confirmTitle || defaultTitle,
+            okClass: form.dataset.confirmOkClass || (form.querySelector('.btn-danger,.btn-outline-danger,.text-danger') ? 'btn btn-danger' : 'btn btn-primary'),
             okText: form.dataset.confirmOk || 'Confirmar',
             cancelText: form.dataset.confirmCancel || 'Cancelar'
         }).then(function (ok) {
@@ -197,6 +198,7 @@
 
         window.appDialogs.confirm(trigger.dataset.confirmMessage, {
             title: trigger.dataset.confirmTitle || defaultTitle,
+            okClass: trigger.dataset.confirmOkClass || (trigger.matches('.btn-danger,.btn-outline-danger,.text-danger') ? 'btn btn-danger' : 'btn btn-primary'),
             okText: trigger.dataset.confirmOk || 'Confirmar',
             cancelText: trigger.dataset.confirmCancel || 'Cancelar'
         }).then(function (ok) {

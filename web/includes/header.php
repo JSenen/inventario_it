@@ -1,11 +1,17 @@
 <?php
 // includes/header.php
+require_once __DIR__.'/seguridad.php';
+ob_start('inventarioProtegerFormularios');
 require_once __DIR__ . '/directorio_tip.php';
 $puedeVerDirectorioTip = isset($pdo) && $pdo instanceof PDO && puedeDirectorioTip($pdo);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <meta name="inventario-user" content="<?= (int)($_SESSION['usuario_id']??0) ?>">
+    <meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
+    <script src="assets/js/seguridad.js?v=1"></script>
+
     <meta charset="UTF-8">
     <title>Inventario Informático</title>
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
@@ -498,8 +504,9 @@ body.sidebar-collapsed .app-main {
 </style>
     <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <link rel="stylesheet" href="assets/inventario.css">
+<link rel="stylesheet" href="assets/mejoras_generales.css?v=1">
 </head>
-<body>
+<body class="<?= (($_SESSION['rol']??'')==='admin')?'inventario-gestion':'inventario-consulta' ?>">
 
 <?php
 // En qué página estoy (index.php, dashboard.php, etc.)
@@ -542,6 +549,11 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
     <a class="btn btn-sm btn-outline-light w-100 mb-3 <?= $isDashboard ? 'active' : '' ?>" href="dashboard.php">
         Panel general
     </a>
+
+    <form method="get" action="buscar.php" class="mb-3" role="search">
+        <label class="visually-hidden" for="buscador-menu">Buscar en todo el inventario</label>
+        <div class="input-group input-group-sm"><input class="form-control" id="buscador-menu" name="q" type="search" minlength="2" maxlength="120" required placeholder="Etiqueta, IP, ALFIL, TIP…"><button type="submit" class="btn btn-outline-light" aria-label="Buscar en inventario"><i class="bi bi-search" aria-hidden="true"></i></button></div>
+    </form>
 
     <ul class="navbar-nav flex-column">
         <li class="sidebar-section">Inventario</li>
@@ -609,6 +621,8 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
             <ul class="dropdown-menu <?= $isAdmin ? 'show' : '' ?>" aria-labelledby="adminDropdown">
                 <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
                     <li><a class="dropdown-item <?= $currentPage === 'admin_datos.php' ? 'active' : '' ?>" href="admin_datos.php">Editor de datos</a></li>
+                    <li><a class="dropdown-item" href="calidad_datos.php">Calidad de datos</a></li>
+                    <li><a class="dropdown-item" href="diagnostico.php">Diagnóstico de instalación</a></li>
                 <?php endif; ?>
                 <?php if ($puedeVerDirectorioTip): ?>
                     <li><a class="dropdown-item <?= $currentPage === 'directorio_tip.php' ? 'active' : '' ?>" href="directorio_tip.php">Directorio privado por TIP</a></li>
@@ -640,6 +654,7 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
             <a class="nav-link <?= $currentPage === 'equipos_historico.php' ? 'active' : '' ?>" href="equipos_historico.php">💾 Histórico</a>
         </li>
 
+        <li class="nav-item"><a class="nav-link" href="buscar.php">🔎 Buscar en inventario</a></li>
         <li class="nav-item">
             <a class="nav-link <?= $isManual ? 'active' : '' ?>" href="manual_usuario.php">📘 Manual</a>
         </li>
