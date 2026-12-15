@@ -1042,6 +1042,19 @@ iniciarPresentacionActivo('equipo','edit',$errores ?? []);
         <label class="form-label">Usuario asignado</label>
         <input type="text" name="usuario_asignado" class="form-control campo-destacado" value="<?= htmlspecialchars($equipo['usuario_asignado'] ?? '') ?>">
     </div>
+<?php $fisicaRevisada = !empty($ua_estado_inicial['fisica_revisada']); ?>
+<?php if ($fisicaRevisada): ?>
+<div class="col-12">
+    <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
+        <?php uaFormulario($pdo, 'equipo', (int)$id_equipo); ?>
+    <?php else: ?>
+        <?php uaFicha($pdo, 'equipo', (int)$id_equipo); ?>
+    <?php endif; ?>
+    <details class="mb-3"<?= $errores ? ' open' : '' ?>>
+        <summary>Organización anterior de referencia</summary>
+        <div class="row g-2 mt-1">
+<?php endif; ?>
+
  <div class="col-md-2">
     <label class="form-label bi-geo-alt-fill"> Ubicación</label>
     <select name="ubicacion" class="form-select campo-destacado">
@@ -1093,6 +1106,12 @@ iniciarPresentacionActivo('equipo','edit',$errores ?? []);
         <?php endforeach; ?>
     </select>
 </div>
+
+<?php if ($fisicaRevisada): ?>
+        </div>
+    </details>
+</div>
+<?php endif; ?>
 
 <div class="col-md-6" id="bloque-sim-pti" style="display:none;">
     <label class="form-label"><b>SIM (solo PTI, opcional)</b></label>
@@ -1496,7 +1515,7 @@ $mostrarAveria   = (strcasecmp($equipo['estado'] ?? '', 'Averiado') === 0);
             <button type="submit" class="btn btn-success">Guardar cambios</button>
         </div>
     </div>
-<?php uaFormulario($pdo,'equipo',(int)$id_equipo); ?>
+<?php if (!$fisicaRevisada) uaFormulario($pdo, 'equipo', (int)$id_equipo); ?>
 </form>
 
 <script>
