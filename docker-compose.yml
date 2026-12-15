@@ -25,7 +25,7 @@ services:
     depends_on:
       - db
     environment:
-      INVENTARIO_PUBLIC_URL: "http://10.52.2.228:8080""
+      INVENTARIO_PUBLIC_URL: "http://10.52.2.228:8080"
       MAIL_ENABLED: "0"
       MAIL_FROM: "no-reply@inventario.local"
       MAIL_FROM_NAME: "Inventario IT"
