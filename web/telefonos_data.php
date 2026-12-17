@@ -5,6 +5,9 @@ require_once __DIR__ . '/includes/equipos_schema.php';
 
 ensureTelefonosSchema($pdo);
 
+require_once __DIR__ . '/includes/telefonia_consulta.php';
+$consulta = telefoniaConsulta($pdo, 'telefono', $_GET);
+
 function jsonError(string $msg): void {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['error' => $msg]);
@@ -32,7 +35,7 @@ $columns = [
     't.numero_serie',
     't.imei',
     't.usuario_asignado',
-    't.departamento',
+    uaOrdenFisicoConsulta($pdo, $consulta['contexto'], 't'),
     's.numero',
     's.operador',
     't.estado'
@@ -43,64 +46,13 @@ $orderDir      = $_GET['order'][0]['dir'] ?? 'asc';
 $orderDir      = $orderDir === 'desc' ? 'DESC' : 'ASC';
 $orderColumn   = $columns[$orderColIndex] ?? 't.id';
 
-// Filtro
-$whereParts = [];
-$params     = [];
-
-if (!empty($search)) {
-    $whereParts[] = "(t.etiqueta LIKE :search
-              OR t.numero_alfil LIKE :search
-        OR t.marca LIKE :search
-        OR t.modelo LIKE :search
-        OR t.numero_serie LIKE :search
-        OR t.imei LIKE :search
-        OR t.usuario_asignado LIKE :search
-        OR t.departamento LIKE :search
-        OR s.numero LIKE :search
-        OR s.operador LIKE :search
-        OR s.iccid LIKE :search)";
-    $params[':search'] = "%$search%";
-}
-
-$estado = $_GET['estado'] ?? '';
-if ($estado !== '') {
-    $whereParts[] = "t.estado = :estado";
-    $params[':estado'] = $estado;
-}
-
-$departamento = $_GET['departamento'] ?? '';
-if ($departamento !== '') {
-    $whereParts[] = "t.departamento = :departamento";
-    $params[':departamento'] = $departamento;
-}
-
-$operador = $_GET['operador'] ?? '';
-if ($operador !== '') {
-    $whereParts[] = "s.operador = :operador";
-    $params[':operador'] = $operador;
-}
-
-$simAsignada = $_GET['sim_asignada'] ?? '';
-if ($simAsignada === 'con') {
-    $whereParts[] = "ts.sim_id IS NOT NULL";
-} elseif ($simAsignada === 'sin') {
-    $whereParts[] = "ts.sim_id IS NULL";
-}
-
-$where = $whereParts ? ('WHERE ' . implode(' AND ', $whereParts)) : '';
-
-$fromClause = "
-    FROM telefonos t
-    LEFT JOIN telefono_sim ts
-        ON ts.telefono_id = t.id
-       AND ts.fecha_liberacion IS NULL
-    LEFT JOIN sims s
-        ON s.id = ts.sim_id
-";
+$where = $consulta['where'];
+$params = $consulta['params'];
+$fromClause = $consulta['from'];
 
 try {
     // Total registros (sin filtro)
-    $totalStmt = $pdo->query("SELECT COUNT(*) FROM telefonos");
+    $totalStmt = $pdo->query("SELECT COUNT(*) FROM {$consulta['tabla']} {$consulta['alias']} WHERE {$consulta['base']}");
     $recordsTotal = (int)$totalStmt->fetchColumn();
 
     // Total filtrados
@@ -113,21 +65,7 @@ try {
     }
 
 // Datos
-$sql = "SELECT
-            t.id,
-            t.numero_alfil,
-            t.etiqueta,
-            t.imagen,
-            t.marca,
-            t.modelo,
-            t.numero_serie,
-            t.imei,
-            t.usuario_asignado,
-            t.departamento,
-            t.estado,
-            s.id       AS sim_id,
-            s.numero   AS sim_numero,
-            s.operador AS sim_operador
+$sql = "SELECT {$consulta['select']}
         $fromClause
         $where
         ORDER BY $orderColumn $orderDir, t.id ASC
@@ -152,6 +90,7 @@ $sql = "SELECT
 // Construir array de salida
 $data = [];
 foreach ($rows as $r) {
+    $ubicaciones = uaTextoConsulta($consulta['contexto'], $r);
     $acciones = '
         <a href="telefonos_ver.php?id=' . (int)$r['id'] . '" class="btn btn-sm btn-info">Ver</a>
         <a href="telefonos_editar.php?id=' . (int)$r['id'] . '" class="btn btn-sm btn-warning">Editar</a>
@@ -194,9 +133,9 @@ foreach ($rows as $r) {
         'imagen'           => $imagenHtml,
         'marca_modelo'     => htmlspecialchars($marcaModelo !== '' ? $marcaModelo : '-'),
         'numero_serie'     => $numeroSerie !== '' ? htmlspecialchars($numeroSerie) : '-',
-        'imei'             => htmlspecialchars($r['imei']),
+        'imei'             => htmlspecialchars($r['imei'] ?? ''),
         'usuario_asignado' => '<span class="dato-contacto-destacado' . ($usuarioAsignado === '' ? ' dato-contacto-destacado-vacio' : '') . '">' . htmlspecialchars($usuarioAsignado !== '' ? $usuarioAsignado : '-') . '</span>',
-        'departamento'     => htmlspecialchars($r['departamento']),
+        'departamento' => htmlspecialchars($ubicaciones['fisica']) . '<br><small>SAP: ' . htmlspecialchars($ubicaciones['sap']) . '</small>',
         'sim_numero'       => ($simNumero !== '' && $simId > 0)
             ? '<a href="sims_ver.php?id=' . $simId . '" class="sim-numero-destacado text-decoration-none">' . htmlspecialchars($simNumero) . '</a>'
             : '<span class="sim-numero-destacado sim-numero-destacado-vacio">-</span>',

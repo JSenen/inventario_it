@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $fechaBaja   = trim($_POST['fecha_baja'] ?? '');
     $obs         = trim($_POST['observaciones'] ?? '');
 
-    if (strcasecmp($estado, 'Baja') === 0 && $fechaBaja === '') {
+    if ((strcasecmp($estado, 'Baja') === 0 || strcasecmp($estado, 'Baja definitiva') === 0) && $fechaBaja === '') {
         $fechaBaja = date('Y-m-d');
     }
 
@@ -244,7 +244,7 @@ $adjuntosSim = listEntityAttachments($pdo, 'sim', $id);
                         <label class="form-label">Estado</label>
                         <select name="estado" class="form-select">
                             <?php
-                            $estados = ['Disponible', 'Asignada', 'Baja', 'Averiada', 'Botiquín'];
+                            $estados = ['Disponible', 'Asignada', 'Baja', 'Baja definitiva', 'Averiada', 'Botiquín'];
                             foreach ($estados as $est):
                                 $sel = ($form['estado'] === $est) ? 'selected' : '';
                             ?>

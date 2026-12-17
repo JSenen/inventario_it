@@ -1,6 +1,10 @@
 <?php
 require_once 'auth.php';
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/includes/ubicaciones_resumen.php';
+$resumenEquipos = uaResumen($pdo, 'equipo', true);
+$resumenTelefonos = uaResumen($pdo, 'telefono', true);
+$resumenSims = uaResumen($pdo, 'sim', true);
 require_once __DIR__ . '/includes/header.php';
 
 function maskToCidr(string $mask): ?int {
@@ -119,7 +123,7 @@ $equiposPrivados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado =
 $equiposEtiquetados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (etiqueta IS NOT NULL AND etiqueta <> '') AND estado <> 'Baja definitiva'")->fetchColumn();
 $equiposSinEtiqueta = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (etiqueta IS NULL OR etiqueta = '') AND estado <> 'Baja definitiva'")->fetchColumn();
 $equiposSinUsuario  = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (usuario_asignado IS NULL OR usuario_asignado = '') AND estado <> 'Baja definitiva'")->fetchColumn();
-$equiposSinDept     = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (departamento IS NULL OR departamento = '') AND estado <> 'Baja definitiva'")->fetchColumn();
+$equiposSinDept = $resumenEquipos['departamento']['pendientes'] + $resumenEquipos['departamento']['sin_asignacion'];
 $equiposSinHostname = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE (hostname IS NULL OR hostname = '') AND estado <> 'Baja definitiva'")->fetchColumn();
 $equiposExtraviados = (int)$pdo->query("SELECT COUNT(*) FROM equipos WHERE estado = 'Extraviado'")->fetchColumn();
 
@@ -154,14 +158,13 @@ $ipsResumen = $pdo->query($sqlIps)->fetch(PDO::FETCH_ASSOC) ?: [
 
 // Teléfonos
 if ($pdo->query("SHOW TABLES LIKE 'telefonos'")->rowCount() > 0) {
-    $totalTelefonos   = (int)$pdo->query("SELECT COUNT(*) FROM telefonos")->fetchColumn();
+    $totalTelefonos   = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado <> 'Baja definitiva'")->fetchColumn();
     $telActivos       = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Activo'")->fetchColumn();
     $telAveriados     = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Averiado'")->fetchColumn();
     $telPrestados     = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Prestado'")->fetchColumn();
     $telBaja          = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja'")->fetchColumn();
-    $telBajaDef       = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja definitiva'")->fetchColumn();
     $telAlmacen       = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Almacén'")->fetchColumn();
-    $telSinEtiqueta   = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE etiqueta IS NULL OR etiqueta = ''")->fetchColumn();
+    $telSinEtiqueta   = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado <> 'Baja definitiva' AND (etiqueta IS NULL OR etiqueta = '')")->fetchColumn();
 
     // Teléfonos sin SIM (sin relación activa en telefono_sim)
     $telSinSimStmt = $pdo->query("
@@ -170,16 +173,16 @@ if ($pdo->query("SHOW TABLES LIKE 'telefonos'")->rowCount() > 0) {
         LEFT JOIN telefono_sim ts
                ON ts.telefono_id = t.id
               AND ts.fecha_liberacion IS NULL
-        WHERE ts.id IS NULL
+        WHERE ts.id IS NULL AND t.estado <> 'Baja definitiva'
     ");
     $telSinSim = (int)$telSinSimStmt->fetchColumn();
 } else {
-    $totalTelefonos = $telActivos = $telAveriados = $telPrestados = $telBaja = $telBajaDef = $telAlmacen = $telSinSim = $telSinEtiqueta = 0;
+    $totalTelefonos = $telActivos = $telAveriados = $telPrestados = $telBaja = $telAlmacen = $telSinSim = $telSinEtiqueta = 0;
 }
 
 // SIMs
 if ($pdo->query("SHOW TABLES LIKE 'sims'")->rowCount() > 0) {
-    $totalSims      = (int)$pdo->query("SELECT COUNT(*) FROM sims")->fetchColumn();
+    $totalSims      = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado <> 'Baja definitiva'")->fetchColumn();
     $simsAsignadas  = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Asignada'")->fetchColumn();
     $simsDisponibles = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Disponible'")->fetchColumn();
     // SIMs sin teléfono (sin relación activa)
@@ -189,7 +192,7 @@ if ($pdo->query("SHOW TABLES LIKE 'sims'")->rowCount() > 0) {
         LEFT JOIN telefono_sim ts
                ON ts.sim_id = s.id
               AND ts.fecha_liberacion IS NULL
-        WHERE ts.id IS NULL
+        WHERE ts.id IS NULL AND s.estado <> 'Baja definitiva'
     ")->fetchColumn();
     // Placeholder: si se añade fecha de caducidad, ajustar aquí
     $simsCaducadas = 0;
@@ -241,15 +244,6 @@ $tiposEquipos = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 // Rankings y pendientes de equipos
-$topDeptEquipos = $pdo->query("
-    SELECT departamento, COUNT(*) AS total
-    FROM equipos
-    WHERE departamento IS NOT NULL AND departamento <> '' AND estado <> 'Baja definitiva'
-    GROUP BY departamento
-    ORDER BY total DESC
-    LIMIT 5
-")->fetchAll(PDO::FETCH_ASSOC);
-
 $topModelosEquipos = $pdo->query("
     SELECT modelo, COUNT(*) AS total
     FROM equipos
@@ -272,18 +266,11 @@ $topOperadores = $pdo->query("
     SELECT s.operador, COUNT(*) AS total
     FROM telefono_sim ts
     JOIN sims s ON s.id = ts.sim_id
+    JOIN telefonos t ON t.id = ts.telefono_id
     WHERE ts.fecha_liberacion IS NULL
+      AND s.estado <> 'Baja definitiva' AND t.estado <> 'Baja definitiva'
       AND s.operador IS NOT NULL AND s.operador <> ''
     GROUP BY s.operador
-    ORDER BY total DESC
-    LIMIT 5
-" )->fetchAll(PDO::FETCH_ASSOC);
-
-$topDeptTelefonos = $pdo->query("
-    SELECT departamento, COUNT(*) AS total
-    FROM telefonos
-    WHERE departamento IS NOT NULL AND departamento <> ''
-    GROUP BY departamento
     ORDER BY total DESC
     LIMIT 5
 " )->fetchAll(PDO::FETCH_ASSOC);
@@ -291,6 +278,7 @@ $topDeptTelefonos = $pdo->query("
 $topModelosTelefonos = $pdo->query("
     SELECT modelo, COUNT(*) AS total
     FROM telefonos
+    WHERE estado <> 'Baja definitiva'
     GROUP BY modelo
     ORDER BY total DESC
     LIMIT 5
@@ -444,7 +432,7 @@ $ultimosEquipos = $pdo->query("
                     <h6 class="card-title text-muted">☎️ Teléfonos</h6>
                     <div class="display-6 fw-bold"><?= $totalTelefonos ?></div>
                     <small class="text-muted d-block">Activos: <?= $telActivos ?> · Averiados: <?= $telAveriados ?></small>
-                    <small class="text-muted d-block">Prestados: <?= $telPrestados ?> · Baja: <?= $telBaja ?> · Baja def.: <?= $telBajaDef ?></small>
+                    <small class="text-muted d-block">Prestados: <?= $telPrestados ?> · Baja: <?= $telBaja ?></small>
                     <small class="text-muted">Almacén: <?= $telAlmacen ?> · Sin SIM: <?= $telSinSim ?></small>
                 </div>
             </div>
@@ -533,7 +521,7 @@ $ultimosEquipos = $pdo->query("
                     <ul class="list-unstyled mb-0 small">
                         <li class="mb-1">Sin etiqueta: <strong><?= $equiposSinEtiqueta ?></strong></li>
                         <li class="mb-1">Sin usuario asignado: <strong><?= $equiposSinUsuario ?></strong></li>
-                        <li class="mb-1">Sin departamento: <strong><?= $equiposSinDept ?></strong></li>
+                        <li class="mb-1">Sin departamento físico asignado (incluye pendientes): <strong><?= $equiposSinDept ?></strong></li>
                         <li class="mb-1">Sin tipo servicio: <strong><?= $equiposSinHostname ?></strong></li>
                         <li class="mb-1">En uso: <strong><?= $equiposEnUso ?></strong></li>
                     </ul>
@@ -772,26 +760,9 @@ $redesCalculadas = array_slice($redesCalculadas, 0, 5);
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="card shadow-sm border-0 h-100">
-                        <div class="card-header bg-light"><strong>Top teléfonos departamentos</strong></div>
-                        <div class="card-body">
-                            <?php if (empty($topDeptTelefonos)): ?>
-                                <small class="text-muted">Sin datos.</small>
-                            <?php else: ?>
-                                <ul class="list-group list-group-flush">
-                                    <?php foreach ($topDeptTelefonos as $d): ?>
-                                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                                            <?= htmlspecialchars($d['departamento']) ?>
-                                            <span class="badge bg-secondary rounded-pill"><?= (int)$d['total'] ?></span>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
             </div>
+<?php uaMostrarResumen($resumenTelefonos, 'Distribución actual de teléfonos (sin bajas definitivas)'); ?>
+<?php uaMostrarResumen($resumenSims, 'Distribución actual de SIM (sin bajas definitivas)'); ?>
 
             <div class="row g-3 mt-1">
                 <div class="col-md-6">
@@ -857,24 +828,7 @@ $redesCalculadas = array_slice($redesCalculadas, 0, 5);
                 </div>
             </div>
 
-            <!-- Departamentos con más equipos -->
-            <div class="card shadow-sm border-0 mt-3">
-                <div class="card-header bg-light"><strong>Departamentos con más equipos</strong></div>
-                <div class="card-body">
-                    <?php if (empty($topDeptEquipos)): ?>
-                        <small class="text-muted">Sin datos.</small>
-                    <?php else: ?>
-                        <ul class="list-group list-group-flush">
-                            <?php foreach ($topDeptEquipos as $d): ?>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <?= htmlspecialchars($d['departamento']) ?>
-                                    <span class="badge bg-secondary rounded-pill"><?= (int)$d['total'] ?></span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </div>
-            </div>
+<?php uaMostrarResumen($resumenEquipos, 'Distribución actual de equipos (sin bajas definitivas)'); ?>
 
             <!-- Alertas -->
             <div class="card shadow-sm border-0 mt-3">

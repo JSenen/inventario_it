@@ -2,13 +2,18 @@
 require_once 'auth.php';
 require_once 'config.php';
 require_once __DIR__ . '/includes/sims_schema.php';
+require_once __DIR__ . '/includes/ubicaciones_resumen.php';
+require_once __DIR__ . '/includes/ubicaciones_consulta.php';
+$historico = ($_GET['historico'] ?? '0') === '1';
+$contextoUbicaciones = uaContextoConsulta($pdo);
+$resumenUbicaciones = uaResumen($pdo, 'sim', true);
 require_once 'includes/header.php';
 
 ensureSimsSchema($pdo);
 
 
 // Total SIMs
-$totalSims = (int)$pdo->query("SELECT COUNT(*) FROM sims")->fetchColumn();
+$totalSims = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado <> 'Baja definitiva'")->fetchColumn();
 
 // SIMs disponibles
 $totalSimsDisponibles = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 'Disponible'")->fetchColumn();
@@ -23,7 +28,7 @@ $totalSimsBotiquin = (int)$pdo->query("SELECT COUNT(*) FROM sims WHERE estado = 
 $operadores = $pdo->query("
     SELECT DISTINCT operador
     FROM sims
-    WHERE operador IS NOT NULL AND operador <> ''
+    WHERE estado " . ($historico ? '=' : '<>') . " 'Baja definitiva' AND operador IS NOT NULL AND operador <> ''
     ORDER BY operador ASC
 ")->fetchAll(PDO::FETCH_COLUMN);
 
@@ -31,10 +36,12 @@ $operadores = $pdo->query("
 ?>
 <div class="container mt-4">
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Tarjetas SIM</h1>
+        <h1 class="h3 mb-0"><?= $historico ? 'Histórico de SIM · Baja definitiva' : 'Tarjetas SIM' ?></h1>
+        <a href="sims.php<?= $historico ? '' : '?historico=1' ?>" class="btn btn-outline-secondary"><?= $historico ? 'Volver al listado general' : 'Ver histórico de bajas definitivas' ?></a>
         <a href="sims_nuevo.php" class="btn btn-primary">Nueva SIM</a>
     </div>
 
+    <?php if (!$historico): ?>
     <details class="filter-options mb-3">
         <summary>Resumen</summary>
     <div class="row mb-4">
@@ -72,7 +79,12 @@ $operadores = $pdo->query("
             </div>
         </div>
     </div>
+<?php uaMostrarResumen($resumenUbicaciones, 'Distribución actual de SIM (sin bajas definitivas)'); ?>
     </details>
+
+    <?php else: ?>
+    <p class="alert alert-dark">Solo bajas definitivas. Estos registros quedan fuera del listado general y sus estadísticas.</p>
+    <?php endif; ?>
 
     <!-- Filtros -->
     <div class="card mb-3">
@@ -84,11 +96,9 @@ $operadores = $pdo->query("
                         <label class="form-label mb-0 small text-muted">Estado</label>
                         <select id="filtroEstado" class="form-select form-select-sm">
                             <option value="">Todos</option>
-                            <option value="Disponible">Disponible</option>
-                            <option value="Asignada">Asignada</option>
-                            <option value="Averiada">Averiada</option>
-                            <option value="Baja">Baja</option>
-                            <option value="Botiquín">Botiquín</option>
+                            <?php foreach ($historico ? ['Baja definitiva'] : ['Disponible', 'Asignada', 'Averiada', 'Baja', 'Botiquín'] as $estadoFiltro): ?>
+                                <option value="<?= htmlspecialchars($estadoFiltro) ?>"><?= htmlspecialchars($estadoFiltro) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="col-sm-4 col-md-3 col-lg-2">
@@ -100,6 +110,7 @@ $operadores = $pdo->query("
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <?php uaMostrarFiltrosConsulta($contextoUbicaciones); ?>
                     <div class="col-sm-4 col-md-3 col-lg-2 d-flex">
                         <button id="limpiarFiltros" class="btn btn-outline-secondary btn-sm w-100">Limpiar</button>
                     </div>
@@ -119,6 +130,7 @@ $operadores = $pdo->query("
                 <th>Operador</th>
                 <th>PUK</th>
                 <th>Estado</th>
+                <th>Ubicación física / SAP</th>
                 <th>Acciones</th>
             </tr>
         </thead>
@@ -147,13 +159,11 @@ $(document).ready(function () {
     $('#tablaSims').DataTable({
         processing: true,
         serverSide: true,
-        ajax: {
-            url: 'sims_data.php',
-            type: 'GET'
-        },
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         stateSave: true,
+        stateSaveParams: function (settings, data) { data.historico = <?= $historico ? '1' : '0' ?>; },
+        stateLoadParams: function (settings, data) { return data.historico === <?= $historico ? '1' : '0' ?>; },
         dom: 'Bfrtip',
         buttons: [
             'copy',
@@ -163,11 +173,7 @@ $(document).ready(function () {
 
                     var params = dt.ajax.params();
 
-                    var query = $.param({
-                        search: params.search.value,
-                        estado: $('#filtroEstado').val(),
-                        operador: $('#filtroOperador').val()
-                    });
+                    var query = $.param(params);
 
                     window.location.href = 'sims_export.php?' + query;
                 }
@@ -185,12 +191,18 @@ $(document).ready(function () {
             { data: 'operador' },
             { data: 'puk' },
             { data: 'estado' },
+            { data: 'ubicacion' },
             { data: 'acciones', orderable: false, searchable: false }
         ],
         ajax: {
             url: 'sims_data.php',
             type: 'GET',
             data: function (d) {
+                d.historico = <?= $historico ? '1' : '0' ?>;
+                d.ubicacion = $('#filtroUbicacion').val() || '';
+                d.departamento_fisico = $('#filtroDepartamentoFisico').val() || '';
+                d.seccion_id = $('#filtroSeccion').val() || '';
+                d.sap = $('#filtroSap').val() || '';
                 d.estado   = $('#filtroEstado').val() || '';
                 d.operador = $('#filtroOperador').val() || '';
             }
@@ -227,12 +239,12 @@ $(document).ready(function () {
         }
     });
 
-    $('#filtroEstado, #filtroOperador').on('change', function () {
+    $('#filtroEstado, #filtroOperador, #filtroUbicacion, #filtroDepartamentoFisico, #filtroSeccion, #filtroSap').on('change', function () {
         $('#tablaSims').DataTable().ajax.reload();
     });
 
     $('#limpiarFiltros').on('click', function () {
-        $('#filtroEstado').val('');
+        $('#filtroEstado, #filtroUbicacion, #filtroDepartamentoFisico, #filtroSeccion, #filtroSap').val('');
         $('#filtroOperador').val('');
         $('#tablaSims').DataTable().ajax.reload();
     });

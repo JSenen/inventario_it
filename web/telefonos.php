@@ -1,12 +1,17 @@
 <?php
 require_once 'auth.php';
 require_once 'config.php';
+require_once __DIR__ . '/includes/ubicaciones_resumen.php';
+require_once __DIR__ . '/includes/ubicaciones_consulta.php';
+$historico = ($_GET['historico'] ?? '0') === '1';
+$contextoUbicaciones = uaContextoConsulta($pdo);
+$resumenUbicaciones = uaResumen($pdo, 'telefono', true);
 require_once 'includes/header.php';
 
 // ------ Datos resumen ------
 
 // Total teléfonos
-$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado != 'Baja definitiva' AND estado !='Extraviado'")->fetchColumn();
+$totalTelefonos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado <> 'Baja definitiva'")->fetchColumn();
 
 // Teléfonos activos
 $totalTelefonosActivos = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Activo'")->fetchColumn();
@@ -20,18 +25,8 @@ $totalTelefonosAveriados = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHER
 // Telefonos en baja
 $totalTelefonosBaja = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja'")->fetchColumn();
 
-// Telefonos en baja definitiva
-$totalTelefonosBajaDef = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Baja definitiva'")->fetchColumn();
-
 // Telefonos en Extraviado
 $totalTelefonosExtraviados = (int)$pdo->query("SELECT COUNT(*) FROM telefonos WHERE estado = 'Extraviado'")->fetchColumn();
-
-$departamentosFiltro = $pdo->query("
-    SELECT DISTINCT departamento 
-    FROM telefonos 
-    WHERE departamento IS NOT NULL AND departamento <> ''
-    ORDER BY departamento ASC
-")->fetchAll(PDO::FETCH_COLUMN);
 
 $operadoresFiltro = $pdo->query("
     SELECT DISTINCT operador
@@ -45,30 +40,22 @@ $operadoresFiltro = $pdo->query("
 $sqlOperador = "
     SELECT operador, COUNT(*) AS total
     FROM sims
+    WHERE estado <> 'Baja definitiva'
     GROUP BY operador
 ";
 $simPorOperador = $pdo->query($sqlOperador)->fetchAll(PDO::FETCH_ASSOC);
-
-// ------ Teléfonos por departamento ------
-$sqlDept = "
-    SELECT departamento, estado, COUNT(*) AS total
-    FROM telefonos
-    WHERE departamento IS NOT NULL AND departamento <> '' AND estado NOT IN ('Baja', 'Baja definitiva')
-    GROUP BY departamento
-    ORDER BY total DESC
-    LIMIT 6
-";
-$telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 
 <!--<div class="container mt-4">-->
 
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Teléfonos</h1>
+        <h1 class="h3 mb-0"><?= $historico ? 'Histórico de teléfonos · Baja definitiva' : 'Teléfonos' ?></h1>
+        <a href="telefonos.php<?= $historico ? '' : '?historico=1' ?>" class="btn btn-outline-secondary"><?= $historico ? 'Volver al listado general' : 'Ver histórico de bajas definitivas' ?></a>
         <a href="telefonos_nuevo.php" class="btn btn-primary">Nuevo teléfono</a>
     </div>
 
+    <?php if (!$historico): ?>
     <details class="filter-options mb-3">
         <summary>Resumen</summary>
     <div class="row mb-4">
@@ -116,14 +103,6 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
             </div>
         </div>  
         <div class="col-md-2 col-sm-4 mb-2">
-            <div class="card h-100" style="background:#111;color:#fff;">
-                <div class="card-body">
-                    <h5 class="card-title">Baja definitiva</h5>
-                    <p class="fs-3"><?= $totalTelefonosBajaDef ?></p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-sm-4 mb-2">
             <div class="card text-bg-black h-100">
                 <div class="card-body">
                     <h5 class="card-title">Teléfonos Extraviados</h5>
@@ -166,37 +145,13 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
             </div>
         </div>
 
-        <!-- TELÉFONOS POR DEPARTAMENTO -->
-        <div class="col-md-6">
-            <div class="card h-100">
-                <div class="card-header">Teléfonos por departamento</div>
-                <div class="card-body">
-                    <?php if (!$telPorDept): ?>
-                        <p class="text-muted">No hay teléfonos con departamento asignado.</p>
-                    <?php else: ?>
-                        <table class="table table-sm table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Departamento</th>
-                                    <th class="text-end">Teléfonos</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($telPorDept as $d): ?>
-                                    <tr>
-                                        <td><?= htmlspecialchars($d['departamento']) ?></td>
-                                        <td class="text-end"><?= (int)$d['total'] ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
     </div>
+<?php uaMostrarResumen($resumenUbicaciones, 'Distribución actual de teléfonos (sin bajas definitivas)'); ?>
     </details>
+
+    <?php else: ?>
+    <p class="alert alert-dark">Solo bajas definitivas. Estos registros quedan fuera del listado general y sus estadísticas.</p>
+    <?php endif; ?>
 
     <!-- Filtros -->
     <div class="card mb-3">
@@ -208,24 +163,12 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
                         <label class="form-label mb-0 small text-muted">Estado</label>
                         <select id="filtroEstado" class="form-select form-select-sm">
                             <option value="">Todos</option>
-                            <option value="Activo">Activo</option>
-                            <option value="Averiado">Averiado</option>
-                            <option value="Baja">Baja</option>
-                            <option value="Baja definitiva">Baja definitiva</option>
-                            <option value="Prestado">Prestado</option>
-                            <option value="Almacén">Almacén</option>
-                            <option value="Extraviado">Extraviado</option>
-                        </select>
-                    </div>
-                    <div class="col-sm-3 col-md-3">
-                        <label class="form-label mb-0 small text-muted">Departamento</label>
-                        <select id="filtroDepartamento" class="form-select form-select-sm">
-                            <option value="">Todos</option>
-                            <?php foreach ($departamentosFiltro as $dep): ?>
-                                <option value="<?= htmlspecialchars($dep) ?>"><?= htmlspecialchars($dep) ?></option>
+                            <?php foreach ($historico ? ['Baja definitiva'] : ['Activo', 'Averiado', 'Baja', 'Prestado', 'Almacén', 'Extraviado'] as $estadoFiltro): ?>
+                                <option value="<?= htmlspecialchars($estadoFiltro) ?>"><?= htmlspecialchars($estadoFiltro) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <?php uaMostrarFiltrosConsulta($contextoUbicaciones); ?>
                     <div class="col-sm-3 col-md-3">
                         <label class="form-label mb-0 small text-muted">Operador SIM</label>
                         <select id="filtroOperador" class="form-select form-select-sm">
@@ -262,7 +205,7 @@ $telPorDept = $pdo->query($sqlDept)->fetchAll(PDO::FETCH_ASSOC);
                 <th>Nº Serie</th>
                 <th>IMEI</th>
                 <th>Usuario</th>
-                <th>Departamento</th>
+                <th>Ubicación física / SAP</th>
                 <th>SIM nº</th>
                 <th>Operador</th>
                 <th>Estado</th>
@@ -298,8 +241,13 @@ $(document).ready(function () {
             url: 'telefonos_data.php',
             type: 'GET',
             data: function (d) {
+                d.historico = <?= $historico ? '1' : '0' ?>;
+                d.ubicacion = $('#filtroUbicacion').val() || '';
+                d.departamento_fisico = $('#filtroDepartamentoFisico').val() || '';
+                d.seccion_id = $('#filtroSeccion').val() || '';
+                d.sap = $('#filtroSap').val() || '';
                 d.estado       = $('#filtroEstado').val() || '';
-                d.departamento = $('#filtroDepartamento').val() || '';
+
                 d.operador     = $('#filtroOperador').val() || '';
                 d.sim_asignada = $('#filtroSim').val() || '';
             }
@@ -307,6 +255,8 @@ $(document).ready(function () {
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
         stateSave: true,
+        stateSaveParams: function (settings, data) { data.historico = <?= $historico ? '1' : '0' ?>; },
+        stateLoadParams: function (settings, data) { return data.historico === <?= $historico ? '1' : '0' ?>; },
         dom: 'Bfrtip',
         buttons: [
         'copy',
@@ -315,13 +265,7 @@ $(document).ready(function () {
             action: function (e, dt) {
             var params = dt.ajax.params();
 
-            var query = $.param({
-                search: params.search.value,
-                estado: $('#filtroEstado').val() || '',
-                departamento: $('#filtroDepartamento').val() || '',
-                operador: $('#filtroOperador').val() || '',
-                sim_asignada: $('#filtroSim').val() || ''
-            });
+            var query = $.param(params);
 
             window.location.href = 'telefonos_export.php?' + query;
             }
@@ -380,13 +324,13 @@ $(document).ready(function () {
         }
     });
 
-    $('#filtroEstado, #filtroDepartamento, #filtroOperador, #filtroSim').on('change', function () {
+    $('#filtroEstado, #filtroUbicacion, #filtroDepartamentoFisico, #filtroSeccion, #filtroSap, #filtroOperador, #filtroSim').on('change', function () {
         $('#tablaTelefonos').DataTable().ajax.reload();
     });
 
     $('#limpiarFiltros').on('click', function () {
         $('#filtroEstado').val('');
-        $('#filtroDepartamento').val('');
+        $('#filtroUbicacion, #filtroDepartamentoFisico, #filtroSeccion, #filtroSap').val('');
         $('#filtroOperador').val('');
         $('#filtroSim').val('');
         $('#tablaTelefonos').DataTable().ajax.reload();

@@ -1,7 +1,7 @@
 <?php
 // index.php
 require_once 'auth.php';
-require_once __DIR__ . '/includes/ubicaciones_activos.php';
+require_once __DIR__ . '/includes/ubicaciones_resumen.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . "/includes/logger.php";
 
@@ -102,29 +102,13 @@ $tiposStmt = $pdo->query("
 ");
 $tiposStats = $tiposStmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Top departamentos
-$deptStmt = $pdo->query("
-    SELECT departamento, COUNT(*) AS total
-    FROM equipos
-    WHERE departamento <> ''
-    GROUP BY departamento
-    ORDER BY total DESC
-    LIMIT 5
-");
-$deptStats = $deptStmt->fetchAll(PDO::FETCH_ASSOC);
+$resumenUbicaciones = uaResumen($pdo, 'equipo', true);
 
 // Listas para filtros rápidos
 $tiposFiltro = $pdo->query("SELECT nombre FROM tipos_equipo ORDER BY nombre ASC")->fetchAll(PDO::FETCH_COLUMN);
-try {
-    $ramasFisicasFiltro = $pdo->query('SELECT * FROM ubicaciones_fisicas ORDER BY nombre, id')->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    if ($e->getCode() !== '42S02') throw $e;
-    $ramasFisicasFiltro = [];
-}
-
-$ubicacionesFiltro = $pdo->query("SELECT nombre FROM ubicaciones ORDER BY nombre ASC")->fetchAll(PDO::FETCH_COLUMN);
-$seccionesFiltro = $pdo->query("SELECT id, nombre FROM secciones ORDER BY nombre ASC")->fetchAll(PDO::FETCH_ASSOC);
-
+require_once __DIR__ . '/includes/ubicaciones_consulta.php';
+$contextoUbicaciones = uaContextoConsulta($pdo);
+$ramasFisicasFiltro = $contextoUbicaciones['catalogos']['fisicas'];
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -289,39 +273,8 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <div class="col-md-6 mb-3">
-        <div class="card h-100">
-            <div class="card-header py-2">
-                <strong>Equipos por departamento (Top 5)</strong>
-            </div>
-            <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Departamento</th>
-                            <th class="text-end">Nº equipos</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <?php if ($deptStats): ?>
-                        <?php foreach ($deptStats as $d): ?>
-                            <tr>
-                                <td><?= htmlspecialchars($d['departamento'] ?: 'Sin depto.') ?></td>
-                                <td class="text-end"><?= (int)$d['total'] ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr><td colspan="2" class="text-muted text-center">Sin datos</td></tr>
-                    <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-
-
 </div>
+<?php uaMostrarResumen($resumenUbicaciones, 'Distribución actual de equipos (sin bajas definitivas)'); ?>
 </details>
 
 <div class="card mb-3 shadow-sm">
@@ -362,35 +315,48 @@ require_once __DIR__ . '/includes/header.php';
             <summary>Más filtros</summary>
             <div class="row g-2 align-items-end mt-1">
                 <div class="col-md-2">
-                    <label class="form-label mb-0 small text-muted">Ubicación</label>
+                    <label class="form-label mb-0 small text-muted">Ubicación física</label>
                     <select id="filtroUbicacion" class="form-select form-select-sm">
                         <option value="">Todas</option>
+                        <option value="pendiente">Pendiente de revisión física</option>
+                        <option value="sin">Sin asignación física (revisada)</option>
                         <?php foreach ($ramasFisicasFiltro as $rama): ?>
                             <?php if ($rama['nivel'] !== 'ubicacion') continue; ?>
                             <option value="fisica:<?= (int)$rama['id'] ?>"><?= htmlspecialchars(uaRuta($ramasFisicasFiltro, $rama['id'])) ?></option>
                         <?php endforeach; ?>
-                        <?php if ($ramasFisicasFiltro): ?><optgroup label="Organización anterior"><?php endif; ?>
-                        <?php foreach ($ubicacionesFiltro as $ubi): ?>
-                            <option value="<?= htmlspecialchars(strtoupper($ubi)) ?>">
-                                <?= htmlspecialchars($ubi) ?>
-                            </option>
-                        <?php endforeach; ?>
-                        <?php if ($ramasFisicasFiltro): ?></optgroup><?php endif; ?>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label mb-0 small text-muted">Sección</label>
                     <select id="filtroSeccion" class="form-select form-select-sm">
                         <option value="">Todas</option>
+                        <option value="pendiente">Pendiente de revisión física</option>
+                        <option value="sin">Sin asignación física (revisada)</option>
                         <?php foreach ($ramasFisicasFiltro as $rama): ?>
                             <?php if ($rama['nivel'] !== 'seccion') continue; ?>
                             <option value="fisica:<?= (int)$rama['id'] ?>"><?= htmlspecialchars(uaRuta($ramasFisicasFiltro, $rama['id'])) ?></option>
                         <?php endforeach; ?>
-                        <?php if ($ramasFisicasFiltro): ?><optgroup label="Organización anterior"><?php endif; ?>
-                        <?php foreach ($seccionesFiltro as $sec): ?>
-                            <option value="<?= (int)$sec['id'] ?>"><?= htmlspecialchars($sec['nombre']) ?></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Departamento físico</label>
+                    <select id="filtroDepartamentoFisico" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <?php foreach ($ramasFisicasFiltro as $rama): ?>
+                            <?php if ($rama['nivel'] !== 'departamento') continue; ?>
+                            <option value="fisica:<?= (int)$rama['id'] ?>"><?= htmlspecialchars(uaRuta($ramasFisicasFiltro, $rama['id'])) ?></option>
                         <?php endforeach; ?>
-                        <?php if ($ramasFisicasFiltro): ?></optgroup><?php endif; ?>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-0 small text-muted">Ubicación técnica SAP</label>
+                    <select id="filtroSap" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option value="pendiente">Pendiente de revisión SAP</option>
+                        <option value="sin">Sin asignación SAP (revisada)</option>
+                        <?php foreach ($contextoUbicaciones['catalogos']['sap'] as $rama): ?>
+                            <option value="<?= htmlspecialchars($rama['codigo']) ?>"><?= htmlspecialchars(uaRuta($contextoUbicaciones['catalogos']['sap'], $rama['codigo'], 'codigo', 'codigo_superior', 'denominacion') . ' · ' . $rama['codigo']) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-2">
@@ -524,6 +490,8 @@ $(document).ready(function () {
                 d.estado = $('#filtroEstado').val() || '';
                 d.ubicacion = $('#filtroUbicacion').val() || '';
                 d.seccion_id = $('#filtroSeccion').val() || '';
+                d.departamento_fisico = $('#filtroDepartamentoFisico').val() || '';
+                d.sap = $('#filtroSap').val() || '';
                 d.tipo = ($('#filtroTipo').val() || '');
                 d.etiqueta_estado = $('#filtroEtiqueta').val() || '';
                 d.licencias = $('#filtroLicencias').val() || '';
@@ -688,14 +656,14 @@ $(document).ready(function () {
     });
 
     // 🔹 Selects de filtro
-    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta, #filtroLicencias').on('change keyup', function () {
+    $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroDepartamentoFisico, #filtroSap, #filtroEtiqueta, #filtroLicencias').on('change keyup', function () {
         tabla.ajax.reload();
     });
 
     // 🔹 Limpiar filtros
     $('#limpiarFiltros').on('click', function () {
         $('#busquedaGlobal').val('');
-        $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroEtiqueta').val('');
+        $('#filtroEstado, #filtroTipo, #filtroUbicacion, #filtroSeccion, #filtroDepartamentoFisico, #filtroSap, #filtroEtiqueta').val('');
         $('#filtroLicencias').val('');
 
         tabla.search('').draw();

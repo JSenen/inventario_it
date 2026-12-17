@@ -3,7 +3,9 @@
     const pagina = location.pathname.split('/').pop() || 'index.php';
     if (!['index.php','telefonos.php','sims.php'].includes(pagina)) return;
     const usuario = document.querySelector('meta[name="inventario-user"]')?.content || '';
-    const key = 'inventario:listado:v1:' + usuario + ':' + pagina;
+    const version = pagina === 'sims.php' ? 'v2' : 'v1';
+    const historico = new URLSearchParams(location.search).get('historico') === '1';
+    const key = 'inventario:listado:' + version + ':' + usuario + ':' + pagina + (historico ? ':historico' : '');
     const leer = () => { try { return JSON.parse(sessionStorage.getItem(key) || '{}'); } catch { return {}; } };
     const guardar = data => { try { sessionStorage.setItem(key,JSON.stringify({...leer(),...data})); } catch {} };
     const filtros = () => [...document.querySelectorAll('select[id^="filtro"],input[id^="filtro"]')];
@@ -21,7 +23,7 @@
     if(!window.jQuery)return;
     jQuery(document).on('init.dt',function(event,settings){
         const api=new jQuery.fn.dataTable.Api(settings), id=settings.nTable.id;
-        const esenciales={tablaEquipos:[0,1,4,5,6,8,9,13,14],tablaTelefonos:[0,1,3,6,7,8,10,11],tablaSims:[0,1,2,5,7,8]}[id];
+        const esenciales={tablaEquipos:[0,1,4,5,6,8,9,13,14],tablaTelefonos:[0,1,3,6,7,8,10,11],tablaSims:[0,1,2,5,7,8,9]}[id];
         if(!esenciales)return;
         const barra=document.createElement('div');barra.className='listado-vistas d-flex flex-wrap gap-2 my-2';barra.setAttribute('aria-label','Presentación del listado');
         const texto=document.createElement('span');texto.className='align-self-center small text-muted';texto.textContent='Presentación:';barra.append(texto);

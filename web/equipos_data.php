@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/auth.php';
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/ubicaciones_activos.php';
+require_once __DIR__ . '/includes/ubicaciones_consulta.php';
 require_once __DIR__ . '/includes/verificaciones.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 
@@ -13,21 +13,11 @@ try {
     ensureEquiposSchema($pdo);
     ensureTablaVerificaciones($pdo);
 
-    try {
-        $ramasFisicas = $pdo->query('SELECT * FROM ubicaciones_fisicas')->fetchAll(PDO::FETCH_ASSOC);
-        $pdo->query('SELECT tipo FROM activos_ubicaciones LIMIT 0');
-        $ubicacionesJoin = "LEFT JOIN activos_ubicaciones ua ON ua.tipo = 'equipo' AND ua.activo_id = e.id";
-        $ubicacionesSelect = 'ua.fisica_revisada, ua.fisica_id,';
-        $referenciaPendiente = 'COALESCE(ua.fisica_revisada, 0) = 0 AND ';
-    } catch (PDOException $e) {
-        if ($e->getCode() !== '42S02') throw $e;
-        $ramasFisicas = [];
-        $ubicacionesJoin = $ubicacionesSelect = $referenciaPendiente = '';
-    }
-    $rutasFisicas = [];
-    foreach ($ramasFisicas as $rama) {
-        $rutasFisicas[(int)$rama['id']] = uaRuta($ramasFisicas, $rama['id']);
-    }
+    $contextoUbicaciones = uaContextoConsulta($pdo);
+    $ubicacionesJoin = $contextoUbicaciones['disponible']
+        ? "LEFT JOIN activos_ubicaciones ua ON ua.tipo = 'equipo' AND ua.activo_id = e.id" : '';
+    $ubicacionesSelect = $contextoUbicaciones['disponible']
+        ? 'ua.fisica_revisada, ua.fisica_id, ua.sap_revisada, ua.sap_codigo,' : '';
 
     // DataTables params
     $req = $_GET ?: $_POST;
@@ -40,8 +30,6 @@ try {
     // (Opcional) filtros adicionales si los usas en el index
     $estado     = $req['estado'] ?? '';
     $tipo       = $req['tipo']   ?? '';
-    $ubicacion  = $req['ubicacion'] ?? '';
-    $seccion_id = $req['seccion_id'] ?? '';
     $etiqueta_estado = $req['etiqueta_estado'] ?? '';
     $licencias  = trim($req['licencias'] ?? '');
     $historico  = $req['historico'] ?? '0';
@@ -70,7 +58,7 @@ try {
         5  => 'e.marca',
         6  => 'e.usuario_asignado',
         7  => 'e.hostname',
-        8  => 'e.ubicacion',
+        8  => uaOrdenFisicoConsulta($pdo, $contextoUbicaciones),
         9  => 'ip_principal',    // alias
         //10  => 'r.nombre',        // red
         10 => 'num_monitores',
@@ -107,27 +95,7 @@ try {
         $where[] = 'e.tipo = :tipo';
         $params[':tipo'] = $tipo;
     }
-    foreach (['ubicacion' => $ubicacion, 'seccion_id' => $seccion_id] as $campo => $valor) {
-        if ($valor === '') continue;
-        if (preg_match('/^fisica:(\d+)$/D', (string)$valor, $partes)) {
-            $id = (int)$partes[1];
-            if (!$ubicacionesJoin || !isset($rutasFisicas[$id])) {
-                $where[] = '1 = 0';
-                continue;
-            }
-            $ids = [$id => true];
-            do {
-                $cantidadAnterior = count($ids);
-                foreach ($ramasFisicas as $rama) {
-                    if (isset($ids[(int)$rama['padre_id']])) $ids[(int)$rama['id']] = true;
-                }
-            } while (count($ids) > $cantidadAnterior);
-            $where[] = 'ua.fisica_revisada = 1 AND ua.fisica_id IN (' . implode(', ', array_keys($ids)) . ')';
-        } else {
-            $where[] = "({$referenciaPendiente}e.$campo = :$campo)";
-            $params[":$campo"] = $campo === 'seccion_id' ? (int)$valor : $valor;
-        }
-    }
+    uaFiltrosConsulta($contextoUbicaciones, $req, $where, $params);
     if ($etiqueta_estado === 'con') {
         $where[] = "(e.etiqueta IS NOT NULL AND e.etiqueta <> '')";
     } elseif ($etiqueta_estado === 'sin') {
@@ -174,6 +142,8 @@ try {
             $orParts[] = "UPPER(CAST($col AS CHAR)) LIKE :search";
         }
 
+        $busquedaUbicacion = uaBusquedaConsulta($contextoUbicaciones, $searchValue, $params);
+        if ($busquedaUbicacion !== '') $orParts[] = $busquedaUbicacion;
         $where[] = '(' . implode(' OR ', $orParts) . ')';
     }
 
@@ -262,10 +232,9 @@ $sqlData = "
     $data = [];
 
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        if (!empty($row['fisica_revisada'])) {
-            $row['ubicacion'] = $rutasFisicas[(int)$row['fisica_id']] ?? 'Sin asignación';
-            $row['departamento'] = $row['seccion_nombre'] = '';
-        }
+        $textosUbicacion = uaTextoConsulta($contextoUbicaciones, $row);
+        $row['ubicacion'] = $textosUbicacion['fisica'];
+        $row['departamento'] = $row['seccion_nombre'] = '';
 
         $colIdentificador = $historico === '1'
             ? htmlspecialchars((string)$row['id'])
@@ -304,7 +273,7 @@ $sqlData = "
             '<small class="text-muted">' . htmlspecialchars($row['seccion_nombre'] ?? '') . '</small>';
 
         $colServicio  = htmlspecialchars($row['hostname'] ?? '');
-        $colUbicacion = htmlspecialchars($row['ubicacion'] ?? '');
+        $colUbicacion = htmlspecialchars($row['ubicacion'] ?? '') . '<br><small class="text-muted">SAP: ' . htmlspecialchars($textosUbicacion['sap']) . '</small>';
         $colIp        = '';
         if (!empty($row['ip_principal'])) {
             $ipTitle = !empty($row['ip_mac']) ? 'MAC: ' . htmlspecialchars($row['ip_mac']) : 'IP principal';

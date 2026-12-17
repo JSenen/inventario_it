@@ -5,6 +5,9 @@ require_once __DIR__ . '/includes/sims_schema.php';
 
 ensureSimsSchema($pdo);
 
+require_once __DIR__ . '/includes/telefonia_consulta.php';
+$consulta = telefoniaConsulta($pdo, 'sim', $_GET);
+
 function jsonError(string $msg): void {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['error' => $msg]);
@@ -18,58 +21,18 @@ $length = $_GET['length'] ?? 25;
 $search = $_GET['search']['value'] ?? '';
 
 // Columnas permitidas para ordenar
-$columns = ['s.numero_alfil', 's.etiqueta', 's.numero', 's.numero_corto', 's.iccid', 's.operador', 's.puk', 's.estado'];
+$columns = ['s.numero_alfil', 's.etiqueta', 's.numero', 's.numero_corto', 's.iccid', 's.operador', 's.puk', 's.estado', uaOrdenFisicoConsulta($pdo, $consulta['contexto'], 's')];
 $orderColIndex = $_GET['order'][0]['column'] ?? 0;
-$orderDir      = $_GET['order'][0]['dir'] ?? 'asc';
+$orderDir = ($_GET['order'][0]['dir'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
 $orderColumn   = $columns[$orderColIndex] ?? 's.id';
 
-// Filtro básico
-$where = '';
-$params = [];
-
-$whereParts = [];
-$params     = [];
-
-if (!empty($search)) {
-    $whereParts[] = "(s.etiqueta LIKE :search
-              OR s.numero_alfil LIKE :search
-              OR s.numero LIKE :search
-              OR s.numero_corto LIKE :search
-              OR s.iccid LIKE :search
-              OR s.operador LIKE :search
-              OR s.puk LIKE :search)";
-    $params[':search'] = "%$search%";
-}
-
-if (!empty($_GET['estado'] ?? '')) {
-    $whereParts[] = "s.estado = :estado";
-    $params[':estado'] = $_GET['estado'];
-}
-
-if (!empty($_GET['operador'] ?? '')) {
-    $whereParts[] = "s.operador = :operador";
-    $params[':operador'] = $_GET['operador'];
-}
-
-$where = $whereParts ? ('WHERE ' . implode(' AND ', $whereParts)) : '';
+$where = $consulta['where'];
+$params = $consulta['params'];
+$fromClause = $consulta['from'];
 
 try {
-    $fromClause = "
-        FROM sims s
-        LEFT JOIN telefono_sim ts
-            ON ts.id = (
-                SELECT ts2.id
-                FROM telefono_sim ts2
-                WHERE ts2.sim_id = s.id
-                  AND ts2.fecha_liberacion IS NULL
-                ORDER BY ts2.fecha_asignacion DESC, ts2.id DESC
-                LIMIT 1
-            )
-        LEFT JOIN telefonos t ON t.id = ts.telefono_id
-    ";
-
     // Total registros
-    $totalStmt = $pdo->query("SELECT COUNT(*) FROM sims");
+    $totalStmt = $pdo->query("SELECT COUNT(*) FROM {$consulta['tabla']} {$consulta['alias']} WHERE {$consulta['base']}");
     $recordsTotal = (int)$totalStmt->fetchColumn();
 
     // Total filtrados
@@ -82,7 +45,7 @@ try {
     }
 
     // Datos
-    $sql = "SELECT s.id, s.numero_alfil, s.etiqueta, s.numero, s.numero_corto, s.iccid, s.operador, s.puk, s.estado, t.id AS telefono_id
+    $sql = "SELECT {$consulta['select']}
             $fromClause
             $where
             ORDER BY $orderColumn $orderDir, s.id ASC
@@ -106,6 +69,7 @@ try {
 // Formatear filas
 $data = [];
 foreach ($rows as $r) {
+    $ubicaciones = uaTextoConsulta($consulta['contexto'], $r);
     $acciones = '
         <a href="sims_ver.php?id=' . (int)$r['id'] . '" class="btn btn-sm btn-info">Ver</a>
         <a href="sims_editar.php?id=' . (int)$r['id'] . '" class="btn btn-sm btn-warning">Editar</a>
@@ -133,6 +97,7 @@ foreach ($rows as $r) {
         'operador' => htmlspecialchars((string)($r['operador'])),
         'puk'      => htmlspecialchars((string)($r['puk'])),
         'estado'   => htmlspecialchars((string)($r['estado'])),
+        'ubicacion' => htmlspecialchars($ubicaciones['fisica']) . '<br><small>SAP: ' . htmlspecialchars($ubicaciones['sap']) . '</small>',
         'acciones' => $acciones
     ];
 }
