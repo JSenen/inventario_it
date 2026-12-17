@@ -1,5 +1,6 @@
 <?php
 require_once 'auth.php';
+require_once __DIR__.'/includes/averias.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/logger.php';
 require_once __DIR__ . '/includes/recibos_pdf_helper.php';
@@ -181,6 +182,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             ensureRecibosSchema($pdo);
             $pdo->beginTransaction();
+            $bloqueo=$pdo->prepare('SELECT id FROM equipos WHERE id IN (?,?) ORDER BY id FOR UPDATE');
+            $bloqueo->execute([$id_origen,$nuevo_equipo_id]);
+            if (count($bloqueo->fetchAll(PDO::FETCH_COLUMN))!==2) throw new InvalidArgumentException('Alguno de los equipos ya no existe.');
+            avValidarCambioEquipo($pdo,(int)$id_origen,$estado_viejo);
+            avValidarCambioEquipo($pdo,(int)$nuevo_equipo_id,'Activo');
 
             if ($mantener_ip) {
                 $stmtIps = $pdo->prepare("

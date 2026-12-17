@@ -1,6 +1,6 @@
 # Administración y mantenimiento
 
-Esta es la **guía única de actualización y recuperación**. Revisada el 15 de diciembre de 2026.
+Esta es la **guía única de actualización y recuperación**. Revisada el 17 de diciembre de 2026.
 
 - [Puesta en marcha](../docs/puesta_en_marcha.md).
 - [Manual de uso](../docs/manual_de_uso.md).
@@ -39,6 +39,7 @@ Comprueba que los comandos terminan correctamente y que los archivos contienen u
 docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --preparar
 docker exec inventario_php php /var/www/html/tools/materiales_preparar.php
 docker exec inventario_php php /var/www/html/tools/ubicaciones_activos_preparar.php
+docker exec inventario_php php /var/www/html/tools/averias_preparar.php
 ```
 
 4. Abre Equivalencias SAP y los catálogos de departamentos/secciones si procedes de una versión anterior: sus helpers preparan las tablas auxiliares y contactos que falten. La cuenta de base de datos necesita permisos de esquema para los helpers actuales.
@@ -106,3 +107,7 @@ docker exec --user www-data inventario_php php /var/www/html/tests/seguridad_gen
 Consulta la referencia técnica para las pruebas de módulos, la normalización de MAC y el mantenimiento de auditoría. El panel de calidad detecta posibles problemas y enlaza su revisión; no normaliza, fusiona ni borra automáticamente.
 
 La prueba de navegador `web/tests/interfaz_aislada_test.cjs` utiliza exclusivamente datos ficticios y rutas interceptadas: no abre una sesión ni consulta el servidor real. Requiere `playwright-core` disponible en Node y un navegador compatible instalado. Puedes indicar su ejecutable con `BROWSER_EXECUTABLE` y las dependencias con `NODE_PATH`. Comprueba confirmación, POST/CSRF, filtros, columnas, pasos del organizador y formularios en escritorio/móvil.
+
+La prueba `web/tests/redes_interfaz_test.cjs` renderiza la plantilla de redes con datos ficticios y sin cargar la configuración ni abrir conexiones a la base. Requiere PHP en el PATH (o `PHP_EXECUTABLE`), Node 20 o posterior, `playwright-core` y un navegador compatible (`BROWSER_EXECUTABLE`). Verifica búsqueda y filtros, enlaces a equipos, conservación de contexto, confirmaciones, cancelación, errores, POST/CSRF, reservas, modo consulta y adaptación móvil.
+
+El seguimiento de averías añade `averias_control` y `averias_actuaciones` sin reescribir los registros antiguos. Despliega los controladores, helpers, CSS e integraciones en equipos; prepara el esquema con el comando anterior y recarga los formularios abiertos. Véase [Averías y seguimiento](../docs/referencia_tecnica.md#averías-y-seguimiento) para comportamiento y pruebas de servicio, HTTP e interfaz.

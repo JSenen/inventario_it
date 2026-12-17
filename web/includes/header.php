@@ -581,10 +581,11 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
                 🛜 Redes
             </a>
             <ul class="dropdown-menu <?= $isRedes ? 'show' : '' ?>" aria-labelledby="redesDropdown">
-                <li><a class="dropdown-item <?= $currentPage === 'redes.php' ? 'active' : '' ?>" href="redes.php">Control IPs</a></li>
-                <li><a class="dropdown-item <?= $currentPage === 'redes_gestion.php' ? 'active' : '' ?>" href="redes_gestion.php">Gestion Redes</a></li>
-                <li><a class="dropdown-item <?= $currentPage === 'buscar_ip.php' ? 'active' : '' ?>" href="buscar_ip.php">Buscar IP</a></li>
-                <li><a class="dropdown-item <?= $currentPage === 'plano_red.php' ? 'active' : '' ?>" href="plano_red.php">Plano red</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'redes.php' ? 'active' : '' ?>" href="redes.php">Direcciones IP y reservas</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'buscar_ip.php' ? 'active' : '' ?>" href="buscar_ip.php">Localizar una IP</a></li>
+                <li><a class="dropdown-item <?= $currentPage === 'plano_red.php' ? 'active' : '' ?>" href="plano_red.php">Plano de red</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item <?= $currentPage === 'redes_gestion.php' ? 'active' : '' ?>" href="redes_gestion.php">Configurar redes</a></li>
             </ul>
         </li>
 
@@ -599,7 +600,7 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
         <li class="nav-item"><a class="nav-link" href="organizar_ubicaciones.php">Ubicaciones físicas / SAP</a></li>
         <li class="sidebar-section">Operaciones</li>
         <li class="nav-item">
-            <a class="nav-link <?= $isAverias ? 'active' : '' ?>" href="averias_list.php">⚠️ Gestión de averías</a>
+            <a class="nav-link <?= $isAverias ? 'active' : '' ?>" href="averias_list.php">⚠️ Averías y seguimiento</a>
         </li>
         <li class="nav-item">
             <a class="nav-link <?= $isRevistas ? 'active' : '' ?>" href="verificaciones.php">✅ Controles de inventario</a>

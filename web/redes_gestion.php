@@ -147,7 +147,10 @@ $redes = $stmtRedes->fetchAll(PDO::FETCH_ASSOC);
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<h1 class="h3 mb-4">Gestión de redes</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Configurar redes</h1>
+    <a class="btn btn-outline-primary" href="redes.php">Ver direcciones IP y reservas</a>
+</div>
 
 <?php if ($mensajes): ?>
     <?php foreach ($mensajes as $m): ?>

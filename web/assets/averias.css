@@ -1,0 +1,11 @@
+.averias-workspace { min-width: 0; }
+.averias-workspace .av-texto, .av-parte .av-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.averias-workspace .av-actuacion { border-left: 3px solid #d5e0eb; padding: 0 0 1.1rem 1rem; margin-bottom: .6rem; overflow-wrap: anywhere; }
+.averias-workspace .av-actuacion:last-child { padding-bottom: 0; margin-bottom: 0; }
+.averias-workspace .av-stat { display: block; color: inherit; text-decoration: none; height: 100%; }
+.averias-workspace .av-stat strong { display: block; font-size: 1.7rem; }
+.averias-workspace td { vertical-align: middle; }
+.averias-workspace td small { display: block; }
+.averias-workspace .av-resumen { max-width: 24rem; white-space: normal; overflow-wrap: anywhere; }
+.averias-workspace .av-historial { max-height: 65rem; overflow: auto; }
+@media (max-width: 575px) { .averias-workspace h1 { font-size: 1.35rem; } }

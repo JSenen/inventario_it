@@ -4,6 +4,10 @@
 
 function ensureTablaVerificaciones(PDO $pdo): void
 {
+    static $ready;
+    $ready ??= new WeakMap();
+    if (isset($ready[$pdo])) return;
+    if ($pdo->inTransaction()) throw new LogicException('Prepara las verificaciones antes de iniciar la transacción.');
     // Creamos la tabla si no existe para evitar depender de migraciones externas.
     $sql = "
         CREATE TABLE IF NOT EXISTS equipos_verificaciones (
@@ -40,6 +44,7 @@ function ensureTablaVerificaciones(PDO $pdo): void
             $pdo->exec($alterSql);
         }
     }
+    $ready[$pdo]=true;
 }
 
 function registrarVerificacionEquipo(

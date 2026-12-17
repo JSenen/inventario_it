@@ -1,0 +1,8 @@
+#control-redes .red-cabecera { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; margin-right: .75rem; }
+#control-redes .red-contadores { display: flex; flex-wrap: wrap; gap: .35rem; }
+#control-redes .red-disponibilidad { padding: .8rem; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .4rem; background: var(--bs-light, #f8f9fa); }
+#control-redes [hidden], #modalIpsLibres [hidden] { display: none !important; }
+@media (max-width: 575px) {
+    #control-redes .accordion-button, #control-redes .accordion-body { padding: .8rem; }
+    #control-redes .red-contadores .badge { font-size: .75rem; }
+}

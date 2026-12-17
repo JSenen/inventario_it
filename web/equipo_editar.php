@@ -11,6 +11,8 @@ require_once __DIR__ . '/includes/asset_files.php';
 require_once __DIR__ . '/includes/traslados_sap_helper.php';
 require_once __DIR__ . '/includes/secciones_departamento.php';
 
+require_once __DIR__.'/includes/averias.php';
+ensureAveriasSchema($pdo);
 ensureEquiposSchema($pdo);
 ensureAssetFilesSchema($pdo);
 
@@ -139,7 +141,7 @@ if (!$equipo) {
     exit;
 }
 // Cargar posible avería abierta del equipo
-$stmtAv = $pdo->prepare("SELECT * FROM averias WHERE equipo_id = :id AND estado = 'ABIERTA' ORDER BY fecha_creacion DESC LIMIT 1");
+$stmtAv = $pdo->prepare("SELECT a.*,c.gestion AS gestion_averia,COALESCE(c.version,1) AS version FROM averias a LEFT JOIN averias_control c ON c.averia_id=a.id WHERE a.equipo_id = :id AND a.estado = 'ABIERTA' ORDER BY a.fecha_creacion DESC,a.id DESC LIMIT 1");
 $stmtAv->execute([':id' => $id]);
 $averia = $stmtAv->fetch(PDO::FETCH_ASSOC);
 
@@ -431,6 +433,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!$origenSap) {
                         throw new RuntimeException('El equipo ya no existe.');
                     }
+                    avValidarCambioEquipo($pdo,(int)$id_equipo,$estado);
                     $origenSap['seccion'] = $seccionesPorId[$origenSap['seccion_id']] ?? null;
 
                     // Actualizar equipo
@@ -659,51 +662,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Gestionar AVERÍA
+            // El equipo ya está bloqueado: sincroniza sin sobrescribir actuaciones ajenas.
             $averiaId = null;
-
             if ($estadoEsAveriado) {
-                if ($averia) {
-                    // Actualizar avería existente
-                    $stmtAvUp = $pdo->prepare("
-                        UPDATE averias
-                        SET tipo_averia = :tipo_averia,
-                            num_asunto  = :num_asunto,
-                            descripcion = :descripcion,
-                            empresa_ext = :empresa_ext
-                        WHERE id = :id
-                    ");
-                    $stmtAvUp->execute([
-                        ':tipo_averia' => $tipo_averia,
-                        ':num_asunto'  => $numAsuntoDb,
-                        ':descripcion' => $desc_averia,
-                        ':empresa_ext' => $empresaExtDb,
-                        ':id'          => $averia['id'],
-                    ]);
-                    $averiaId = (int)$averia['id'];
-                } else {
-                    // Crear nueva avería
-                    $stmtAvIns = $pdo->prepare("
-                        INSERT INTO averias (equipo_id, tipo_averia, num_asunto, descripcion, empresa_ext)
-                        VALUES (:equipo_id, :tipo_averia, :num_asunto, :descripcion, :empresa_ext)
-                    ");
-                    $stmtAvIns->execute([
-                        ':equipo_id'   => $id,
-                        ':tipo_averia' => $tipo_averia,
-                        ':num_asunto'  => $numAsuntoDb,
-                        ':descripcion' => $desc_averia,
-                        ':empresa_ext' => $empresaExtDb,
-                    ]);
-                    $averiaId = (int)$pdo->lastInsertId();
-                }
-            } else {
-                // Opcional: cerrar avería si ya no está averiado
-                /*
-                if ($averia) {
-                    $stmtCerrar = $pdo->prepare("UPDATE averias SET estado = 'CERRADA' WHERE id = :id");
-                    $stmtCerrar->execute([':id' => $averia['id']]);
-                }
-                */
+                $averiaId = avSincronizarEquipo($pdo,(int)$id_equipo,[
+                    'tipo_averia'=>$tipo_averia,'descripcion'=>$desc_averia,
+                    'num_asunto'=>$numAsuntoDb ?? '', 'empresa_ext'=>$empresaExtDb ?? '',
+                    'gestion'=>$gestion_averia
+                ],(int)($_POST['averia_id'] ?? 0),(int)($_POST['averia_version'] ?? 0));
             }
             registrarTrasladoSapEquipo(
                 $pdo,
@@ -790,7 +756,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // 🔴 Si no hay movimiento, seguimos con tu lógica normal
             if ($averiaId) {
-                header('Location: averia_parte.php?id=' . $averiaId);
+                header('Location: averia_ver.php?id=' . $averiaId);
             } else {
                 header('Location: ' . ($desdeFicha ? $urlFicha : 'index.php?msg=ok'));
             }
@@ -1402,7 +1368,7 @@ $tipo_averia_val = $_POST['tipo_averia'] ?? ($averia['tipo_averia'] ?? '');
 $num_asunto_val  = $_POST['num_asunto']  ?? ($averia['num_asunto']  ?? '');
 $desc_averia_val = $_POST['desc_averia'] ?? ($averia['descripcion'] ?? '');
 $empresa_ext_val = $_POST['empresa_ext'] ?? ($averia['empresa_ext'] ?? '');
-$inferGestion    = ($averia && ($averia['num_asunto'] ?? '') === '') ? 'INTERNA' : 'EXTERNA';
+$inferGestion    = $averia ? avGestionHeredada($averia) : 'EXTERNA';
 $gestion_averia_val = strtoupper($_POST['gestion_averia'] ?? ($averia['gestion_averia'] ?? $inferGestion));
 if (!in_array($gestion_averia_val, ['EXTERNA', 'INTERNA'], true)) {
     $gestion_averia_val = 'EXTERNA';
@@ -1413,16 +1379,20 @@ $mostrarAveria   = (strcasecmp($equipo['estado'] ?? '', 'Averiado') === 0);
 <hr class="mt-4">
 <h2 class="h5">Datos de avería</h2>
 <p class="form-text mb-3">
-    Rellenar estos campos si el estado del equipo pasa a  <strong>Averiado</strong>.
+    Rellena estos campos si el estado del equipo pasa a <strong>Averiado</strong>.
+    Para registrar actuaciones, revisar el responsable o cerrar la incidencia, utiliza <strong>Averías y seguimiento</strong>.
+    <?php if (!empty($averia['id'])): ?><a href="averia_ver.php?id=<?= (int)$averia['id'] ?>">Abrir GATI-<?= (int)$averia['id'] ?></a><?php endif; ?>
 </p>
 
 <div id="bloqueAveria" style="<?= $mostrarAveria ? '' : 'display:none;' ?>">
     <div class="row g-3">
         <div class="col-md-4">
             <label class="form-label">Quién gestiona la avería *</label>
+            <input type="hidden" name="averia_id" value="<?= (int)($_POST['averia_id'] ?? $averia['id'] ?? 0) ?>">
+            <input type="hidden" name="averia_version" value="<?= (int)($_POST['averia_version'] ?? $averia['version'] ?? 0) ?>">
             <select name="gestion_averia" id="gestionAveria" class="form-select campo-averia">
                 <option value="EXTERNA" <?= $gestion_averia_val === 'EXTERNA' ? 'selected' : '' ?>>
-                    RAU / Empresa externa (requiere nº de asunto)
+                    RAU / Empresa externa (nº de asunto cuando esté disponible)
                 </option>
                 <option value="INTERNA" <?= $gestion_averia_val === 'INTERNA' ? 'selected' : '' ?>>
                     GATI (reparación interna, sin nº de asunto)

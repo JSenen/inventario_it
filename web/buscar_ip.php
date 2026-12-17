@@ -10,6 +10,7 @@ if ($ipBuscada !== '') {
     $sql = "
         SELECT 
             i.id,
+            i.red_id,
             i.ip,
             i.estado,
             r.nombre        AS red_nombre,
@@ -36,13 +37,15 @@ if ($ipBuscada !== '') {
 <?php include 'includes/header.php'; ?>
 
 <div class="container mt-4">
-    <h1>Buscar IP</h1>
+    <h1>Localizar una IP</h1>
+    <p class="text-muted">Busca asignaciones y reservas por dirección completa o parcial. <a href="redes.php">Consultar disponibilidad y gestionar IPs</a>.</p>
 
     <form method="get" class="row g-3 mb-4">
         <div class="col-auto">
             <input 
                 type="text"
                 name="ip"
+                aria-label="Dirección IP completa o parcial"
                 class="form-control"
                 placeholder="Ej: 10.52.2.6 o 10.52.2."
                 value="<?= htmlspecialchars($ipBuscada) ?>"
@@ -78,12 +81,12 @@ if ($ipBuscada !== '') {
                             <tr>
                                 <td><?= htmlspecialchars($row['ip']) ?></td>
                                 <td><?= htmlspecialchars($row['estado']) ?></td>
-                                <td><?= htmlspecialchars($row['red_nombre']) ?></td>
+                                <td><a href="redes.php?red=<?= (int)$row['red_id'] ?>&amp;q=<?= urlencode($row['ip']) ?>"><?= htmlspecialchars($row['red_nombre'] ?? 'Sin red') ?></a></td>
                                 <td><?= htmlspecialchars($row['red_direccion']) ?></td>
-                                <td>/<?= (int)$row['red_mascara'] ?></td>
+                                <td><?= htmlspecialchars($row['red_mascara'] ?? '') ?></td>
                                 <td>
                                     <?php if (!empty($row['equipo_id'])): ?>
-                                        <?= 'EQ-' . (int)$row['equipo_id'] . ' - ' . htmlspecialchars($row['equipo_hostname'] ?? '') ?>
+                                        <a href="equipo_ver.php?id=<?= (int)$row['equipo_id'] ?>"><?= 'EQ-' . (int)$row['equipo_id'] . ' - ' . htmlspecialchars($row['equipo_hostname'] ?? '') ?></a>
                                     <?php else: ?>
                                         <span class="text-muted">Sin asignar</span>
                                     <?php endif; ?>

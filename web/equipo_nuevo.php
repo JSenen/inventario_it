@@ -9,6 +9,8 @@ require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 require_once __DIR__ . '/includes/traslados_sap_helper.php';
 
+require_once __DIR__.'/includes/averias.php';
+ensureAveriasSchema($pdo);
 ensureEquiposSchema($pdo);
 ensureAssetFilesSchema($pdo);
 
@@ -238,6 +240,9 @@ if ($numero_serie !== '') {
             ]);
 
             $equipoId = (int)$pdo->lastInsertId();
+            if (strcasecmp($estado,'Averiado')===0) {
+                avAbrir($pdo,$equipoId,['tipo_averia'=>'Pendiente de diagnóstico','descripcion'=>'Equipo dado de alta con estado Averiado. Completa el diagnóstico en Gestión de averías.']);
+            }
             $adjuntosSubidos = uploadEntityAttachments(
                 $pdo,
                 'equipo',

@@ -110,9 +110,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card-header"><h2 id="manual-3" class="h6 mb-0">3. Redes e IPs</h2></div>
         <div class="card-body">
             <ul class="mb-0">
-                <li><strong>Control IPs:</strong> visualiza estados y disponibilidad de direcciones.</li>
-                <li><strong>Gestión redes:</strong> crea y edita redes (segmento, máscara, gateway, etc.).</li>
-                <li><strong>Buscar IP:</strong> localiza rápidamente qué equipo usa una IP concreta.</li>
+                <li><strong>Direcciones IP y reservas:</strong> consulta la disponibilidad por red. Busca por IP, MAC, equipo o usuario y filtra por red o estado. Los contadores muestran la ocupación total de cada red, aunque filtres las filas.</li>
+                <li><strong>Asignar o cambiar IP:</strong> selecciona el equipo y abre su edición para elegir red e IP. Desde una asignación existente puedes pulsar <strong>Cambiar IP</strong>.</li>
+                <li><strong>Reservar:</strong> abre una red y elige una dirección libre. La reserva aparta la IP sin vincularla a un equipo.</li>
+                <li><strong>Liberar IP / Liberar reserva:</strong> revisa la confirmación antes de eliminar la relación del inventario. La operación no cambia la configuración del dispositivo. Tras reservar o liberar se conservan los filtros y las redes abiertas.</li>
+                <li><strong>Localizar una IP:</strong> busca una dirección completa o parcial y abre su red o el equipo relacionado.</li>
+                <li><strong>Configurar redes:</strong> crea o edita nombre, dirección y máscara. Las modificaciones, reservas y liberaciones requieren ser administrador; las cuentas de consulta pueden ver la disponibilidad.</li>
             </ul>
         </div>
     </div>
@@ -162,9 +165,15 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card-header"><h2 id="manual-7" class="h6 mb-0">7. Averías</h2></div>
         <div class="card-body">
             <ul class="mb-0">
-                <li>Abre una avería desde el equipo o desde el listado de averías.</li>
-                <li>Registra tipo, descripción y datos de seguimiento.</li>
-                <li>Cierra la avería cuando esté resuelta y genera el parte imprimible si es necesario.</li>
+                <li>En <strong>Averías y seguimiento</strong> se muestran primero las abiertas. El resumen permite consultar abiertas, revisiones vencidas, abiertas sin responsable y cerradas. Filtra por fase, prioridad, gestión interna/externa, responsable y fecha de revisión. La búsqueda acepta GATI, etiqueta, hostname, serie, IP, descripción y asunto externo.</li>
+                <li><strong>Abrir avería:</strong> selecciona el equipo por etiqueta, hostname, serie o ID; describe el problema e indica prioridad, responsable y próxima revisión. Al confirmar, el equipo pasa a <strong>Averiado</strong>. Si ya tiene una avería abierta, continúa la existente.</li>
+                <li>Desde la ficha del equipo puedes abrir o continuar su avería y consultar todo su histórico. Dar de alta un equipo como Averiado, o marcarlo así al actualizar la ficha desde una verificación, abre una incidencia pendiente de diagnóstico cuando no existe otra.</li>
+                <li>La ficha de avería conserva descripción, empresa/unidad reparadora y número externo. Las fases son <strong>Abierta</strong>, <strong>En reparación</strong> y <strong>Pendiente de respuesta/material</strong>. El cierre se realiza por separado.</li>
+                <li>Escribe las pruebas realizadas o respuestas recibidas en <strong>Añadir actuación</strong> y pulsa <strong>Guardar seguimiento</strong>. Cada actuación y cambio queda registrado con fecha y TIP. No se sustituyen actuaciones anteriores. Si otra persona ha guardado, recarga y revisa sus cambios antes de repetir.</li>
+                <li>La próxima revisión es una fecha de control: aparece vencida desde el día siguiente. No envía notificaciones automáticamente. Los filtros y el equipo se conservan al volver de una ficha.</li>
+                <li><strong>Resolver y cerrar:</strong> indica una solución o motivo y selecciona expresamente el estado final del equipo. No se activa automáticamente ni se liberan IP, usuario o ubicación. Si quedan otras averías antiguas abiertas, debe seguir Averiado. La edición, verificación y renovación del equipo no permiten saltarse el cierre.</li>
+                <li><strong>Imprimir parte</strong> incluye el número GATI correcto, los datos actuales del equipo, el seguimiento, las actuaciones y la solución de cierre. Usa Imprimir / Guardar PDF. Los administradores modifican; las cuentas de consulta pueden leer las fichas y los partes.</li>
+                <li>Las averías antiguas se conservan. Se infiere su gestión interna/externa de los datos disponibles hasta que se guarda una clasificación explícita; no se inventan actuaciones, responsables, soluciones ni fechas anteriores. Las incoherencias con el estado del equipo se señalan para revisión.</li>
             </ul>
         </div>
     </div>
@@ -313,7 +322,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="card mb-3 shadow-sm">
         <div class="card-header"><h2 id="manual-19" class="h6 mb-0">19. Crear el plano de Intranet e Internet</h2></div>
         <div class="card-body">
-            <p>En <strong>Redes → Plano red</strong> puedes elegir entre <strong>Intranet corporativa · 10.52…</strong> e <strong>Internet · racks y routers propios</strong>. Cada infraestructura guarda su plano por separado. Los administradores pueden editar; el resto de cuentas lo consulta.</p>
+            <p>En <strong>Redes → Plano de red</strong> puedes elegir entre <strong>Intranet corporativa · 10.52…</strong> e <strong>Internet · racks y routers propios</strong>. Cada infraestructura guarda su plano por separado. Los administradores pueden editar; el resto de cuentas lo consulta.</p>
             <ol>
                 <li>Pulsa <strong>Añadir elemento</strong> y elige su tipo: rack, router, switch, firewall, panel de parcheo, toma, equipo, punto de acceso u otro.</li>
                 <li>Indica nombre, ubicación y notas cuando proceda. Usa <strong>Buscar dispositivo</strong> para vincularlo con una ficha del inventario por etiqueta, hostname, IP, serie o tipo. Racks y tomas pueden existir sin ficha. El vínculo permite abrir el inventario desde el detalle.</li>

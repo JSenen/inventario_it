@@ -281,3 +281,31 @@ En altas y ediciones de equipos, teléfonos y SIM y en las asignaciones del orga
 Escribe, por ejemplo, `GEAS`, `Puerto`, `UOPJ Barcelona` o parte del código. Pulsa el resultado para seleccionarlo y utiliza después el guardado habitual del formulario o la revisión del lote. La búsqueda no guarda nada por sí sola. Se mantienen las opciones Conservar y Sin asignación. Los resultados se muestran de 30 en 30 con **Mostrar más resultados**. Con teclado, flecha abajo o Intro desde el buscador lleva al primer resultado; Tab recorre los botones y Escape cierra la búsqueda.
 
 La mejora conserva el select original y su valor enviado al servidor; sin JavaScript sigue disponible el desplegable original. Actualiza `includes/asset_presentacion.php` y `organizar_ubicaciones.php`, y añade `assets/js/sap_selector.js` y `assets/sap_selector.css`. No requiere migración ni reasignación de datos. Recarga completamente las pantallas tras actualizar. Prueba: `node web/tests/sap_selector_test.js`.
+
+## Averías y seguimiento
+
+`includes/averias.php` centraliza apertura, actualización, sincronización desde el equipo y cierre. `averias.estado` conserva ABIERTA/CERRADA para compatibilidad. La preparación aditiva crea `averias_control` (fase, gestión explícita, prioridad, responsable, próxima revisión, versión y última edición) y `averias_actuaciones` (eventos con fecha, TIP, texto y cambios). Ambas referencian la avería original. Si faltan `fecha_cierre` o `solucion_aplicada`, se añaden sin completar registros históricos. No se fusionan ni se cierran averías antiguas automáticamente.
+
+Las operaciones bloquean primero el equipo y después la avería/control, comprueban estado y versión y guardan cambios, actuaciones y auditoría en una transacción. Dos aperturas para el mismo equipo se serializan sobre su fila; la segunda continúa la avería existente mediante un aviso. Un cierre repetido o desactualizado se rechaza y no cambia otro equipo: el equipo se obtiene de la avería, nunca de un ID enviado por el formulario. La solución y el estado final son obligatorios; el cierre solo permite abandonar Averiado cuando no quedan otras averías abiertas. Los fallos de historial o auditoría revierten la operación.
+
+La edición del equipo conserva la versión mostrada inicialmente y sincroniza los datos descriptivos sin sobrescribir actuaciones ni metadatos de seguimiento. La verificación que actualiza el equipo y la renovación comprueban las averías abiertas. Las altas y verificaciones que marcan Averiado crean una incidencia pendiente de diagnóstico si no existe otra. Los controles que se registran sin actualizar el equipo no modifican sus averías. El editor SQL administrativo y las escrituras SQL externas siguen siendo herramientas excepcionales: las incoherencias heredadas se señalan en el panel y la ficha, sin corregirlas automáticamente.
+
+`averias_list.php` combina filtros de servidor, búsquedas por todas las IP del equipo sin duplicar filas, resumen y paginación de 50. `averia_nueva.php` selecciona un equipo mediante búsqueda de hasta 30 resultados. `averia_ver.php` muestra seguimiento e historial; `averia_cerrar.php` exige cierre explícito; `averia_parte.php` produce el parte imprimible con el ID GATI, datos actuales del equipo, actuaciones y solución. La próxima revisión usa una fecha sin notificaciones ni tareas programadas.
+
+Al desplegar, incluye todos esos PHP, `includes/averias_ui.php`, `assets/averias.css`, las integraciones en equipos/verificaciones, la cabecera y el manual. La preparación se ejecuta al abrir el módulo o antes de reabrir el servicio con:
+
+```sh
+docker exec inventario_php php /var/www/html/tools/averias_preparar.php
+```
+
+La cuenta de conexión necesita permisos de creación de tablas y, si faltan las columnas antiguas, de ALTER. Prepara también la auditoría con el procedimiento habitual. Los datos nuevos forman parte de la copia de `inventario_it`; no reimportes el SQL histórico de instalación. Recarga los formularios tras desplegar.
+
+Pruebas:
+
+```sh
+docker exec inventario_php php /var/www/html/tests/averias_test.php
+docker exec --user www-data inventario_php php /var/www/html/tests/averias_http_test.php
+node web/tests/averias_interfaz_test.cjs
+```
+
+La prueba de servicio utiliza tablas temporales, incluidas las simulaciones de fallo. La HTTP usa una cuenta administradora ya existente, sesiones de prueba que retira al finalizar, lecturas y solicitudes rechazadas; las denegaciones generan auditoría. La de navegador usa `fixtures_averias.php` con un PDO ficticio sin conexión, requiere PHP, Node 20+, `playwright-core` y un navegador compatible (`BROWSER_EXECUTABLE`); admite `PHP_EXECUTABLE` y las dependencias mediante `NODE_PATH`.

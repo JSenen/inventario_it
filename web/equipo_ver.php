@@ -4,6 +4,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . '/includes/verificaciones.php';
+require_once __DIR__.'/includes/averias.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
 require_once __DIR__ . '/includes/asset_files.php';
 
@@ -126,6 +127,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_verificacio
     $departamentoVerif   = $equipo['departamento'] ?? null;
 
     try {
+        ensureTablaVerificaciones($pdo);
+        ensureAveriasSchema($pdo);
+        $pdo->beginTransaction();
+        $bloqueo=$pdo->prepare('SELECT id FROM equipos WHERE id=? FOR UPDATE');
+        $bloqueo->execute([$id_equipo]);
+        if (!$bloqueo->fetchColumn()) throw new InvalidArgumentException('El equipo ya no existe.');
+        if (!empty($_POST['actualizar_equipo'])) avValidarCambioEquipo($pdo,$id_equipo,$estadoVerificado);
         registrarVerificacionEquipo(
             $pdo,
             $id_equipo,
@@ -155,6 +163,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_verificacio
                 ':estado_baja' => (strcasecmp((string)$estadoVerificado, 'Baja') === 0 || strcasecmp((string)$estadoVerificado, 'Baja definitiva') === 0) ? 1 : 0,
                 ':id'        => $id_equipo,
             ]);
+            if (strcasecmp($estadoVerificado,'Averiado')===0) {
+                $abierta=$pdo->prepare("SELECT id FROM averias WHERE equipo_id=? AND estado='ABIERTA' FOR UPDATE");
+                $abierta->execute([$id_equipo]);
+                if (!$abierta->fetchColumn()) avAbrir($pdo,$id_equipo,[
+                    'tipo_averia'=>'Detectada en control de inventario',
+                    'descripcion'=>$notasVerificacion ?: 'Equipo marcado Averiado al actualizar su ficha desde una verificación. Completa el diagnóstico en Gestión de averías.'
+                ]);
+            }
         }
 
         logActividad(
@@ -163,10 +179,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['registrar_verificacio
             "Verificación registrada para equipo ID={$id_equipo} por {$usuarioVerificador}"
         );
 
+        $pdo->commit();
         $_SESSION['msg_verificacion'] = 'Verificación registrada correctamente.';
         header('Location: equipo_ver.php?id=' . $id_equipo);
         exit;
     } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         $mensajeVerifError = 'No se pudo registrar la verificación: ' . $e->getMessage();
     }
 }
@@ -425,7 +443,8 @@ iniciarPresentacionActivo('equipo','view',$errores ?? []);
 
     <div class="mb-3">
         <a href="index.php" class="btn btn-secondary">Volver al listado</a>
-        <a href="averias_list.php?equipo_id=<?= $id ?>" class="btn btn-warning">Ver averías de este equipo</a>
+        <a href="averias_list.php?equipo_id=<?= $id ?>&amp;estado=TODAS" class="btn btn-warning">Ver averías de este equipo</a>
+        <?php if (($_SESSION['rol'] ?? '')==='admin'): ?><a href="averia_nueva.php?equipo_id=<?= $id ?>" class="btn btn-outline-warning">Abrir / continuar avería</a><?php endif; ?>
         <a href="equipo_renovar.php?id=<?= $id ?>" class="btn btn-primary">Renovar equipo</a>
         <?php if (!empty($ultimaRenov['id'])): ?>
             <a href="recibo_renovacion.php?id=<?= (int)$ultimaRenov['id'] ?>" class="btn btn-outline-secondary">Último recibo de renovación</a>

@@ -47,3 +47,21 @@ Los administradores pueden consultar **Administración → Calidad de datos** y 
 ## Actualización o recuperación
 
 Utiliza únicamente el procedimiento de [Administración y mantenimiento](../web/README.md). Una recarga del navegador no prepara la base ni sustituye una copia de seguridad.
+
+## Redes y direcciones IP
+
+En **Redes → Direcciones IP y reservas**, filtra por red o estado y busca por IP, MAC, equipo o usuario. Los contadores de cada red mantienen su ocupación total aunque filtres las filas.
+
+Para asignar una IP, selecciona el equipo y abre su edición. **Cambiar IP** lleva directamente a la edición del equipo vinculado. **Reservar** aparta una dirección libre sin asociarla a un equipo. **Liberar IP / Liberar reserva** pide confirmación y elimina la relación del inventario; la configuración del dispositivo se revisa aparte. Las acciones de modificación requieren administrador.
+
+Los filtros y las redes abiertas se conservan tras reservar o liberar. **Localizar una IP** permite buscar por dirección completa o parcial y acceder a su red o equipo.
+
+## Averías y seguimiento
+
+El panel abre las averías pendientes y permite filtrar por equipo, estado/fase, prioridad, gestión, responsable y revisión. Busca por GATI, etiqueta, hostname, serie, IP o texto de la avería. Los contadores se calculan con los filtros de búsqueda y seguimiento, sin el filtro de estado. Los resultados se paginan de 50 en 50.
+
+Para abrir una avería, selecciona el equipo y confirma sus datos: pasará a Averiado. Si ya existe una abierta, continúa la misma. La ficha reúne descripción, gestión interna/externa, asunto externo, responsable, prioridad, próxima revisión e historial. Las fases Abierta, En reparación y Pendiente de respuesta/material permanecen abiertas hasta el cierre explícito. Cada actuación registra su fecha y TIP; los cambios conservan los valores anteriores. Una edición concurrente obliga a recargar antes de guardar.
+
+**Resolver y cerrar** exige solución/motivo y estado final del equipo. Puedes conservar su estado o elegir Activo, Averiado, Almacén o Baja. No se cambian automáticamente usuario, IP ni ubicación. Si existen otras averías abiertas antiguas, el equipo debe continuar Averiado. No se permite saltarse el cierre cambiando su estado desde edición, verificación o renovación. Al dar de alta un equipo Averiado o actualizarlo así desde una verificación se abre una incidencia pendiente de diagnóstico cuando no tiene otra.
+
+La próxima revisión es una fecha de control; se considera vencida al pasar ese día y no envía notificaciones. Los filtros se conservan al volver de la ficha. Las cuentas de consulta pueden leer fichas e imprimir partes; solo los administradores guardan cambios. El parte usa el ID de avería e incluye actuaciones y solución. Las averías antiguas permanecen con sus datos; no se inventa un historial anterior.

@@ -1,127 +1,36 @@
 <?php
-require_once 'auth.php';
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/logger.php';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // --- Procesar cierre con solución ---
-    $id_averia = isset($_POST['id_averia']) ? (int)$_POST['id_averia'] : 0;
-    $id_equipo = isset($_POST['equipo_id']) ? (int)$_POST['equipo_id'] : 0;
-    $solucion  = trim($_POST['solucion_aplicada'] ?? '');
-
-    if ($id_averia <= 0) {
-        die('ID de avería no válido');
-    }
-
-    // Puedes forzar que haya texto:
-    if ($solucion === '') {
-        die('Debes indicar la solución aplicada antes de cerrar la avería.');
-    }
-
-    // Intentar recuperar el equipo asociado si no llega por POST
-    if ($id_equipo <= 0) {
-        $stmtEquipo = $pdo->prepare("SELECT equipo_id FROM averias WHERE id = :id");
-        $stmtEquipo->execute([':id' => $id_averia]);
-        $id_equipo = (int)($stmtEquipo->fetchColumn() ?? 0);
-    }
-
-    $sql = "UPDATE averias
-            SET estado = 'CERRADA',
-                fecha_cierre = NOW(),
-                solucion_aplicada = :solucion
-            WHERE id = :id
-              AND estado = 'ABIERTA'";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':solucion' => $solucion,
-        ':id'       => $id_averia
-    ]);
-
-    if ($id_equipo > 0) {
-        $sql = "UPDATE equipos
-                SET estado = 'Activo'
-                WHERE id = :equipo_id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([':equipo_id' => $id_equipo]);
-    }
-
-    logActividad($pdo, 'CERRAR_AVERIA', 'Avería cerrada: ID=' . $id_averia);
-
-    header('Location: averias_list.php');
-    exit;
+require_once __DIR__.'/auth.php';
+require_once __DIR__.'/config.php';
+require_once __DIR__.'/includes/averias_ui.php';
+ensureAveriasSchema($pdo);
+$id=(int)($_POST['id_averia'] ?? $_GET['id'] ?? 0);
+$a=avObtener($pdo,$id);
+$error=null;
+if (!$a) { http_response_code(404); require __DIR__.'/includes/header.php'; echo '<div class="alert alert-warning">Avería no encontrada.</div>'; require __DIR__.'/includes/footer.php'; exit; }
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    try {
+        avCerrar($pdo,$id,(int)($_POST['version'] ?? 0),avTexto($_POST['solucion_aplicada'] ?? '', 'solución aplicada',10000,true),avTexto($_POST['estado_final'] ?? '', 'estado final',30,true));
+        header('Location: averia_ver.php?id='.$id.'&msg=cerrada'); exit;
+    } catch (InvalidArgumentException $e) { $error=$e->getMessage(); }
+    catch (Throwable $e) { error_log('Cierre avería: '.$e->getMessage()); $error='No se pudo cerrar la avería. No se ha guardado ningún cambio.'; }
 }
-
-// --- Si no es POST, es GET: mostrar formulario de cierre ---
-if (!isset($_GET['id'])) {
-    die('ID de avería no indicado');
-}
-
-$id_averia = (int)$_GET['id'];
-
-// Cargamos datos básicos de la avería + equipo para mostrar algo de contexto
-$sql = "SELECT a.*,
-               e.hostname     AS nombre_equipo,
-               e.numero_serie AS numero_serie
-        FROM averias a
-        JOIN equipos e ON e.id = a.equipo_id
-        WHERE a.id = :id";
-$stmt = $pdo->prepare($sql);
-$stmt->execute([':id' => $id_averia]);
-$averia = $stmt->fetch(PDO::FETCH_ASSOC);
-
-if (!$averia) {
-    die('Avería no encontrada');
-}
-
-if ($averia['estado'] !== 'ABIERTA') {
-    die('Esta avería ya no está ABIERTA.');
-}
-
+require_once __DIR__.'/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta name="inventario-csrf" content="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
-<script src="assets/js/seguridad.js?v=1"></script>
-    <meta charset="UTF-8">
-    <title>Cerrar avería GATI-<?= htmlspecialchars($averia['id']) ?></title>
-    <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
-</head>
-<body>
-<div class="container mt-4">
-    <h1>Cerrar avería GATI-<?= htmlspecialchars($averia['id']) ?></h1>
-
-    <div class="mb-3">
-        <p><strong>Equipo:</strong> <?= htmlspecialchars($averia['nombre_equipo']) ?></p>
-        <p><strong>Nº Serie:</strong> <?= htmlspecialchars($averia['numero_serie']) ?></p>
-        <p><strong>Tipo de avería:</strong> <?= htmlspecialchars($averia['tipo_averia']) ?></p>
+<link rel="stylesheet" href="assets/averias.css?v=1">
+<main class="averias-workspace">
+    <h1 class="h3 mb-3">Resolver y cerrar GATI-<?= $id ?></h1>
+    <?php avMensajeError($error); avResumenEquipo($a); ?>
+    <?php if ($a['estado']!=='ABIERTA'): ?><div class="alert alert-info">Esta avería ya está cerrada.</div><a class="btn btn-outline-secondary" href="averia_ver.php?id=<?= $id ?>">Volver a la ficha</a>
+    <?php else: ?>
+    <div class="card card-body">
+        <p><strong><?= avH($a['tipo_averia']) ?></strong></p><p class="av-texto"><?= avH($a['descripcion']) ?></p>
+        <form method="post" data-confirm-message="Se cerrará esta avería y se guardará el estado final elegido para su equipo. ¿Confirmar?" data-confirm-title="Confirmar cierre de avería">
+            <input type="hidden" name="id_averia" value="<?= $id ?>"><input type="hidden" name="version" value="<?= (int)($_POST['version'] ?? $a['version']) ?>">
+            <div class="mb-3"><label for="solucion_aplicada" class="form-label">Solución aplicada / motivo de cierre *</label><textarea class="form-control" id="solucion_aplicada" name="solucion_aplicada" rows="5" maxlength="10000" required><?= avH($_POST['solucion_aplicada'] ?? '') ?></textarea></div>
+            <div class="mb-3"><label for="estado_final" class="form-label">Estado final del equipo *</label><select class="form-select" id="estado_final" name="estado_final" required><option value="">Selecciona el estado final</option><?php avOpciones(avEstadosEquipo(),$_POST['estado_final'] ?? ''); ?></select><small class="text-muted">Estado actual: <?= avH($a['equipo_estado']) ?>. No se cambian automáticamente usuario, IP ni ubicación. Si quedan otras averías abiertas, el equipo debe continuar Averiado.</small></div>
+            <div class="d-flex flex-wrap gap-2"><button class="btn btn-success" type="submit">Guardar solución y cerrar</button><a class="btn btn-outline-secondary" href="averia_ver.php?id=<?= $id ?>">Cancelar</a></div>
+        </form>
     </div>
-
-    <form method="post">
-        <input type="hidden" name="_csrf" value="<?= htmlspecialchars(inventarioCsrf(), ENT_QUOTES) ?>">
-        <input type="hidden" name="id_averia" value="<?= (int)$averia['id'] ?>">
-        <input type="hidden" name="equipo_id" value="<?= (int)$averia['equipo_id'] ?>">
-
-        <div class="mb-3">
-            <label for="solucion_aplicada" class="form-label">
-                Solución aplicada (obligatorio):
-            </label>
-            <textarea
-                name="solucion_aplicada"
-                id="solucion_aplicada"
-                rows="4"
-                class="form-control"
-                required
-            ></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-success">
-            Guardar solución y cerrar avería
-        </button>
-        <a href="averias_list.php" class="btn btn-secondary">
-            Cancelar
-        </a>
-    </form>
-</div>
-</body>
-</html>
+    <?php endif; ?>
+</main>
+<?php require_once __DIR__.'/includes/footer.php'; ?>
