@@ -65,3 +65,24 @@ Para abrir una avería, selecciona el equipo y confirma sus datos: pasará a Ave
 **Resolver y cerrar** exige solución/motivo y estado final del equipo. Puedes conservar su estado o elegir Activo, Averiado, Almacén o Baja. No se cambian automáticamente usuario, IP ni ubicación. Si existen otras averías abiertas antiguas, el equipo debe continuar Averiado. No se permite saltarse el cierre cambiando su estado desde edición, verificación o renovación. Al dar de alta un equipo Averiado o actualizarlo así desde una verificación se abre una incidencia pendiente de diagnóstico cuando no tiene otra.
 
 La próxima revisión es una fecha de control; se considera vencida al pasar ese día y no envía notificaciones. Los filtros se conservan al volver de la ficha. Las cuentas de consulta pueden leer fichas e imprimir partes; solo los administradores guardan cambios. El parte usa el ID de avería e incluye actuaciones y solución. Las averías antiguas permanecen con sus datos; no se inventa un historial anterior.
+
+
+## Telefonía IP
+
+En **Telefonía → Teléfonos IP** se inventarían terminales de cualquier marca y modelo registrados en el catálogo. Las entradas iniciales son **Cisco 7821 y 8861**. Cada ficha incluye modelo, extensión, dirección IP, ubicación física, MAC, número de serie, estado y observaciones.
+
+Los administradores pueden dar de alta y editar los terminales. El modelo es obligatorio; los demás datos pueden completarse después. La extensión conserva los ceros iniciales. La MAC admite formatos con separadores o continuos y se guarda normalizada. Las MAC y los números de serie informados identifican un único terminal; las extensiones pueden compartirse.
+
+Selecciona la rama completa del catálogo físico actual: **ubicación → departamento → sección**. El filtro por una rama incluye sus descendientes. Las ubicaciones se administran desde el organizador existente; la asignación del teléfono IP se cambia desde su ficha.
+
+El listado permite buscar por extensión, IP, modelo, MAC, serie, observaciones o ruta física; también filtrar por modelo, estado y ubicación. **Exportar CSV** descarga todos los registros que cumplen los filtros. La IP se registra manualmente como dato de inventario.
+
+**Baja** permanece en el listado general. **Baja definitiva** pasa al histórico y deja de contar en las tarjetas y el top de ubicaciones. Desde **Ver bajas definitivas** se puede consultar, filtrar, exportar o editar el terminal para corregir su estado.
+
+### Marcas, modelos e imágenes de telefonía IP
+
+Desde **Teléfonos IP → Marcas y modelos**, un administrador puede crear y editar marcas y sus modelos. Añade primero la marca y después el modelo; aparecerá en el selector de los teléfonos sin cambiar el código. Los nombres repetidos se rechazan dentro de una misma marca. Modelos con el mismo nombre de distintas marcas permanecen separados.
+
+Cada modelo admite una imagen de referencia JPEG, PNG o WebP de hasta 5 MB, 4096 píxeles por lado y 6 megapíxeles. La imagen se comparte en las fichas y en el listado de sus terminales. Desde la edición del modelo se puede sustituir o quitar. Los modelos iniciales quedan preparados para que subas su imagen.
+
+Desmarca **Disponible para asignar a nuevos teléfonos** para retirar un modelo del selector de altas. Los terminales existentes conservan el vínculo y pueden seguir editándose, también en el histórico. Corregir el nombre o la imagen del modelo actualiza su presentación en las fichas; añadir otro modelo conserva las asignaciones anteriores.

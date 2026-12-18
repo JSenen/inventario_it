@@ -309,3 +309,29 @@ node web/tests/averias_interfaz_test.cjs
 ```
 
 La prueba de servicio utiliza tablas temporales, incluidas las simulaciones de fallo. La HTTP usa una cuenta administradora ya existente, sesiones de prueba que retira al finalizar, lecturas y solicitudes rechazadas; las denegaciones generan auditoría. La de navegador usa `fixtures_averias.php` con un PDO ficticio sin conexión, requiere PHP, Node 20+, `playwright-core` y un navegador compatible (`BROWSER_EXECUTABLE`); admite `PHP_EXECUTABLE` y las dependencias mediante `NODE_PATH`.
+
+
+## Telefonía IP y catálogo de modelos
+
+`telefonos_ip.php` y las fichas `telefono_ip_nuevo.php`, `telefono_ip_editar.php` y `telefono_ip_ver.php` gestionan un inventario independiente de móviles y SIM. `telefonos_ip_export.php` utiliza la misma consulta y filtros del listado. Las cuentas autenticadas consultan; la gestión exige rol Administrador comprobado en la base y POST con CSRF.
+
+La tabla `telefonos_ip` almacena `modelo_id`, una copia de referencia del nombre `modelo`, `extension`, `ip`, `fisica_id`, `mac`, `numero_serie`, `estado`, `observaciones`, versión y fechas. `fisica_id` apunta al catálogo compartido `ubicaciones_fisicas`; se valida al guardar. No usa los textos de organización antigua. La tabla tiene claves únicas para MAC y serie, ambas opcionales; las extensiones e IP son datos opcionales y no reservan direcciones de `ips_equipos`. El resumen y el listado general excluyen `Baja definitiva`; el histórico contiene únicamente ese estado.
+
+Las altas y ediciones son transaccionales, registran auditoría `TELEFONIA_IP` y detectan versiones obsoletas antes de sustituir datos. El esquema está en `db/telefonos_ip.sql` para instalaciones nuevas y en `includes/telefonos_ip_schema.php` para la herramienta CLI; las pruebas comprueban su coincidencia cuando ambos están disponibles. La actualización existente se prepara según la guía de mantenimiento. Las lecturas no ejecutan DDL.
+
+Comprobaciones sin modificar terminales existentes:
+
+```sh
+php web/tests/telefonos_ip_test.php
+docker exec inventario_php php /var/www/html/tests/telefonos_ip_test.php --mysql
+docker exec --user www-data inventario_php php /var/www/html/tests/telefonos_ip_http_test.php
+```
+
+La prueba MariaDB usa tablas temporales. La prueba HTTP utiliza sesiones de comprobación que se destruyen al terminar y valida permisos, CSRF, filtros y renderizado sin insertar terminales.
+
+
+`telefonos_ip_catalogo.php` administra `telefonos_ip_marcas` y `telefonos_ip_modelos`, con IDs estables, unicidad de nombre normalizado por marca, versión e indicador de disponibilidad para el modelo. Las fichas, filtros y resúmenes resuelven marca/modelo por ID; las consultas y exportaciones comparten los mismos joins. El campo anterior `modelo` se conserva como referencia compatible con enlaces antiguos.
+
+La preparación `tools/telefonos_ip_preparar.php` crea el catálogo, amplía el campo de referencia, añade `modelo_id` y vincula los terminales anteriores. La primera preparación incluye Cisco 7821/8861; repetirla conserva las correcciones y desactivaciones del catálogo. La migración no cambia la versión ni los datos operativos del terminal. Los modelos desactivados no se asignan a nuevos terminales, pero se pueden conservar al editar uno que ya los utiliza.
+
+La imagen opcional del modelo se almacena en `web/uploads/telefonos_ip/modelos/`, con nombre aleatorio. Se comprueba tamaño, MIME real, dimensiones y decodificación; se recodifica antes de guardar. No se admiten SVG ni URLs externas. Si falla el guardado del catálogo, se descarta la imagen recién subida. Incluye esta carpeta en las copias de subidas y permite escritura al usuario del servicio PHP. Las operaciones de catálogo requieren permisos reales de administrador y CSRF y quedan auditadas con `TELEFONIA_IP`.

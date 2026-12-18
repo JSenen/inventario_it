@@ -516,7 +516,7 @@ $adminTab = strtolower((string)($_GET['tab'] ?? ''));
 $isDashboard = ($currentPage === 'dashboard.php');
 $isEquipos = ($currentPage === 'index.php') || str_starts_with($currentPage, 'equipo_');
 $isRedes = in_array($currentPage, ['redes.php', 'redes_gestion.php', 'buscar_ip.php', 'plano_red.php', 'plano_red_referencia.php'], true);
-$isMoviles = in_array($currentPage, ['telefonos.php', 'sims.php'], true)
+$isMoviles = str_starts_with($currentPage, 'telefonos_ip') || in_array($currentPage, ['telefonos.php', 'sims.php', 'telefonos_ip.php', 'telefonos_ip_export.php'], true)
     || str_starts_with($currentPage, 'telefono_')
     || str_starts_with($currentPage, 'ficheros_')
     || str_starts_with($currentPage, 'sim_');
@@ -567,7 +567,8 @@ $isLogs = in_array($currentPage,['actividad_logs.php','auditoria_seguridad.php',
                 📱 Telefonía
             </a>
             <ul class="dropdown-menu <?= $isMoviles ? 'show' : '' ?>" aria-labelledby="movilesDropdown">
-                <li><a class="dropdown-item <?= str_starts_with($currentPage, 'telefono') ? 'active' : '' ?>" href="telefonos.php">Teléfonos</a></li>
+                <li><a class="dropdown-item <?= (str_starts_with($currentPage, 'telefono') && !str_starts_with($currentPage, 'telefono_ip') && !str_starts_with($currentPage, 'telefonos_ip')) ? 'active' : '' ?>" href="telefonos.php">Teléfonos</a></li>
+                <li><a class="dropdown-item <?= (str_starts_with($currentPage, 'telefono_ip') || str_starts_with($currentPage, 'telefonos_ip')) ? 'active' : '' ?>" href="telefonos_ip.php">Teléfonos IP</a></li>
                 <li><a class="dropdown-item <?= str_starts_with($currentPage, 'sim') || $currentPage === 'sims.php' ? 'active' : '' ?>" href="sims.php">Tarjetas SIM</a></li>
             </ul>
         </li>

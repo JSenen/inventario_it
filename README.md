@@ -14,6 +14,7 @@ Documentación revisada el **15 de diciembre de 2026**.
 
 ## Funciones
 
+- Telefonía IP con catálogo editable de marcas y modelos e imagen de referencia (incluye Cisco 7821 y 8861): extensión, IP, ubicación física actual, MAC, número de serie e histórico de bajas definitivas.
 - Equipos, teléfonos y SIM: identificación, asignación por TIP, relaciones, documentos, averías y movimientos.
 - Ubicación física con estructura **ubicación → departamento → sección**, independiente de la jerarquía técnica SAP.
 - Organizador por pasos: seleccionar activos, destino físico, destino SAP y revisión antes de guardar. Importación de organización anterior con vista previa.

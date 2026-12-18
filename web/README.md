@@ -1,6 +1,6 @@
 # Administración y mantenimiento
 
-Esta es la **guía única de actualización y recuperación**. Revisada el 17 de diciembre de 2026.
+Esta es la **guía única de actualización y recuperación**. Revisada el 18 de diciembre de 2026.
 
 - [Puesta en marcha](../docs/puesta_en_marcha.md).
 - [Manual de uso](../docs/manual_de_uso.md).
@@ -40,6 +40,7 @@ docker exec inventario_php php /var/www/html/tools/logs_mantenimiento.php --prep
 docker exec inventario_php php /var/www/html/tools/materiales_preparar.php
 docker exec inventario_php php /var/www/html/tools/ubicaciones_activos_preparar.php
 docker exec inventario_php php /var/www/html/tools/averias_preparar.php
+docker exec inventario_php php /var/www/html/tools/telefonos_ip_preparar.php
 ```
 
 4. Abre Equivalencias SAP y los catálogos de departamentos/secciones si procedes de una versión anterior: sus helpers preparan las tablas auxiliares y contactos que falten. La cuenta de base de datos necesita permisos de esquema para los helpers actuales.
@@ -49,7 +50,7 @@ docker exec inventario_php php /var/www/html/tools/averias_preparar.php
 
 **No vuelvas a importar `db/inventario_schema.sql` sobre una base existente.** Es un archivo histórico de instalación, con operaciones no idempotentes e importaciones de tablas antiguas.
 
-Esta versión no exige una nueva tabla propia para buscador, calidad, diagnóstico o QR. El traslado de monitores usa las tablas de ubicaciones ya preparadas. No se asignan destinos físicos automáticamente.
+Telefonía IP utiliza `telefonos_ip` y los catálogos `telefonos_ip_marcas` y `telefonos_ip_modelos`, preparados con el comando anterior y con ubicación vinculada al catálogo físico actual. La preparación migra los modelos anteriores a IDs del catálogo conservando los terminales. Las imágenes de referencia se guardan en `uploads/telefonos_ip/modelos/`; esta carpeta necesita escritura para PHP y forma parte de la copia de subidas. El comando es idempotente y conserva el inventario existente. No exige una nueva tabla propia para buscador, calidad, diagnóstico o QR. El traslado de monitores usa las tablas de ubicaciones ya preparadas. No se asignan destinos físicos automáticamente.
 
 ## Primer superusuario y cambios de contraseña
 
