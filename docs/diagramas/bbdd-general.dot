@@ -1,0 +1,135 @@
+digraph G {
+graph [rankdir=LR, bgcolor="#f8fafc", pad=0.5, nodesep=0.35, ranksep=0.9, fontname="Helvetica", fontsize=24, labelloc=t, compound=true, overlap=false];
+label="Inventario IT · mapa de estructura y relaciones\nRepositorio 11a1f3e · 21/12/2026 · no conectado al servidor\nFlecha: tabla dependiente → tabla referenciada | continua: FK en DDL | discontinua: relación lógica\nVista general de tablas; consultar diagramas por módulos para los campos.";
+node [shape=plain, fontname="Helvetica", fontsize=11];
+edge [fontname="Helvetica", fontsize=9, arrowsize=0.65, color="#64748b"];
+subgraph cluster_equipos {
+label="Equipos, redes y mantenimiento"; fontsize=17; style="rounded"; color="#2563eb";
+"averias" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>averias</B></FONT></TD></TR></TABLE>>];
+"averias_actuaciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>averias_actuaciones</B></FONT></TD></TR></TABLE>>];
+"averias_control" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>averias_control</B></FONT></TD></TR></TABLE>>];
+"equipo_dock" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>equipo_dock</B></FONT></TD></TR></TABLE>>];
+"equipos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>equipos</B></FONT></TD></TR></TABLE>>];
+"equipos_movimientos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>equipos_movimientos</B></FONT></TD></TR></TABLE>>];
+"equipos_verificaciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>equipos_verificaciones</B></FONT></TD></TR></TABLE>>];
+"estados_equipo" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>estados_equipo</B></FONT></TD></TR></TABLE>>];
+"ips_equipos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>ips_equipos</B></FONT></TD></TR></TABLE>>];
+"licencias" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>licencias</B></FONT></TD></TR></TABLE>>];
+"licencias_asignadas" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>licencias_asignadas</B></FONT></TD></TR></TABLE>>];
+"pc_monitores" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>pc_monitores</B></FONT></TD></TR></TABLE>>];
+"planos_red" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>planos_red</B></FONT></TD></TR></TABLE>>];
+"redes" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>redes</B></FONT></TD></TR></TABLE>>];
+"renovaciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>renovaciones</B></FONT></TD></TR></TABLE>>];
+"tipos_equipo" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>tipos_equipo</B></FONT></TD></TR></TABLE>>];
+"tipos_servicio" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>tipos_servicio</B></FONT></TD></TR></TABLE>>];
+"traslados_sap_equipos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#2563eb"><FONT COLOR="white"><B>traslados_sap_equipos</B></FONT></TD></TR></TABLE>>];
+}
+subgraph cluster_telefonia {
+label="Telefonía móvil, SIM y telefonía IP"; fontsize=17; style="rounded"; color="#0891b2";
+"equipo_sim" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>equipo_sim</B></FONT></TD></TR></TABLE>>];
+"partes_telefono" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>partes_telefono</B></FONT></TD></TR></TABLE>>];
+"renovaciones_telefonos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>renovaciones_telefonos</B></FONT></TD></TR></TABLE>>];
+"sims" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>sims</B></FONT></TD></TR></TABLE>>];
+"telefono_sim" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>telefono_sim</B></FONT></TD></TR></TABLE>>];
+"telefonos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>telefonos</B></FONT></TD></TR></TABLE>>];
+"telefonos_ip" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>telefonos_ip</B></FONT></TD></TR></TABLE>>];
+"telefonos_ip_marcas" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>telefonos_ip_marcas</B></FONT></TD></TR></TABLE>>];
+"telefonos_ip_modelos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#0891b2"><FONT COLOR="white"><B>telefonos_ip_modelos</B></FONT></TD></TR></TABLE>>];
+}
+subgraph cluster_organizacion {
+label="Ubicación física, organización y SAP"; fontsize=17; style="rounded"; color="#7c3aed";
+"activos_ubicaciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>activos_ubicaciones</B></FONT></TD></TR></TABLE>>];
+"departamentos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>departamentos</B></FONT></TD></TR></TABLE>>];
+"departamentos_excluidos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>departamentos_excluidos</B></FONT></TD></TR></TABLE>>];
+"departamentos_secciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>departamentos_secciones</B></FONT></TD></TR></TABLE>>];
+"equivalencias_sap" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>equivalencias_sap</B></FONT></TD></TR></TABLE>>];
+"ramas_extensiones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>ramas_extensiones</B></FONT></TD></TR></TABLE>>];
+"ramas_locales" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>ramas_locales</B></FONT></TD></TR></TABLE>>];
+"secciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>secciones</B></FONT></TD></TR></TABLE>>];
+"secciones_excluidas" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>secciones_excluidas</B></FONT></TD></TR></TABLE>>];
+"ubicaciones" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>ubicaciones</B></FONT></TD></TR></TABLE>>];
+"ubicaciones_fisicas" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>ubicaciones_fisicas</B></FONT></TD></TR></TABLE>>];
+"ubicaciones_tecnicas_sap" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#7c3aed"><FONT COLOR="white"><B>ubicaciones_tecnicas_sap</B></FONT></TD></TR></TABLE>>];
+}
+subgraph cluster_materiales {
+label="Materiales, adjuntos y bajas"; fontsize=17; style="rounded"; color="#d97706";
+"adjuntos_activos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>adjuntos_activos</B></FONT></TD></TR></TABLE>>];
+"bajas_definitivas_items" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>bajas_definitivas_items</B></FONT></TD></TR></TABLE>>];
+"bajas_definitivas_lotes" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>bajas_definitivas_lotes</B></FONT></TD></TR></TABLE>>];
+"materiales" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>materiales</B></FONT></TD></TR></TABLE>>];
+"materiales_compatibilidad" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>materiales_compatibilidad</B></FONT></TD></TR></TABLE>>];
+"materiales_movimientos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#d97706"><FONT COLOR="white"><B>materiales_movimientos</B></FONT></TD></TR></TABLE>>];
+}
+subgraph cluster_seguridad {
+label="Usuarios, directorio y auditoría"; fontsize=17; style="rounded"; color="#475569";
+"actividad_logs" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>actividad_logs</B></FONT></TD></TR></TABLE>>];
+"actividad_logs_archivo" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>actividad_logs_archivo</B></FONT></TD></TR></TABLE>>];
+"directorio_tip" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>directorio_tip</B></FONT></TD></TR></TABLE>>];
+"directorio_tip_accesos" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>directorio_tip_accesos</B></FONT></TD></TR></TABLE>>];
+"directorio_tip_auditoria" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>directorio_tip_auditoria</B></FONT></TD></TR></TABLE>>];
+"directorio_tip_auditoria_archivo" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>directorio_tip_auditoria_archivo</B></FONT></TD></TR></TABLE>>];
+"logs_politica" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>logs_politica</B></FONT></TD></TR></TABLE>>];
+"usuarios" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#475569"><FONT COLOR="white"><B>usuarios</B></FONT></TD></TR></TABLE>>];
+}
+subgraph cluster_prestamos {
+label="Préstamos de formación · base laptop_loans"; fontsize=17; style="rounded"; color="#059669";
+"courses" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>courses</B></FONT></TD></TR></TABLE>>];
+"handovers" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>handovers</B></FONT></TD></TR></TABLE>>];
+"laptops" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>laptops</B></FONT></TD></TR></TABLE>>];
+"locations" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>locations</B></FONT></TD></TR></TABLE>>];
+"people" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>people</B></FONT></TD></TR></TABLE>>];
+}
+"actividad_logs" -> "usuarios" [style=dashed, label=""];
+"activos_ubicaciones" -> "ubicaciones_fisicas" [style=dashed, label=""];
+"activos_ubicaciones" -> "ubicaciones_tecnicas_sap" [style=dashed, label=""];
+"activos_ubicaciones" -> "equipos" [style=dashed, label=""];
+"activos_ubicaciones" -> "sims" [style=dashed, label=""];
+"activos_ubicaciones" -> "telefonos" [style=dashed, label=""];
+"adjuntos_activos" -> "equipos" [style=dashed, label=""];
+"adjuntos_activos" -> "sims" [style=dashed, label=""];
+"adjuntos_activos" -> "telefonos" [style=dashed, label=""];
+"averias" -> "equipos" [style=solid, label=""];
+"averias_actuaciones" -> "averias" [style=solid, label=""];
+"averias_control" -> "averias" [style=solid, label=""];
+"bajas_definitivas_items" -> "equipos" [style=dashed, label=""];
+"bajas_definitivas_items" -> "telefonos" [style=dashed, label=""];
+"bajas_definitivas_items" -> "bajas_definitivas_lotes" [style=solid, label=""];
+"departamentos_secciones" -> "departamentos" [style=solid, label=""];
+"departamentos_secciones" -> "secciones" [style=solid, label=""];
+"directorio_tip_accesos" -> "usuarios" [style=solid, label=""];
+"directorio_tip_auditoria" -> "usuarios" [style=dashed, label=""];
+"equipo_dock" -> "equipos" [style=solid, label=""];
+"equipo_dock" -> "equipos" [style=solid, label=""];
+"equipo_sim" -> "equipos" [style=solid, label=""];
+"equipo_sim" -> "sims" [style=solid, label=""];
+"equipos" -> "secciones" [style=solid, label=""];
+"equipos_movimientos" -> "equipos" [style=solid, label=""];
+"equipos_verificaciones" -> "equipos" [style=solid, label=""];
+"equivalencias_sap" -> "ubicaciones_tecnicas_sap" [style=dashed, label=""];
+"handovers" -> "courses" [style=solid, label=""];
+"handovers" -> "laptops" [style=solid, label=""];
+"handovers" -> "locations" [style=solid, label=""];
+"handovers" -> "people" [style=solid, label=""];
+"ips_equipos" -> "equipos" [style=solid, label=""];
+"ips_equipos" -> "redes" [style=solid, label=""];
+"laptops" -> "locations" [style=solid, label=""];
+"licencias_asignadas" -> "equipos" [style=solid, label=""];
+"licencias_asignadas" -> "licencias" [style=solid, label=""];
+"materiales_compatibilidad" -> "materiales" [style=solid, label=""];
+"materiales_movimientos" -> "equipos" [style=solid, label=""];
+"materiales_movimientos" -> "materiales" [style=solid, label=""];
+"partes_telefono" -> "telefonos" [style=solid, label=""];
+"pc_monitores" -> "equipos" [style=solid, label=""];
+"pc_monitores" -> "equipos" [style=solid, label=""];
+"planos_red" -> "usuarios" [style=dashed, label=""];
+"renovaciones" -> "equipos" [style=dashed, label=""];
+"renovaciones_telefonos" -> "telefonos" [style=dashed, label=""];
+"telefono_sim" -> "sims" [style=solid, label=""];
+"telefono_sim" -> "telefonos" [style=solid, label=""];
+"telefonos_ip" -> "ubicaciones_fisicas" [style=dashed, label=""];
+"telefonos_ip" -> "telefonos_ip_modelos" [style=dashed, label=""];
+"telefonos_ip_modelos" -> "telefonos_ip_marcas" [style=dashed, label=""];
+"traslados_sap_equipos" -> "equipos" [style=dashed, label=""];
+"ubicaciones_fisicas" -> "ubicaciones_fisicas" [style=dashed, label=""];
+"ubicaciones_tecnicas_sap" -> "ubicaciones_tecnicas_sap" [style=dashed, label=""];
+}

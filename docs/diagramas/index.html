@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Estructura de la base de datos · Inventario IT</title>
+<style>body{font:16px system-ui;margin:32px;background:#f8fafc;color:#172554;max-width:1200px}
+nav{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}a{color:#1d4ed8}
+nav a{padding:14px;background:white;border:1px solid #cbd5e1;border-radius:8px}
+img{width:100%;background:white;border:1px solid #cbd5e1}p{line-height:1.6}</style>
+<h1>Inventario IT · estructura y relaciones</h1>
+<p>58 tablas agrupadas por módulos. Diagramas derivados del repositorio 11a1f3e,
+21/12/2026; no se ha consultado la base instalada. Los campos se extraen de DDL
+estático y de adiciones dinámicas transcritas: pueden faltar cambios específicos
+del servidor o de otras migraciones. No se muestran registros ni credenciales.</p>
+<p>Las flechas apuntan de la tabla dependiente a la referenciada.
+Línea continua: clave foránea declarada en el DDL. Discontinua: relación lógica
+gestionada por la aplicación. La ausencia de línea no garantiza independencia.
+Las asignaciones por nombre o TIP y las referencias dentro de JSON no se representan
+de forma exhaustiva. Las tablas de préstamos pertenecen a otra base.</p>
+<p>Selecciona un módulo para ver campos y tipos. Cada SVG se abre en una pestaña
+y permite ampliar sin perder nitidez. También hay versiones PNG en esta carpeta.
+Este visor funciona sin internet; basta con copiar la carpeta completa.</p>
+<nav><a href="bbdd-general.svg" target="_blank">Mapa general</a><a href="bbdd-equipos.svg" target="_blank">Equipos, redes y mantenimiento</a><a href="bbdd-telefonia.svg" target="_blank">Telefonía móvil, SIM y telefonía IP</a><a href="bbdd-organizacion.svg" target="_blank">Ubicación física, organización y SAP</a><a href="bbdd-materiales.svg" target="_blank">Materiales, adjuntos y bajas</a><a href="bbdd-seguridad.svg" target="_blank">Usuarios, directorio y auditoría</a><a href="bbdd-prestamos.svg" target="_blank">Préstamos de formación · base laptop_loans</a></nav><a href="bbdd-general.svg"><img src="bbdd-general.svg"
+alt="Mapa general de tablas y relaciones de Inventario IT"></a></html>

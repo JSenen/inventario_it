@@ -1,0 +1,1469 @@
+{
+  "tables": {
+    "actividad_logs": {
+      "columns": {
+        "id": "INT",
+        "usuario_tip": "VARCHAR(20)",
+        "accion": "VARCHAR(255)",
+        "detalles": "TEXT",
+        "ip": "VARCHAR(45)",
+        "creado_en": "TIMESTAMP",
+        "modulo": "VARCHAR(80)",
+        "nivel": "VARCHAR(20)",
+        "ruta": "VARCHAR(255)",
+        "metodo": "VARCHAR(10)",
+        "user_agent": "VARCHAR(255)",
+        "usuario_id": "INT",
+        "entidad": "VARCHAR(60)",
+        "entidad_id": "VARCHAR(100)",
+        "cambios": "LONGTEXT",
+        "solicitud_id": "CHAR(32)",
+        "visibilidad": "VARCHAR(12)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/logger.php",
+        "web/includes/logger.php (adiciones dinámicas)"
+      ]
+    },
+    "actividad_logs_archivo": {
+      "columns": {
+        "id": "INT",
+        "usuario_tip": "VARCHAR(20)",
+        "accion": "VARCHAR(255)",
+        "detalles": "TEXT",
+        "ip": "VARCHAR(45)",
+        "creado_en": "TIMESTAMP",
+        "modulo": "VARCHAR(80)",
+        "nivel": "VARCHAR(20)",
+        "ruta": "VARCHAR(255)",
+        "metodo": "VARCHAR(10)",
+        "user_agent": "VARCHAR(255)",
+        "usuario_id": "INT",
+        "entidad": "VARCHAR(60)",
+        "entidad_id": "VARCHAR(100)",
+        "cambios": "LONGTEXT",
+        "solicitud_id": "CHAR(32)",
+        "visibilidad": "VARCHAR(12)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/logs_consulta.php (CREATE LIKE)"
+      ]
+    },
+    "activos_ubicaciones": {
+      "columns": {
+        "tipo": "VARCHAR(12)",
+        "activo_id": "INT",
+        "fisica_id": "INT",
+        "sap_codigo": "VARCHAR(100)",
+        "fisica_revisada": "TINYINT",
+        "sap_revisada": "TINYINT",
+        "version": "INT"
+      },
+      "pk": [
+        "activo_id",
+        "tipo"
+      ],
+      "sources": [
+        "db/ubicaciones_activos.sql",
+        "web/includes/ubicaciones_activos.php"
+      ]
+    },
+    "adjuntos_activos": {
+      "columns": {
+        "id": "INT",
+        "entity_type": "ENUM('EQUIPO', 'TELEFONO', 'SIM')",
+        "entity_id": "INT",
+        "original_name": "VARCHAR(255)",
+        "stored_name": "VARCHAR(255)",
+        "file_path": "VARCHAR(255)",
+        "mime_type": "VARCHAR(150)",
+        "file_size": "BIGINT",
+        "uploaded_by": "VARCHAR(100)",
+        "created_at": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/asset_files.php"
+      ]
+    },
+    "averias": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "tipo_averia": "VARCHAR(100)",
+        "num_asunto": "VARCHAR(50)",
+        "descripcion": "TEXT",
+        "empresa_ext": "VARCHAR(100)",
+        "fecha_creacion": "DATETIME",
+        "estado": "VARCHAR(20)",
+        "fecha_cierre": "DATETIME",
+        "solucion_aplicada": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/averias.php"
+      ]
+    },
+    "averias_actuaciones": {
+      "columns": {
+        "id": "BIGINT",
+        "averia_id": "INT",
+        "tipo": "VARCHAR(30)",
+        "texto": "TEXT",
+        "autor": "VARCHAR(100)",
+        "fecha": "DATETIME",
+        "cambios": "LONGTEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/averias.php"
+      ]
+    },
+    "averias_control": {
+      "columns": {
+        "averia_id": "INT",
+        "fase": "VARCHAR(20)",
+        "gestion": "VARCHAR(10)",
+        "prioridad": "VARCHAR(10)",
+        "responsable": "VARCHAR(100)",
+        "proxima_revision": "DATE",
+        "version": "INT",
+        "actualizada_en": "DATETIME",
+        "actualizada_por": "VARCHAR(100)"
+      },
+      "pk": [
+        "averia_id"
+      ],
+      "sources": [
+        "web/includes/averias.php"
+      ]
+    },
+    "bajas_definitivas_items": {
+      "columns": {
+        "id": "INT",
+        "lote_id": "INT",
+        "activo_tipo": "ENUM('EQUIPO','TELEFONO')",
+        "activo_id": "INT",
+        "activo_etiqueta": "VARCHAR(120)",
+        "activo_descripcion": "VARCHAR(255)",
+        "activo_identificador": "VARCHAR(150)",
+        "estado_previo": "VARCHAR(50)",
+        "fecha_baja_original": "DATETIME",
+        "agregado_en": "DATETIME",
+        "confirmado_en": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/bajas_definitivas_schema.php"
+      ]
+    },
+    "bajas_definitivas_lotes": {
+      "columns": {
+        "id": "INT",
+        "codigo": "VARCHAR(40)",
+        "estado": "ENUM('PENDIENTE','CONFIRMADO')",
+        "creado_en": "DATETIME",
+        "creado_por": "VARCHAR(100)",
+        "confirmado_en": "DATETIME",
+        "confirmado_por": "VARCHAR(100)",
+        "punto_limpio": "VARCHAR(255)",
+        "transportado_por": "VARCHAR(150)",
+        "observaciones": "TEXT",
+        "reporte_path": "VARCHAR(255)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/bajas_definitivas_schema.php"
+      ]
+    },
+    "courses": {
+      "columns": {
+        "id": "INT(11)",
+        "nombre": "VARCHAR(150)",
+        "descripcion": "TEXT",
+        "fecha_inicio": "DATE",
+        "fecha_fin": "DATE",
+        "activo": "TINYINT(1)",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "laptop-loans/laptop_loans.sql"
+      ]
+    },
+    "departamentos": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)",
+        "descripcion": "VARCHAR(255)",
+        "secciones_configuradas": "TINYINT(1)",
+        "extension": "VARCHAR(20)",
+        "correo": "VARCHAR(150)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/secciones_departamento.php",
+        "web/includes/telefonia_organizacion.php (adiciones dinámicas)"
+      ]
+    },
+    "departamentos_excluidos": {
+      "columns": {
+        "ubicacion": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)"
+      },
+      "pk": [
+        "departamento",
+        "ubicacion"
+      ],
+      "sources": [
+        "web/includes/organizacion_local.php"
+      ]
+    },
+    "departamentos_secciones": {
+      "columns": {
+        "departamento_id": "INT",
+        "seccion_id": "INT"
+      },
+      "pk": [
+        "departamento_id",
+        "seccion_id"
+      ],
+      "sources": [
+        "web/includes/secciones_departamento.php"
+      ]
+    },
+    "directorio_tip": {
+      "columns": {
+        "tip": "VARCHAR(20)",
+        "rango": "VARCHAR(100)",
+        "nombre": "VARCHAR(100)",
+        "apellidos": "VARCHAR(150)",
+        "correo": "VARCHAR(150)",
+        "actualizado_en": "TIMESTAMP",
+        "movil": "VARCHAR(30)",
+        "extension": "VARCHAR(20)"
+      },
+      "pk": [
+        "tip"
+      ],
+      "sources": [
+        "web/includes/directorio_tip.php"
+      ]
+    },
+    "directorio_tip_accesos": {
+      "columns": {
+        "usuario_id": "INT"
+      },
+      "pk": [
+        "usuario_id"
+      ],
+      "sources": [
+        "web/includes/directorio_tip.php"
+      ]
+    },
+    "directorio_tip_auditoria": {
+      "columns": {
+        "id": "BIGINT",
+        "usuario_id": "INT",
+        "accion": "VARCHAR(20)",
+        "tip": "VARCHAR(20)",
+        "creado_en": "TIMESTAMP",
+        "ip": "VARCHAR(45)",
+        "ruta": "VARCHAR(255)",
+        "metodo": "VARCHAR(10)",
+        "solicitud_id": "CHAR(32)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/directorio_tip.php",
+        "web/includes/directorio_tip.php (adiciones dinámicas)"
+      ]
+    },
+    "directorio_tip_auditoria_archivo": {
+      "columns": {
+        "id": "BIGINT",
+        "usuario_id": "INT",
+        "accion": "VARCHAR(20)",
+        "tip": "VARCHAR(20)",
+        "creado_en": "TIMESTAMP",
+        "ip": "VARCHAR(45)",
+        "ruta": "VARCHAR(255)",
+        "metodo": "VARCHAR(10)",
+        "solicitud_id": "CHAR(32)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/logs_consulta.php (CREATE LIKE)"
+      ]
+    },
+    "equipo_dock": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "dock_equipo_id": "INT",
+        "fecha_asignacion": "DATETIME",
+        "fecha_liberacion": "DATETIME",
+        "observaciones": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/equipos_schema.php"
+      ]
+    },
+    "equipo_sim": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "sim_id": "INT",
+        "fecha_asignacion": "DATETIME",
+        "fecha_liberacion": "DATETIME",
+        "observaciones": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/equipo_editar.php",
+        "web/equipo_nuevo.php",
+        "web/equipo_ver.php"
+      ]
+    },
+    "equipos": {
+      "columns": {
+        "id": "INT",
+        "tipo": "VARCHAR(50)",
+        "marca": "VARCHAR(100)",
+        "modelo": "VARCHAR(100)",
+        "numero_serie": "VARCHAR(100)",
+        "numero_alfil": "VARCHAR(100)",
+        "imei": "VARCHAR(20)",
+        "hostname": "VARCHAR(100)",
+        "licencias": "TEXT",
+        "usuario_asignado": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)",
+        "ubicacion": "VARCHAR(100)",
+        "fecha_compra": "DATE",
+        "proveedor": "VARCHAR(100)",
+        "coste": "DECIMAL(10,2)",
+        "estado": "VARCHAR(50)",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP",
+        "fecha_baja": "DATETIME",
+        "imagen": "TEXT",
+        "seccion_id": "INT",
+        "etiqueta": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/equipos_schema.php"
+      ]
+    },
+    "equipos_movimientos": {
+      "columns": {
+        "id": "INT",
+        "id_equipo": "INT",
+        "tipo": "ENUM('ENTREGA','RECOGIDA','PRESTAMO','DEVOLUCION')",
+        "fecha": "TIMESTAMP",
+        "usuario_destino": "VARCHAR(150)",
+        "tecnico": "VARCHAR(150)",
+        "estado_origen": "VARCHAR(50)",
+        "estado_destino": "VARCHAR(50)",
+        "observaciones": "VARCHAR(255)",
+        "pdf_path": "VARCHAR(255)",
+        "pdf_unsigned_path": "VARCHAR(255)",
+        "pdf_signed_path": "VARCHAR(255)",
+        "firma_token": "VARCHAR(80)",
+        "firma_path": "VARCHAR(255)",
+        "firmado": "TINYINT(1)",
+        "firmado_fecha": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/recibos_pdf_helper.php"
+      ]
+    },
+    "equipos_verificaciones": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "fecha": "DATETIME",
+        "ubicacion": "VARCHAR(255)",
+        "estado_equipo": "VARCHAR(50)",
+        "usuario_verificador": "VARCHAR(100)",
+        "ip": "VARCHAR(50)",
+        "seccion": "VARCHAR(255)",
+        "departamento": "VARCHAR(255)",
+        "notas": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/verificaciones.php"
+      ]
+    },
+    "equivalencias_sap": {
+      "columns": {
+        "ubicacion": "VARCHAR(255)",
+        "departamento": "VARCHAR(255)",
+        "seccion": "VARCHAR(255)",
+        "departamento_sap": "VARCHAR(100)",
+        "seccion_sap": "VARCHAR(100)"
+      },
+      "pk": [
+        "departamento",
+        "seccion",
+        "ubicacion"
+      ],
+      "sources": [
+        "web/includes/ubicaciones_schema.php"
+      ]
+    },
+    "estados_equipo": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(50)",
+        "descripcion": "VARCHAR(255)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "handovers": {
+      "columns": {
+        "id": "BIGINT(20)",
+        "laptop_id": "INT(11)",
+        "person_id": "INT(11)",
+        "course_id": "INT(11)",
+        "tipo": "ENUM('ENTREGA','DEVOLUCION')",
+        "fecha": "DATETIME",
+        "observaciones": "TEXT",
+        "recibido_por": "VARCHAR(150)",
+        "firma_recibido": "LONGBLOB",
+        "recibo_pdf_path": "VARCHAR(255)",
+        "creado_en": "TIMESTAMP",
+        "location_id": "INT(11)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "laptop-loans/laptop_loans.sql"
+      ]
+    },
+    "ips_equipos": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "red_id": "INT",
+        "ip": "VARCHAR(45)",
+        "mac": "VARCHAR(17)",
+        "es_principal": "TINYINT(1)",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP",
+        "estado": "ENUM('LIBRE','USADA','RESERVADA')"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "laptops": {
+      "columns": {
+        "id": "INT(11)",
+        "num_serie": "VARCHAR(100)",
+        "marca": "VARCHAR(80)",
+        "modelo": "VARCHAR(120)",
+        "uso_preferente": "VARCHAR(50)",
+        "estado": "ENUM('DISPONIBLE','PRESTADO','BAJA','MANTENIMIENTO')",
+        "observaciones": "TEXT",
+        "creado_en": "TIMESTAMP",
+        "ubicacion_id": "INT(11)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "laptop-loans/laptop_loans.sql"
+      ]
+    },
+    "licencias": {
+      "columns": {
+        "id": "INT",
+        "nombre_software": "VARCHAR(100)",
+        "clave": "VARCHAR(255)",
+        "num_licencias": "INT",
+        "fecha_compra": "DATE",
+        "fecha_expiracion": "DATE",
+        "proveedor": "VARCHAR(100)",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "licencias_asignadas": {
+      "columns": {
+        "id": "INT",
+        "licencia_id": "INT",
+        "equipo_id": "INT",
+        "usuario": "VARCHAR(100)",
+        "fecha_asignacion": "DATE",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "locations": {
+      "columns": {
+        "id": "INT(11)",
+        "nombre": "VARCHAR(120)",
+        "tipo": "ENUM('ZONA','COMANDANCIA','OTRO')",
+        "descripcion": "VARCHAR(255)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "laptop-loans/laptop_loans.sql"
+      ]
+    },
+    "logs_politica": {
+      "columns": {
+        "id": "INT",
+        "dias_operacion": "INT",
+        "dias_seguridad": "INT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/logs_consulta.php"
+      ]
+    },
+    "materiales": {
+      "columns": {
+        "id": "INT",
+        "numero_alfil": "VARCHAR(50)",
+        "referencia": "VARCHAR(50)",
+        "descripcion": "VARCHAR(255)",
+        "categoria": "VARCHAR(50)",
+        "unidad": "VARCHAR(20)",
+        "stock_actual": "INT",
+        "stock_minimo": "INT",
+        "ubicacion": "VARCHAR(100)",
+        "proveedor": "VARCHAR(100)",
+        "coste_unitario": "DECIMAL(10,2)",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP",
+        "actualizado_en": "TIMESTAMP",
+        "imagen": "VARCHAR(255)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/tools/materiales_preparar.php"
+      ]
+    },
+    "materiales_compatibilidad": {
+      "columns": {
+        "id": "INT",
+        "material_id": "INT",
+        "modelo_impresora": "VARCHAR(150)",
+        "created_at": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "materiales_movimientos": {
+      "columns": {
+        "id": "INT",
+        "material_id": "INT",
+        "actor_tip": "VARCHAR(100)",
+        "destinatario_tip": "VARCHAR(100)",
+        "stock_antes": "INT",
+        "stock_despues": "INT",
+        "fecha": "DATETIME",
+        "tipo": "ENUM('ENTRADA','SALIDA')",
+        "cantidad": "INT",
+        "motivo": "VARCHAR(255)",
+        "usuario": "VARCHAR(100)",
+        "equipo_id": "INT",
+        "notas": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/tools/materiales_preparar.php"
+      ]
+    },
+    "partes_telefono": {
+      "columns": {
+        "id": "INT",
+        "telefono_id": "INT",
+        "usuario_receptor": "VARCHAR(150)",
+        "usuario_entrega": "VARCHAR(150)",
+        "fecha_entrega": "DATE",
+        "observaciones": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "pc_monitores": {
+      "columns": {
+        "id": "INT",
+        "id_pc": "INT",
+        "id_monitor": "INT",
+        "fecha_asignacion": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "people": {
+      "columns": {
+        "id": "INT(11)",
+        "nombre": "VARCHAR(100)",
+        "apellidos": "VARCHAR(150)",
+        "unidad_destino": "VARCHAR(120)",
+        "dni": "VARCHAR(20)",
+        "tip": "VARCHAR(20)",
+        "telefono": "VARCHAR(20)",
+        "email": "VARCHAR(150)",
+        "activo": "TINYINT(1)",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "laptop-loans/laptop_loans.sql"
+      ]
+    },
+    "planos_red": {
+      "columns": {
+        "tipo": "VARCHAR(12)",
+        "documento": "LONGTEXT",
+        "version": "INT",
+        "actualizado_por": "INT",
+        "actualizado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "tipo"
+      ],
+      "sources": [
+        "web/includes/plano_red.php"
+      ]
+    },
+    "ramas_extensiones": {
+      "columns": {
+        "ubicacion": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)",
+        "seccion": "VARCHAR(100)",
+        "extension": "VARCHAR(20)"
+      },
+      "pk": [
+        "departamento",
+        "seccion",
+        "ubicacion"
+      ],
+      "sources": [
+        "web/includes/telefonia_organizacion.php"
+      ]
+    },
+    "ramas_locales": {
+      "columns": {
+        "ubicacion": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)",
+        "seccion": "VARCHAR(100)"
+      },
+      "pk": [
+        "departamento",
+        "seccion",
+        "ubicacion"
+      ],
+      "sources": [
+        "web/includes/organizacion_local.php"
+      ]
+    },
+    "redes": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(50)",
+        "direccion_red": "VARCHAR(50)",
+        "mascara": "VARCHAR(20)",
+        "gateway": "VARCHAR(45)",
+        "vlan": "VARCHAR(20)",
+        "notas": "TEXT",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "renovaciones": {
+      "columns": {
+        "id": "INT",
+        "equipo_old_id": "INT",
+        "equipo_new_id": "INT",
+        "ip_move": "TINYINT(1)",
+        "licencias_move": "TINYINT(1)",
+        "mon_accion": "VARCHAR(20)",
+        "mon_nuevo_id": "INT",
+        "estado_old": "VARCHAR(20)",
+        "fecha": "DATETIME",
+        "firma_token": "VARCHAR(64)",
+        "firma_path": "VARCHAR(255)",
+        "pdf_path": "VARCHAR(255)",
+        "pdf_unsigned_path": "VARCHAR(255)",
+        "pdf_signed_path": "VARCHAR(255)",
+        "firmado": "TINYINT(1)",
+        "firmado_fecha": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/equipo_renovar.php"
+      ]
+    },
+    "renovaciones_telefonos": {
+      "columns": {
+        "id": "INT",
+        "tel_old_id": "INT",
+        "tel_new_id": "INT",
+        "sim_movida": "TINYINT(1)",
+        "estado_old": "VARCHAR(20)",
+        "fecha": "DATETIME",
+        "firma_token": "VARCHAR(64)",
+        "firma_path": "VARCHAR(255)",
+        "pdf_path": "VARCHAR(255)",
+        "pdf_unsigned_path": "VARCHAR(255)",
+        "pdf_signed_path": "VARCHAR(255)",
+        "firmado": "TINYINT(1)",
+        "firmado_fecha": "DATETIME"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/renovaciones.php",
+        "web/telefono_renovar.php"
+      ]
+    },
+    "secciones": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)",
+        "descripcion": "VARCHAR(255)",
+        "correo": "VARCHAR(150)",
+        "extension": "VARCHAR(20)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/secciones_helper.php",
+        "web/includes/telefonia_organizacion.php (adiciones dinámicas)"
+      ]
+    },
+    "secciones_excluidas": {
+      "columns": {
+        "ubicacion": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)",
+        "seccion": "VARCHAR(100)"
+      },
+      "pk": [
+        "departamento",
+        "seccion",
+        "ubicacion"
+      ],
+      "sources": [
+        "web/includes/organizacion_local.php"
+      ]
+    },
+    "sims": {
+      "columns": {
+        "id": "INT",
+        "numero_alfil": "VARCHAR(100)",
+        "numero": "VARCHAR(20)",
+        "iccid": "VARCHAR(30)",
+        "operador": "VARCHAR(50)",
+        "tarifa": "VARCHAR(100)",
+        "pin": "VARCHAR(10)",
+        "puk": "VARCHAR(20)",
+        "estado": "VARCHAR(30)",
+        "fecha_alta": "DATE",
+        "fecha_baja": "DATE",
+        "observaciones": "TEXT",
+        "created_at": "DATETIME",
+        "updated_at": "DATETIME",
+        "numero_corto": "VARCHAR(30)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/sims_schema.php"
+      ]
+    },
+    "telefono_sim": {
+      "columns": {
+        "id": "INT",
+        "telefono_id": "INT",
+        "sim_id": "INT",
+        "fecha_asignacion": "DATETIME",
+        "fecha_liberacion": "DATETIME",
+        "observaciones": "TEXT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "telefonos": {
+      "columns": {
+        "id": "INT",
+        "numero_alfil": "VARCHAR(100)",
+        "marca": "VARCHAR(100)",
+        "modelo": "VARCHAR(100)",
+        "imei": "VARCHAR(20)",
+        "numero_serie": "VARCHAR(100)",
+        "departamento": "VARCHAR(100)",
+        "ubicacion": "VARCHAR(100)",
+        "seccion": "VARCHAR(100)",
+        "usuario_asignado": "VARCHAR(150)",
+        "estado": "VARCHAR(30)",
+        "fecha_alta": "DATE",
+        "fecha_baja": "DATE",
+        "proveedor": "VARCHAR(100)",
+        "coste": "DECIMAL(10,2)",
+        "observaciones": "TEXT",
+        "imagen": "VARCHAR(255)",
+        "created_at": "DATETIME",
+        "updated_at": "DATETIME",
+        "usuario_receptor": "VARCHAR(150)",
+        "fecha_entrega": "DATE"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/equipos_schema.php"
+      ]
+    },
+    "telefonos_ip": {
+      "columns": {
+        "id": "INT",
+        "modelo": "VARCHAR(100)",
+        "modelo_id": "INT",
+        "extension": "VARCHAR(30)",
+        "ip": "VARCHAR(45)",
+        "fisica_id": "INT",
+        "mac": "VARCHAR(17)",
+        "numero_serie": "VARCHAR(100)",
+        "estado": "VARCHAR(30)",
+        "observaciones": "TEXT",
+        "version": "INT",
+        "creado_en": "TIMESTAMP",
+        "actualizado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/telefonos_ip.sql",
+        "web/includes/telefonos_ip_catalogo_schema.php",
+        "web/includes/telefonos_ip_schema.php"
+      ]
+    },
+    "telefonos_ip_marcas": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)",
+        "clave": "VARCHAR(100)",
+        "version": "INT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/telefonos_ip_catalogo_schema.php"
+      ]
+    },
+    "telefonos_ip_modelos": {
+      "columns": {
+        "id": "INT",
+        "marca_id": "INT",
+        "nombre": "VARCHAR(100)",
+        "clave": "VARCHAR(100)",
+        "imagen": "VARCHAR(255)",
+        "activo": "INT",
+        "version": "INT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/telefonos_ip_catalogo_schema.php"
+      ]
+    },
+    "tipos_equipo": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)",
+        "descripcion": "VARCHAR(255)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "tipos_servicio": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql"
+      ]
+    },
+    "traslados_sap_equipos": {
+      "columns": {
+        "id": "INT",
+        "equipo_id": "INT",
+        "tipo": "ENUM('TRASLADO', 'SALIDA_ALMACEN')",
+        "fecha": "TIMESTAMP",
+        "equipo": "VARCHAR(255)",
+        "numero_serie": "VARCHAR(150)",
+        "numero_alfil": "VARCHAR(100)",
+        "origen": "TEXT",
+        "destino": "TEXT",
+        "origen_sap": "VARCHAR(100)",
+        "destino_sap": "VARCHAR(100)",
+        "tramitado_fecha": "DATETIME",
+        "tramitado_por": "VARCHAR(150)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "web/includes/traslados_sap_helper.php"
+      ]
+    },
+    "ubicaciones": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(100)",
+        "descripcion": "VARCHAR(255)",
+        "ubicacion_tecnica_sap": "VARCHAR(100)"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/ubicaciones_schema.php"
+      ]
+    },
+    "ubicaciones_fisicas": {
+      "columns": {
+        "id": "INT",
+        "nombre": "VARCHAR(150)",
+        "padre_id": "INT",
+        "nivel": "VARCHAR(20)",
+        "version": "INT"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/ubicaciones_activos.sql",
+        "web/includes/ubicaciones_activos.php"
+      ]
+    },
+    "ubicaciones_tecnicas_sap": {
+      "columns": {
+        "codigo": "VARCHAR(100)",
+        "denominacion": "VARCHAR(255)",
+        "codigo_superior": "VARCHAR(100)"
+      },
+      "pk": [
+        "codigo"
+      ],
+      "sources": [
+        "db/ubicaciones_tecnicas_sap.sql"
+      ]
+    },
+    "usuarios": {
+      "columns": {
+        "id": "INT",
+        "tip": "VARCHAR(20)",
+        "password_hash": "VARCHAR(255)",
+        "rol": "ENUM('ADMIN','USUARIO')",
+        "creado_en": "TIMESTAMP"
+      },
+      "pk": [
+        "id"
+      ],
+      "sources": [
+        "db/inventario_schema.sql",
+        "web/includes/cuentas_seguridad.php"
+      ]
+    }
+  },
+  "relationships": [
+    [
+      "actividad_logs",
+      "usuario_id",
+      "usuarios",
+      "id",
+      "logica"
+    ],
+    [
+      "activos_ubicaciones",
+      "fisica_id",
+      "ubicaciones_fisicas",
+      "id",
+      "logica"
+    ],
+    [
+      "activos_ubicaciones",
+      "sap_codigo",
+      "ubicaciones_tecnicas_sap",
+      "codigo",
+      "logica"
+    ],
+    [
+      "activos_ubicaciones",
+      "tipo + activo_id",
+      "equipos",
+      "id",
+      "logica"
+    ],
+    [
+      "activos_ubicaciones",
+      "tipo + activo_id",
+      "sims",
+      "id",
+      "logica"
+    ],
+    [
+      "activos_ubicaciones",
+      "tipo + activo_id",
+      "telefonos",
+      "id",
+      "logica"
+    ],
+    [
+      "adjuntos_activos",
+      "entity_type + entity_id",
+      "equipos",
+      "id",
+      "logica"
+    ],
+    [
+      "adjuntos_activos",
+      "entity_type + entity_id",
+      "sims",
+      "id",
+      "logica"
+    ],
+    [
+      "adjuntos_activos",
+      "entity_type + entity_id",
+      "telefonos",
+      "id",
+      "logica"
+    ],
+    [
+      "averias",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "averias_actuaciones",
+      "averia_id",
+      "averias",
+      "id",
+      "fk"
+    ],
+    [
+      "averias_control",
+      "averia_id",
+      "averias",
+      "id",
+      "fk"
+    ],
+    [
+      "bajas_definitivas_items",
+      "activo_tipo + activo_id",
+      "equipos",
+      "id",
+      "logica"
+    ],
+    [
+      "bajas_definitivas_items",
+      "activo_tipo + activo_id",
+      "telefonos",
+      "id",
+      "logica"
+    ],
+    [
+      "bajas_definitivas_items",
+      "lote_id",
+      "bajas_definitivas_lotes",
+      "id",
+      "fk"
+    ],
+    [
+      "departamentos_secciones",
+      "departamento_id",
+      "departamentos",
+      "id",
+      "fk"
+    ],
+    [
+      "departamentos_secciones",
+      "seccion_id",
+      "secciones",
+      "id",
+      "fk"
+    ],
+    [
+      "directorio_tip_accesos",
+      "usuario_id",
+      "usuarios",
+      "id",
+      "fk"
+    ],
+    [
+      "directorio_tip_auditoria",
+      "usuario_id",
+      "usuarios",
+      "id",
+      "logica"
+    ],
+    [
+      "equipo_dock",
+      "dock_equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "equipo_dock",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "equipo_sim",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "equipo_sim",
+      "sim_id",
+      "sims",
+      "id",
+      "fk"
+    ],
+    [
+      "equipos",
+      "seccion_id",
+      "secciones",
+      "id",
+      "fk"
+    ],
+    [
+      "equipos_movimientos",
+      "id_equipo",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "equipos_verificaciones",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "equivalencias_sap",
+      "departamento_sap / seccion_sap",
+      "ubicaciones_tecnicas_sap",
+      "codigo",
+      "logica"
+    ],
+    [
+      "handovers",
+      "course_id",
+      "courses",
+      "id",
+      "fk"
+    ],
+    [
+      "handovers",
+      "laptop_id",
+      "laptops",
+      "id",
+      "fk"
+    ],
+    [
+      "handovers",
+      "location_id",
+      "locations",
+      "id",
+      "fk"
+    ],
+    [
+      "handovers",
+      "person_id",
+      "people",
+      "id",
+      "fk"
+    ],
+    [
+      "ips_equipos",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "ips_equipos",
+      "red_id",
+      "redes",
+      "id",
+      "fk"
+    ],
+    [
+      "laptops",
+      "ubicacion_id",
+      "locations",
+      "id",
+      "fk"
+    ],
+    [
+      "licencias_asignadas",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "licencias_asignadas",
+      "licencia_id",
+      "licencias",
+      "id",
+      "fk"
+    ],
+    [
+      "materiales_compatibilidad",
+      "material_id",
+      "materiales",
+      "id",
+      "fk"
+    ],
+    [
+      "materiales_movimientos",
+      "equipo_id",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "materiales_movimientos",
+      "material_id",
+      "materiales",
+      "id",
+      "fk"
+    ],
+    [
+      "partes_telefono",
+      "telefono_id",
+      "telefonos",
+      "id",
+      "fk"
+    ],
+    [
+      "pc_monitores",
+      "id_monitor",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "pc_monitores",
+      "id_pc",
+      "equipos",
+      "id",
+      "fk"
+    ],
+    [
+      "planos_red",
+      "actualizado_por",
+      "usuarios",
+      "id",
+      "logica"
+    ],
+    [
+      "renovaciones",
+      "equipo_old_id / equipo_new_id / mon_nuevo_id",
+      "equipos",
+      "id",
+      "logica"
+    ],
+    [
+      "renovaciones_telefonos",
+      "tel_old_id / tel_new_id",
+      "telefonos",
+      "id",
+      "logica"
+    ],
+    [
+      "telefono_sim",
+      "sim_id",
+      "sims",
+      "id",
+      "fk"
+    ],
+    [
+      "telefono_sim",
+      "telefono_id",
+      "telefonos",
+      "id",
+      "fk"
+    ],
+    [
+      "telefonos_ip",
+      "fisica_id",
+      "ubicaciones_fisicas",
+      "id",
+      "logica"
+    ],
+    [
+      "telefonos_ip",
+      "modelo_id",
+      "telefonos_ip_modelos",
+      "id",
+      "logica"
+    ],
+    [
+      "telefonos_ip_modelos",
+      "marca_id",
+      "telefonos_ip_marcas",
+      "id",
+      "logica"
+    ],
+    [
+      "traslados_sap_equipos",
+      "equipo_id",
+      "equipos",
+      "id",
+      "logica"
+    ],
+    [
+      "ubicaciones_fisicas",
+      "padre_id",
+      "ubicaciones_fisicas",
+      "id",
+      "logica"
+    ],
+    [
+      "ubicaciones_tecnicas_sap",
+      "codigo_superior",
+      "ubicaciones_tecnicas_sap",
+      "codigo",
+      "logica"
+    ]
+  ]
+}
