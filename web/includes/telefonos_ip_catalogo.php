@@ -95,8 +95,16 @@ function tipValidarArchivoImagen(string $archivo): array
 }
 function tipSubirImagenModelo(array $archivo): ?string
 {
-    if (($archivo['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_NO_FILE) return null;
-    if (($archivo['error']??-1)!==UPLOAD_ERR_OK || !is_string($archivo['tmp_name']??null) || !is_uploaded_file($archivo['tmp_name'])) throw new InvalidArgumentException('No se pudo recibir la imagen. Revisa el archivo y vuelve a intentarlo.');
+    $error = $archivo['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($error === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if (in_array($error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        throw new InvalidArgumentException('La imagen supera el límite de subida del servidor. Prueba con un archivo más pequeño, de hasta 5 MB.');
+    }
+    if ($error !== UPLOAD_ERR_OK || !is_string($archivo['tmp_name'] ?? null) || !is_uploaded_file($archivo['tmp_name'])) {
+        throw new InvalidArgumentException('No se pudo recibir la imagen. Selecciona de nuevo el archivo y vuelve a intentarlo.');
+    }
     [$mime]=tipValidarArchivoImagen($archivo['tmp_name']);
     $decodificar=['image/jpeg'=>'imagecreatefromjpeg','image/png'=>'imagecreatefrompng','image/webp'=>'imagecreatefromwebp'][$mime];
     if (!function_exists($decodificar)) throw new InvalidArgumentException('Este servidor no admite ese formato. Usa una imagen JPEG o PNG.');
@@ -105,10 +113,17 @@ function tipSubirImagenModelo(array $archivo): ?string
     $directorio=__DIR__.'/../uploads/telefonos_ip/modelos';
     $ruta='uploads/telefonos_ip/modelos/'.bin2hex(random_bytes(16)).($mime==='image/jpeg'?'.jpg':'.png');
     try {
-        if (!is_dir($directorio) && !mkdir($directorio,0775,true) && !is_dir($directorio)) throw new RuntimeException('No se pudo crear la carpeta de imágenes.');
-        imagesavealpha($imagen,true);
-        $ok=$mime==='image/jpeg' ? imagejpeg($imagen,__DIR__.'/../'.$ruta,85) : imagepng($imagen,__DIR__.'/../'.$ruta,6);
-        if (!$ok) throw new RuntimeException('No se pudo guardar la imagen.');
+        if ((!is_dir($directorio) && !@mkdir($directorio, 0775, true) && !is_dir($directorio))
+            || !is_writable($directorio)) {
+            throw new InvalidArgumentException('El servidor no puede escribir en la carpeta de imágenes de telefonía IP.');
+        }
+        $destino = __DIR__ . '/../' . $ruta;
+        imagesavealpha($imagen, true);
+        $ok = $mime === 'image/jpeg' ? @imagejpeg($imagen, $destino, 85) : @imagepng($imagen, $destino, 6);
+        if (!$ok || !is_file($destino) || !filesize($destino)) {
+            tipDescartarImagenModelo($ruta);
+            throw new InvalidArgumentException('No se pudo guardar la imagen en el servidor.');
+        }
         return $ruta;
     } finally { imagedestroy($imagen); }
 }
