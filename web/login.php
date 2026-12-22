@@ -376,6 +376,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Entrar
                 </button>
             </form>
+            <a class="btn btn-outline-primary w-100 mt-3" href="guia_telefonica.php">Guía telefónica · Sin iniciar sesión</a>
 
             <div class="login-footer">
                 Inventario IT · Seguridad, trazabilidad y control.
