@@ -56,7 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $mostrarListado = $tip === '' && !isset($_GET['nuevo']) && ($_POST['accion'] ?? '') !== 'guardar';
 if ($mostrarListado) {
     try {
-        $listado = listarPersonasTip($pdo, $busqueda, (int)($_POST['pagina'] ?? 1));
+        $orden = $_POST['ordenar'] ?? $_POST['orden'] ?? 'tip';
+        $listado = listarPersonasTip($pdo, $busqueda, (int)($_POST['pagina'] ?? 1), is_string($orden) ? $orden : 'tip');
+        $ordenActual = ($listado['desc'] ? '-' : '') . $listado['campo'];
         $filas = $listado['filas'];
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') auditarDirectorioTip($pdo, 'LISTAR');
     } catch (InvalidArgumentException $e) {
@@ -72,7 +74,8 @@ require __DIR__ . '/includes/header.php';
     <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= tipH($error) ?></div><?php endif; ?>
     <?php if (isset($_GET['guardado'])): ?><div class="alert alert-success" role="status">Ficha guardada.</div><?php endif; ?>
     <?php if (isset($_GET['eliminado'])): ?><div class="alert alert-success" role="status">Ficha personal eliminada. Las asignaciones por TIP se conservan.</div><?php endif; ?>
-    <form method="post" class="d-flex gap-2 mb-3">
+    <form id="buscar-directorio" method="post" class="d-flex gap-2 mb-3">
+        <input type="hidden" name="orden" value="<?= tipH($ordenActual ?? 'tip') ?>">
         <input type="hidden" name="csrf" value="<?= tipH($_SESSION['directorio_tip_csrf']) ?>">
         <input type="hidden" name="accion" value="buscar">
         <label for="buscar-persona" class="visually-hidden">Buscar por TIP, rango, nombre o apellidos</label>
@@ -83,8 +86,21 @@ require __DIR__ . '/includes/header.php';
     </form>
     <?php if ($mostrarListado): ?>
         <h3 class="h5">Listado por TIP</h3>
-        <p class="small text-muted" aria-live="polite"><?= (int)$listado['total'] ?> fichas · Página <?= (int)$listado['pagina'] ?> de <?= (int)$listado['paginas'] ?> · Orden ascendente por TIP</p>
-        <div class="table-responsive"><table class="table"><thead><tr><th scope="col">TIP</th><th scope="col">Rango</th><th scope="col">Nombre</th><th scope="col">Apellidos</th><th scope="col">Correo</th><th scope="col">Móvil</th><th scope="col">Extensión</th><th scope="col">Ficha</th></tr></thead><tbody>
+        <p class="small text-muted" aria-live="polite"><?= (int)$listado['total'] ?> fichas · Página <?= (int)$listado['pagina'] ?> de <?= (int)$listado['paginas'] ?> · Orden <?= $listado['desc'] ? 'descendente' : 'ascendente' ?> por <?= COLUMNAS_DIRECTORIO_TIP[$listado['campo']] ?></p>
+        <div class="table-responsive"><table class="table"><thead><tr>
+        <?php foreach (COLUMNAS_DIRECTORIO_TIP as $clave => $titulo):
+            $activa = $listado['campo'] === $clave;
+            $invertir = $activa && !$listado['desc'];
+        ?>
+            <th scope="col" <?= $activa ? 'aria-sort="'.($listado['desc'] ? 'descending' : 'ascending').'"' : '' ?>>
+                <button type="submit" form="buscar-directorio" name="ordenar" value="<?= $invertir ? '-' : '' ?><?= $clave ?>"
+                    class="btn btn-link p-0 fw-bold text-nowrap text-decoration-none"
+                    aria-label="Ordenar por <?= $titulo ?> en orden <?= $invertir ? 'descendente' : 'ascendente' ?>">
+                    <?= $titulo ?> <span aria-hidden="true"><?= $activa ? ($listado['desc'] ? '↓' : '↑') : '↕' ?></span>
+                </button>
+            </th>
+        <?php endforeach; ?>
+            <th scope="col">Ficha</th></tr></thead><tbody>
         <?php foreach ($filas as $fila): ?>
             <tr><td><?= tipH($fila['tip']) ?></td><td><?= tipH($fila['rango']) ?></td><td><?= tipH($fila['nombre']) ?></td><td><?= tipH($fila['apellidos']) ?></td><td><?= tipH($fila['correo'] ?? '—') ?></td><td><?= tipH($fila['movil'] ?? '—') ?></td><td><?= tipH($fila['extension'] ?? '—') ?></td><td><a href="directorio_tip.php?tip=<?= rawurlencode($fila['tip']) ?>">Consultar / editar</a></td></tr>
         <?php endforeach; ?>
@@ -93,6 +109,7 @@ require __DIR__ . '/includes/header.php';
         <?php if ($listado['paginas'] > 1): ?>
         <form method="post" class="d-flex gap-2 mb-3" aria-label="Páginas del directorio">
             <input type="hidden" name="csrf" value="<?= tipH($_SESSION['directorio_tip_csrf']) ?>"><input type="hidden" name="accion" value="buscar"><input type="hidden" name="buscar" value="<?= tipH($busqueda) ?>">
+            <input type="hidden" name="orden" value="<?= tipH($ordenActual ?? 'tip') ?>">
             <button name="pagina" value="<?= (int)$listado['pagina'] - 1 ?>" class="btn btn-outline-secondary" <?= $listado['pagina'] <= 1 ? 'disabled' : '' ?>>Anterior</button>
             <button name="pagina" value="<?= (int)$listado['pagina'] + 1 ?>" class="btn btn-outline-secondary" <?= $listado['pagina'] >= $listado['paginas'] ? 'disabled' : '' ?>>Siguiente</button>
         </form>

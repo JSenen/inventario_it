@@ -116,7 +116,12 @@ function guardarPersonaTip(PDO $pdo, array $datos, bool $editar): void
 }
 
 /** Listado privado paginado, estable y ordenado por TIP. */
-function listarPersonasTip(PDO $pdo, string $busqueda = '', int $pagina = 1): array
+const COLUMNAS_DIRECTORIO_TIP = [
+    'tip'=>'TIP', 'rango'=>'Rango', 'nombre'=>'Nombre', 'apellidos'=>'Apellidos',
+    'correo'=>'Correo', 'movil'=>'Móvil', 'extension'=>'Extensión',
+];
+
+function listarPersonasTip(PDO $pdo, string $busqueda = '', int $pagina = 1, string $orden = 'tip'): array
 {
     exigirDirectorioTip($pdo);
     if (preg_match_all('/./us', $busqueda) > 150) throw new InvalidArgumentException('La búsqueda es demasiado larga.');
@@ -128,8 +133,16 @@ function listarPersonasTip(PDO $pdo, string $busqueda = '', int $pagina = 1): ar
     $total = (int)$stmt->fetchColumn();
     $paginas = max(1, (int)ceil($total / 50));
     $pagina = min(max(1, $pagina), $paginas);
+    $desc = str_starts_with($orden, '-');
+    $campo = $desc ? substr($orden, 1) : $orden;
+    if (!isset(COLUMNAS_DIRECTORIO_TIP[$campo])) {
+        $campo = 'tip';
+        $desc = false;
+    }
+    $ordenSql = $campo . ($desc ? ' DESC' : ' ASC');
+    if ($campo !== 'tip') $ordenSql .= ', tip ASC';
     $offset = ($pagina - 1) * 50;
-    $stmt = $pdo->prepare("SELECT tip, rango, nombre, apellidos, correo, movil, extension FROM directorio_tip $donde ORDER BY tip ASC LIMIT 50 OFFSET $offset");
+    $stmt = $pdo->prepare("SELECT tip, rango, nombre, apellidos, correo, movil, extension FROM directorio_tip $donde ORDER BY $ordenSql LIMIT 50 OFFSET $offset");
     $stmt->execute($parametros);
-    return ['filas'=>$stmt->fetchAll(PDO::FETCH_ASSOC), 'total'=>$total, 'pagina'=>$pagina, 'paginas'=>$paginas];
+    return ['filas'=>$stmt->fetchAll(PDO::FETCH_ASSOC), 'total'=>$total, 'pagina'=>$pagina, 'paginas'=>$paginas, 'campo'=>$campo, 'desc'=>$desc];
 }
