@@ -6,10 +6,32 @@ function uaTexto(array $catalogos,string $tipo,array $u): string {
     $id=$u[$tipo==='fisica'?'fisica_id':'sap_codigo'];if ($id===null)return 'Sin asignación (revisada)';
     $ruta=$tipo==='fisica'?uaRuta($catalogos['fisicas'],$id):uaRuta($catalogos['sap'],$id,'codigo','codigo_superior','denominacion');return ($ruta?:$id).($tipo==='sap'?' · '.$id:'');
 }
+// uaCatalogos ya ordena por nombre. Mantener ese orden entre hermanos.
+function uaOrdenFisicoFormulario(array $nodos): array {
+    $hijos = [];
+    foreach ($nodos as $nodo) {
+        $hijos[$nodo['padre_id']][] = $nodo;
+    }
+
+    $ordenados = [];
+    $pendientes = array_reverse($hijos[''] ?? []);
+    while ($pendientes) {
+        $nodo = array_pop($pendientes);
+        $id = $nodo['id'];
+        $ordenados[$id] = $nodo;
+        foreach (array_reverse($hijos[$id] ?? []) as $hijo) {
+            $pendientes[] = $hijo;
+        }
+    }
+    // Conservar también los nodos sin una rama válida.
+    return array_values($ordenados + array_column($nodos, null, 'id'));
+}
+
 function uaFormulario(PDO $pdo,string $tipo,int $id=0): void {
     if (($_SESSION['rol']??'')!=='admin')return;
     try {$cat=uaCatalogos($pdo);$u=$id?uaEstado($pdo,$tipo,$id):['fisica_id'=>null,'sap_codigo'=>null,'fisica_revisada'=>0,'sap_revisada'=>0,'huella'=>''];}
     catch(PDOException $e){echo '<p>La separación de ubicaciones está pendiente de preparación en el servidor.</p>';return;}
+    $cat['fisicas'] = uaOrdenFisicoFormulario($cat['fisicas']);
     $_SESSION['ua_csrf']??=bin2hex(random_bytes(32));
     echo '<div class="card mb-3 ua-form-panel"><div class="card-body"><h2 class="h5">Ubicación física y ubicación técnica SAP</h2><p class="form-text">Elige la rama completa: ubicación, departamento y sección. SAP se guarda por separado. Los datos anteriores se conservan como referencia. Conservar no marca el dato como revisado.</p><input type="hidden" name="ua_csrf" value="'.uaH($_SESSION['ua_csrf']).'"><input type="hidden" name="ua_huella" value="'.uaH($u['huella']).'">';
     foreach(['fisica'=>'Ubicación física · departamento y sección','sap'=>'Ubicación técnica SAP'] as $campo=>$label){echo '<div class="mb-3"><label class="form-label" for="ua-'.$campo.'">'.$label.'</label><select class="form-select" name="ua_'.$campo.'" id="ua-'.$campo.'"><option value="mantener">Conservar: '.uaH(uaTexto($cat,$campo,$u)).'</option><option value="quitar"'.(($_POST['ua_'.$campo]??'')==='quitar'?' selected':'').'>Sin asignación · marcar revisada</option>';

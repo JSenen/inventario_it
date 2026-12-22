@@ -84,12 +84,12 @@ function tipModeloGuardar(PDO $pdo, array $entrada, int $id=0, int $version=0, ?
 }
 function tipRutaImagenModelo($ruta): ?string
 {
-    return is_string($ruta) && preg_match('/\Auploads\/telefonos_ip\/modelos\/[a-f0-9]{32}\.(?:png|jpg)\z/D',$ruta) ? $ruta : null;
+    return is_string($ruta) && preg_match('/\Auploads\/telefonos_ip\/modelos\/[a-f0-9]{32}\.(?:png|jpg|webp)\z/D',$ruta) ? $ruta : null;
 }
 function tipValidarArchivoImagen(string $archivo): array
 {
     if (!is_file($archivo) || filesize($archivo)>5*1024*1024) throw new InvalidArgumentException('La imagen admite un máximo de 5 MB.');
-    $info=@getimagesize($archivo);$mime=(new finfo(FILEINFO_MIME_TYPE))->file($archivo);
+    $info=@getimagesize($archivo);$mime=class_exists(finfo::class) ? (new finfo(FILEINFO_MIME_TYPE))->file($archivo) : ($info['mime'] ?? null);
     if (!$info || !in_array($mime,['image/jpeg','image/png','image/webp'],true) || $mime!==($info['mime']??'') || $info[0]>4096 || $info[1]>4096 || $info[0]*$info[1]>6000000) throw new InvalidArgumentException('Usa una imagen JPEG, PNG o WebP de hasta 4096 píxeles por lado y 6 megapíxeles.');
     return [$mime,$info[0],$info[1]];
 }
@@ -107,25 +107,46 @@ function tipSubirImagenModelo(array $archivo): ?string
     }
     [$mime]=tipValidarArchivoImagen($archivo['tmp_name']);
     $decodificar=['image/jpeg'=>'imagecreatefromjpeg','image/png'=>'imagecreatefrompng','image/webp'=>'imagecreatefromwebp'][$mime];
-    if (!function_exists($decodificar)) throw new InvalidArgumentException('Este servidor no admite ese formato. Usa una imagen JPEG o PNG.');
-    $imagen=@$decodificar($archivo['tmp_name']);
-    if (!$imagen) throw new InvalidArgumentException('No se pudo leer la imagen.');
+    $convertir = function_exists($decodificar) && function_exists($mime === 'image/jpeg' ? 'imagejpeg' : 'imagepng');
+    $imagen = null;
+    if ($convertir) {
+        $imagen = @$decodificar($archivo['tmp_name']);
+        if (!$imagen) throw new InvalidArgumentException('No se pudo leer la imagen.');
+    } else {
+        // Sin GD comprobamos también el cierre del archivo o la longitud del contenedor.
+        $datos = file_get_contents($archivo['tmp_name']);
+        $completo = $datos !== false && match ($mime) {
+            'image/jpeg' => str_ends_with($datos, "\xff\xd9"),
+            'image/png' => str_ends_with($datos, "\x00\x00\x00\x00IEND\xae\x42\x60\x82"),
+            'image/webp' => unpack('V', substr($datos, 4, 4))[1] === strlen($datos) - 8,
+        };
+        if (!$completo) throw new InvalidArgumentException('La imagen está incompleta o dañada.');
+    }
     $directorio=__DIR__.'/../uploads/telefonos_ip/modelos';
-    $ruta='uploads/telefonos_ip/modelos/'.bin2hex(random_bytes(16)).($mime==='image/jpeg'?'.jpg':'.png');
+    $extension = match ($mime) {
+        'image/jpeg' => '.jpg',
+        'image/png' => '.png',
+        'image/webp' => $convertir ? '.png' : '.webp',
+    };
+    $ruta='uploads/telefonos_ip/modelos/'.bin2hex(random_bytes(16)).$extension;
     try {
         if ((!is_dir($directorio) && !@mkdir($directorio, 0775, true) && !is_dir($directorio))
             || !is_writable($directorio)) {
             throw new InvalidArgumentException('El servidor no puede escribir en la carpeta de imágenes de telefonía IP.');
         }
         $destino = __DIR__ . '/../' . $ruta;
-        imagesavealpha($imagen, true);
-        $ok = $mime === 'image/jpeg' ? @imagejpeg($imagen, $destino, 85) : @imagepng($imagen, $destino, 6);
+        if ($convertir) {
+            imagesavealpha($imagen, true);
+            $ok = $mime === 'image/jpeg' ? @imagejpeg($imagen, $destino, 85) : @imagepng($imagen, $destino, 6);
+        } else {
+            $ok = @move_uploaded_file($archivo['tmp_name'], $destino);
+        }
         if (!$ok || !is_file($destino) || !filesize($destino)) {
             tipDescartarImagenModelo($ruta);
             throw new InvalidArgumentException('No se pudo guardar la imagen en el servidor.');
         }
         return $ruta;
-    } finally { imagedestroy($imagen); }
+    } finally { if ($imagen) imagedestroy($imagen); }
 }
 function tipDescartarImagenModelo(?string $ruta): void
 {
