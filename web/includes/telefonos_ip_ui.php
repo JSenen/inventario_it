@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/telefonos_ip.php';
+require_once __DIR__ . '/ubicaciones_activos_ui.php';
 function tipExigirPreparado(PDO $pdo): void
 {
     if (tipDisponible($pdo)) return;
@@ -13,7 +14,7 @@ function tipOpcionesFisicas(array $nodos, $seleccion, bool $filtrar=false): void
 {
     echo '<option value="">' . ($filtrar ? 'Todas las ubicaciones' : 'Sin ubicación asignada') . '</option>';
     if ($filtrar) echo '<option value="sin"' . ($seleccion === 'sin' ? ' selected' : '') . '>Sin ubicación asignada</option>';
-    foreach ($nodos as $nodo) {
+    foreach (uaOrdenFisicoFormulario($nodos) as $nodo) {
         echo '<option value="' . (int)$nodo['id'] . '"' . ((string)$seleccion === (string)$nodo['id'] ? ' selected' : '') . '>' . tipH(uaRuta($nodos, $nodo['id'])) . '</option>';
     }
 }
