@@ -130,7 +130,7 @@ $operadores = $pdo->query("
                 <th>Operador</th>
                 <th>PUK</th>
                 <th>Estado</th>
-                <th>Ubicación física / SAP</th>
+                <th>Ubicación</th>
                 <th>Acciones</th>
             </tr>
         </thead>

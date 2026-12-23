@@ -75,6 +75,15 @@ function uaTextoConsulta(array $contexto, array $fila): array
     return $resultado;
 }
 
+function uaCeldaUbicacion(array $textos, array $fila): string
+{
+    $html = htmlspecialchars($textos['fisica']);
+    if (empty($fila['sap_revisada'])) {
+        $html .= '<br><small class="text-muted">SAP: ' . htmlspecialchars($textos['sap']) . '</small>';
+    }
+    return $html;
+}
+
 function uaBusquedaConsulta(array $contexto, string $busqueda, array &$params): string
 {
     if (!$contexto['disponible']) return '';

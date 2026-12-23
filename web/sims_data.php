@@ -97,7 +97,7 @@ foreach ($rows as $r) {
         'operador' => htmlspecialchars((string)($r['operador'])),
         'puk'      => htmlspecialchars((string)($r['puk'])),
         'estado'   => htmlspecialchars((string)($r['estado'])),
-        'ubicacion' => htmlspecialchars($ubicaciones['fisica']) . '<br><small>SAP: ' . htmlspecialchars($ubicaciones['sap']) . '</small>',
+        'ubicacion' => uaCeldaUbicacion($ubicaciones, $r),
         'acciones' => $acciones
     ];
 }

@@ -205,7 +205,7 @@ $simPorOperador = $pdo->query($sqlOperador)->fetchAll(PDO::FETCH_ASSOC);
                 <th>Nº Serie</th>
                 <th>IMEI</th>
                 <th>Usuario</th>
-                <th>Ubicación física / SAP</th>
+                <th>Ubicación</th>
                 <th>SIM nº</th>
                 <th>Operador</th>
                 <th>Estado</th>

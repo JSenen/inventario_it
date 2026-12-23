@@ -421,7 +421,7 @@ require_once __DIR__ . '/includes/header.php';
                 <th>Nº serie</th>
                 <th>Tipo</th>
                 <th>Marca / Modelo</th>
-                <th>Usuario / Depto / Sección</th>
+                <th>Usuario</th>
                 <th>Servicio</th>
                 <th>Ubicación</th>
                 <th>IP Asignada</th>

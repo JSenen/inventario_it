@@ -273,7 +273,7 @@ $sqlData = "
             '<small class="text-muted">' . htmlspecialchars($row['seccion_nombre'] ?? '') . '</small>';
 
         $colServicio  = htmlspecialchars($row['hostname'] ?? '');
-        $colUbicacion = htmlspecialchars($row['ubicacion'] ?? '') . '<br><small class="text-muted">SAP: ' . htmlspecialchars($textosUbicacion['sap']) . '</small>';
+        $colUbicacion = uaCeldaUbicacion($textosUbicacion, $row);
         $colIp        = '';
         if (!empty($row['ip_principal'])) {
             $ipTitle = !empty($row['ip_mac']) ? 'MAC: ' . htmlspecialchars($row['ip_mac']) : 'IP principal';

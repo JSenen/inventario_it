@@ -135,7 +135,7 @@ foreach ($rows as $r) {
         'numero_serie'     => $numeroSerie !== '' ? htmlspecialchars($numeroSerie) : '-',
         'imei'             => htmlspecialchars($r['imei'] ?? ''),
         'usuario_asignado' => '<span class="dato-contacto-destacado' . ($usuarioAsignado === '' ? ' dato-contacto-destacado-vacio' : '') . '">' . htmlspecialchars($usuarioAsignado !== '' ? $usuarioAsignado : '-') . '</span>',
-        'departamento' => htmlspecialchars($ubicaciones['fisica']) . '<br><small>SAP: ' . htmlspecialchars($ubicaciones['sap']) . '</small>',
+        'departamento' => uaCeldaUbicacion($ubicaciones, $r),
         'sim_numero'       => ($simNumero !== '' && $simId > 0)
             ? '<a href="sims_ver.php?id=' . $simId . '" class="sim-numero-destacado text-decoration-none">' . htmlspecialchars($simNumero) . '</a>'
             : '<span class="sim-numero-destacado sim-numero-destacado-vacio">-</span>',
