@@ -52,6 +52,10 @@ docker exec inventario_php php /var/www/html/tools/telefonos_ip_preparar.php
 
 Telefonía IP utiliza `telefonos_ip` y los catálogos `telefonos_ip_marcas` y `telefonos_ip_modelos`, preparados con el comando anterior y con ubicación vinculada al catálogo físico actual. La preparación migra los modelos anteriores a IDs del catálogo conservando los terminales. Las imágenes de referencia se guardan en `uploads/telefonos_ip/modelos/`; esta carpeta necesita escritura para PHP y forma parte de la copia de subidas. El comando es idempotente y conserva el inventario existente. No exige una nueva tabla propia para buscador, calidad, diagnóstico o QR. El traslado de monitores usa las tablas de ubicaciones ya preparadas. No se asignan destinos físicos automáticamente.
 
+Las altas de equipos, teléfonos móviles y teléfonos IP utilizan Almacén por defecto. La renovación de equipos y móviles ofrece el traslado opcional de SIM, conservando el histórico. Despliega también `includes/altas_activos.php`, `includes/renovaciones_sim.php`, `includes/equipos_schema.php`, `includes/recibos_pdf_helper.php` y los recibos actualizados. Esta actualización no añade dependencias ni requiere reconstruir la imagen Docker: basta con transferir el código al volumen del servidor aislado y recargar PHP/Apache si utiliza OPcache.
+
+Antes de guardar una renovación, `ensureRecibosSchema()` añade automáticamente `renovaciones.sim_movida` si falta, fuera de la transacción de negocio. La cuenta SQL necesita permiso ALTER. Los registros antiguos conservan NULL (traslado no registrado); los nuevos guardan 0 o 1. No hay que reimportar la base. El traslado comprueba la asignación actual y los conflictos en `equipo_sim` y `telefono_sim`; un error revierte los cambios de base de la renovación.
+
 ## Primer superusuario y cambios de contraseña
 
 En el servidor de destino, para una cuenta existente con rol Administrador:
@@ -88,6 +92,18 @@ Si procede, restaura también la base de préstamos con el mismo procedimiento y
 Volver solo al código anterior no revierte cambios de base. Una copia se considera comprobada cuando se ha restaurado y verificado en otro entorno; el diagnóstico web no puede certificarlo.
 
 ## Pruebas y comprobaciones
+
+Pruebas de altas y renovación de SIM:
+
+```sh
+php web/tests/renovaciones_sim_test.php
+php web/tests/telefonos_ip_test.php
+docker exec inventario_php php /var/www/html/tests/renovaciones_sim_test.php --mysql
+docker exec inventario_php php /var/www/html/tests/telefonos_ip_test.php --mysql
+docker exec --user www-data inventario_php php /var/www/html/tests/altas_renovaciones_http_test.php
+```
+
+Las dos primeras utilizan SQLite en memoria; las variantes `--mysql`, tablas temporales. La comprobación HTTP utiliza una cuenta administradora existente con una sesión de prueba que elimina al terminar: consulta formularios y envía altas deliberadamente incompletas, sin crear activos. Comprueba los formularios de renovación con y sin SIM cuando hay activos existentes para esos casos.
 
 Las pruebas de servicio siguientes trabajan con tablas temporales y no modifican el inventario persistente:
 

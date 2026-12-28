@@ -6,6 +6,7 @@ require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/movimientos_helper.php";
 require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/altas_activos.php';
 require_once __DIR__ . '/includes/asset_files.php';
 require_once __DIR__ . '/includes/traslados_sap_helper.php';
 
@@ -77,7 +78,8 @@ $monitores = $monitoresStmt->fetchAll(PDO::FETCH_ASSOC);
 $errores = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $estado           = $_POST['estado'] ?? '';
+    try { $estado = altaEstadoInicial($_POST); }
+    catch (InvalidArgumentException $e) { $estado = 'Almacén'; $errores['estado'] = $e->getMessage(); }
     $tipo            = trim($_POST['tipo'] ?? '');
     $marca           = strtoupper(trim($_POST['marca'] ?? ''));
     $modelo          = strtoupper(trim($_POST['modelo'] ?? ''));
@@ -86,13 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $hostname        = strtoupper(trim($_POST['hostname'] ?? ''));
     $usuario = $_POST['usuario_asignado'] ?? '';
     $usuario_asignado = is_string($usuario) ? strtoupper(trim($usuario)) : '';
-    if ($usuario_asignado === '') {
+    if (altaRequiereUsuario($estado) && $usuario_asignado === '') {
         $errores['usuario_asignado'] = 'Indica el usuario asignado.';
     }
     $fecha_compra    = $_POST['fecha_compra'] ?? null;
     $proveedor       = strtoupper(trim($_POST['proveedor'] ?? 'GC'));
     $coste           = $_POST['coste'] ?? null;
-    $estado          = trim($_POST['estado'] ?? 'Activo');
     $notas           = trim($_POST['notas'] ?? '');
     $numero_alfil = trim($_POST['numero_alfil'] ?? '');
     if (!preg_match('/\A.{0,100}\z/u', $numero_alfil)) {
@@ -525,8 +526,9 @@ usort($imagenes_existentes, function ($a, $b) {
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label" for="usuario_asignado">Usuario asignado <span class="asset-create-required" aria-hidden="true">*</span></label>
-                            <input id="usuario_asignado" type="text" name="usuario_asignado" required class="form-control campo-destacado" value="<?= htmlspecialchars($usuario_asignado ?? '') ?>">
+                            <label class="form-label" for="usuario_asignado">Usuario asignado <span id="usuario-obligatorio" class="asset-create-required" aria-hidden="true" <?= altaRequiereUsuario($estado ?? 'Almacén') ? '' : 'hidden' ?>>*</span></label>
+                            <input id="usuario_asignado" type="text" name="usuario_asignado" <?= altaRequiereUsuario($estado ?? 'Almacén') ? 'required' : '' ?> class="form-control campo-destacado" value="<?= htmlspecialchars($usuario_asignado ?? '') ?>" aria-describedby="usuario-ayuda">
+                            <p id="usuario-ayuda" class="form-text">Opcional en Almacén. Obligatorio para Activo o Prestado.</p>
                         </div>
                         <div class="col-12" data-equipo-ubicaciones>
                             <?php if (($_SESSION['rol'] ?? '') === 'admin'): ?>
@@ -693,7 +695,7 @@ usort($imagenes_existentes, function ($a, $b) {
                 <div class="card-body">
                     <?php
                     $estados = ['Activo', 'Almacén', 'Averiado', 'Baja', 'Baja definitiva', 'Prestado','Privado'];
-                    $estadoSel = $_POST['estado'] ?? 'Activo';
+                    $estadoSel = $estado ?? 'Almacén';
                     $colores = [
                         'Activo'   => '#198754',
                         'Almacén'  => '#0d6efd',
@@ -748,6 +750,16 @@ usort($imagenes_existentes, function ($a, $b) {
 <!-- JavaScript para mostrar/ocultar bloque de monitores -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const usuarioInput = document.getElementById('usuario_asignado');
+    const usuarioObligatorio = document.getElementById('usuario-obligatorio');
+    function actualizarUsuarioObligatorio() {
+        const estado = document.querySelector('input[name="estado"]:checked')?.value || 'Almacén';
+        const requerido = estado === 'Activo' || estado === 'Prestado';
+        if (usuarioInput) usuarioInput.required = requerido;
+        if (usuarioObligatorio) usuarioObligatorio.hidden = !requerido;
+    }
+    document.querySelectorAll('input[name="estado"]').forEach(input => input.addEventListener('change', actualizarUsuarioObligatorio));
+    actualizarUsuarioObligatorio();
     const tipoSelect       = document.querySelector('select[name="tipo"]');
     const bloqueMonitores  = document.getElementById('bloque-monitores');
     const bloqueImei       = document.getElementById('bloque-imei-pti');

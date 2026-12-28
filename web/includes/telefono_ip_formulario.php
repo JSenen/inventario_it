@@ -5,7 +5,7 @@ require_once __DIR__ . '/telefonos_ip_ui.php';
 inventarioExigirAdmin($pdo);
 tipExigirPreparado($pdo);
 $id = $editar && is_string($_GET['id'] ?? null) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
-$telefono = $editar ? tipBuscar($pdo, $id) : ['modelo_id'=>'','extension'=>'','ip'=>'','fisica_id'=>'','mac'=>'','numero_serie'=>'','estado'=>'Activo','observaciones'=>'','version'=>0];
+$telefono = $editar ? tipBuscar($pdo, $id) : ['modelo_id'=>'','extension'=>'','ip'=>'','fisica_id'=>'','mac'=>'','numero_serie'=>'','estado'=>'Almacén','observaciones'=>'','version'=>0];
 if (!$telefono) { http_response_code(404); exit('El teléfono IP no existe.'); }
 $nodos = tipCatalogo($pdo);
 $valores = $telefono;
@@ -15,6 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     foreach (['modelo_id','extension','ip','fisica_id','mac','numero_serie','estado','observaciones','version'] as $campo) $valores[$campo] = is_string($_POST[$campo] ?? null) ? $_POST[$campo] : '';
     try {
         if (!is_string($_POST['version'] ?? null) || !preg_match('/\A[0-9]{1,10}\z/D', $_POST['version'])) throw new InvalidArgumentException('Recarga el formulario antes de guardar.');
+        if (!$editar) $valores['estado'] = altaEstadoInicial($_POST);
         $id = tipGuardar($pdo, $_POST, $id, (int)$_POST['version']);
         header('Location: telefono_ip_ver.php?id=' . $id, true, 303);
         exit;

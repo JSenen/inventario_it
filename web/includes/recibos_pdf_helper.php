@@ -22,6 +22,7 @@ function ensureRecibosSchema(PDO $pdo): void
             'pdf_signed_path'   => "ALTER TABLE equipos_movimientos ADD COLUMN pdf_signed_path VARCHAR(255) DEFAULT NULL AFTER pdf_unsigned_path",
         ],
         'renovaciones' => [
+            'sim_movida'        => "ALTER TABLE renovaciones ADD COLUMN sim_movida TINYINT(1) DEFAULT NULL",
             'pdf_path'          => "ALTER TABLE renovaciones ADD COLUMN pdf_path VARCHAR(255) DEFAULT NULL AFTER firma_path",
             'pdf_unsigned_path' => "ALTER TABLE renovaciones ADD COLUMN pdf_unsigned_path VARCHAR(255) DEFAULT NULL AFTER pdf_path",
             'pdf_signed_path'   => "ALTER TABLE renovaciones ADD COLUMN pdf_signed_path VARCHAR(255) DEFAULT NULL AFTER pdf_unsigned_path",
@@ -318,6 +319,7 @@ function generarReciboRenovacionPdf(PDO $pdo, int $idRen, bool $firmado = false)
         ['Equipo nuevo', trim((string)($ren['new_etiqueta'] ?? '') . ' ' . (string)($ren['new_marca'] ?? '') . ' ' . (string)($ren['new_modelo'] ?? ''))],
         ['Usuario', (string)($ren['usuario_asignado'] ?? '-')],
         ['IP trasladada', ((int)($ren['ip_move'] ?? 0) === 1) ? 'Sí' : 'No'],
+        ['SIM trasladada', !isset($ren['sim_movida']) ? 'No registrada' : ((int)$ren['sim_movida'] === 1 ? 'Sí' : 'No')],
         ['Acción monitores', (string)($ren['mon_accion'] ?? '-')],
         ['Estado equipo renovado', (string)($ren['estado_old'] ?? '-')],
     ];

@@ -50,7 +50,7 @@ if (!empty($ren['firmado']) && empty($ren['pdf_signed_path'])) {
     generarReciboRenovacionTelefonoPdf($pdo, (int)$ren['id'], true);
 }
 
-// SIM actual del teléfono nuevo (ya trasladada)
+// SIM actual del teléfono nuevo; puede ser previa si no se eligió trasladarla.
 $stmtSim = $pdo->prepare("
     SELECT s.numero, s.operador, s.iccid
     FROM telefono_sim ts
@@ -190,7 +190,7 @@ $mostrarPopupEnvio = ($_SERVER['REQUEST_METHOD'] !== 'POST')
 
     <div class="section-title">Acciones realizadas</div>
     <ul>
-        <li>SIM: Se trasladó la SIM del teléfono renovado al nuevo.</li>
+        <li>SIM: <?= (int)($ren['sim_movida'] ?? 0) === 1 ? 'Se trasladó la SIM del teléfono renovado al nuevo.' : 'No se trasladó la SIM; se conservaron las asignaciones existentes.' ?></li>
         <?php if ($simNueva): ?>
             <li>SIM actual del nuevo: Nº <strong><?= htmlspecialchars($simNueva['numero']) ?></strong> (<?= htmlspecialchars($simNueva['operador']) ?>) · ICCID <strong><?= htmlspecialchars($simNueva['iccid']) ?></strong>.</li>
         <?php endif; ?>

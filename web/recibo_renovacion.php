@@ -216,6 +216,9 @@ $mostrarPopupEnvio = ($_SERVER['REQUEST_METHOD'] !== 'POST')
 
     <div class="section-title">Acciones realizadas</div>
     <ul>
+        <?php if (isset($ren['sim_movida'])): ?>
+            <li>SIM: <?= (int)$ren['sim_movida'] === 1 ? 'Se trasladó la SIM del equipo renovado al nuevo.' : 'No se trasladó la SIM; se conservaron las asignaciones existentes.' ?></li>
+        <?php endif; ?>
         <li>IP principal: <?= $ip_move ? 'Se trasladó la IP del equipo renovado al nuevo' : 'No se trasladó la IP' ?><?php if ($ip_new): ?> (IP actual nuevo: <?= htmlspecialchars($ip_new['ip']) ?>)<?php endif; ?></li>
         <li>Monitores: <?= htmlspecialchars($accionesMon[$mon_acc] ?? 'No se modificaron') ?></li>
         <?php if (!empty($monitores_nuevos)): ?>

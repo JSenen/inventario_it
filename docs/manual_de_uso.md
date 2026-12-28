@@ -26,6 +26,8 @@ La organización anterior dispone de sus propias acciones en **Revisar organizac
 
 ## Estados y relaciones
 
+- **Alta de equipos y teléfonos:** el estado inicial es Almacén, también si no se envía ninguna elección. En Almacén se puede guardar sin usuario asignado ni destino físico/SAP. En equipos, Activo y Prestado requieren usuario.
+- **Renovación y SIM:** si el original tiene una SIM, marca **Traspasar la SIM al sustituto** para moverla. El sustituto debe estar libre de SIM. Si no marcas la opción, se conservan las asignaciones actuales. También puedes renovar un teléfono sin SIM. El recibo refleja si hubo traslado y se conserva el historial de asignaciones.
 - **Baja:** cambia el estado de uso; no equivale a borrar el historial ni eliminar el registro.
 - **Desvincular monitor:** rompe su relación con el PC y lo envía a Almacén. Su ubicación física queda pendiente; SAP se conserva.
 - **Almacén:** indica disponibilidad en almacén; revisa además la sede física real.

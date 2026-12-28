@@ -4,6 +4,7 @@ require_once 'config.php';
 require_once __DIR__.'/includes/ubicaciones_activos_ui.php';
 require_once __DIR__.'/includes/logger.php';
 require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/altas_activos.php';
 
 ensureTelefonosSchema($pdo);
 require_once __DIR__ . '/includes/asset_files.php';
@@ -60,7 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!seccionPermitida($relacionesSecciones, $ubicacion, $depart, $seccion)) {
         $errores['seccion'] = 'Selecciona una sección asociada al departamento.';
     }
-    $estado     = trim($_POST['estado'] ?? 'Activo');
+    try { $estado = altaEstadoInicial($_POST); }
+    catch (InvalidArgumentException $e) { $estado = 'Almacén'; $errores['estado'] = $e->getMessage(); }
     $fecha_alta = $_POST['fecha_alta'] ?? date('Y-m-d');
     $proveedor  = trim($_POST['proveedor'] ?? '');
     $coste      = $_POST['coste'] ?? null;
@@ -308,13 +310,13 @@ iniciarPresentacionActivo('telefono','create',$errores ?? []);
                 <div class="col-md-6">
                     <label class="form-label" for="estado">Estado</label>
                     <select id="estado" name="estado" class="form-select">
-                        <option value="Activo" <?= ($_POST['estado'] ?? 'Almacén') === 'Activo' ? 'selected' : '' ?>>Activo</option>
-                        <option value="Almacén" <?= ($_POST['estado'] ?? 'Almacén') === 'Almacén' ? 'selected' : '' ?>>Almacén</option>
-                        <option value="Prestado" <?= ($_POST['estado'] ?? 'Almacén') === 'Prestado' ? 'selected' : '' ?>>Prestado</option>
-                        <option value="Averiado" <?= ($_POST['estado'] ?? 'Almacén') === 'Averiado' ? 'selected' : '' ?>>Averiado</option>
-                        <option value="Baja" <?= ($_POST['estado'] ?? 'Almacén') === 'Baja' ? 'selected' : '' ?>>Baja</option>
-                        <option value="Baja definitiva" <?= ($_POST['estado'] ?? 'Almacén') === 'Baja definitiva' ? 'selected' : '' ?>>Baja definitiva</option>
-                        <option value="Extraviado" <?= ($_POST['estado'] ?? 'Almacén') === 'Extraviado' ? 'selected' : '' ?>>Extraviado</option>
+                        <option value="Activo" <?= ($estado ?? 'Almacén') === 'Activo' ? 'selected' : '' ?>>Activo</option>
+                        <option value="Almacén" <?= ($estado ?? 'Almacén') === 'Almacén' ? 'selected' : '' ?>>Almacén</option>
+                        <option value="Prestado" <?= ($estado ?? 'Almacén') === 'Prestado' ? 'selected' : '' ?>>Prestado</option>
+                        <option value="Averiado" <?= ($estado ?? 'Almacén') === 'Averiado' ? 'selected' : '' ?>>Averiado</option>
+                        <option value="Baja" <?= ($estado ?? 'Almacén') === 'Baja' ? 'selected' : '' ?>>Baja</option>
+                        <option value="Baja definitiva" <?= ($estado ?? 'Almacén') === 'Baja definitiva' ? 'selected' : '' ?>>Baja definitiva</option>
+                        <option value="Extraviado" <?= ($estado ?? 'Almacén') === 'Extraviado' ? 'selected' : '' ?>>Extraviado</option>
                     </select>
                 </div>
                 <div class="col-md-6">

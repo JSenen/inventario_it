@@ -2,6 +2,7 @@
 require_once __DIR__ . '/mac.php';
 require_once __DIR__ . '/telefonos_ip_catalogo.php';
 require_once __DIR__ . '/ubicaciones_activos.php';
+require_once __DIR__ . '/altas_activos.php';
 
 function tipH($valor): string { return htmlspecialchars((string)($valor ?? ''), ENT_QUOTES, 'UTF-8'); }
 function tipFrom(): string { return 'FROM telefonos_ip t LEFT JOIN telefonos_ip_modelos m ON m.id=t.modelo_id LEFT JOIN telefonos_ip_marcas b ON b.id=m.marca_id'; }
@@ -57,6 +58,7 @@ function tipValidar(array $entrada): array
 }
 function tipGuardar(PDO $pdo, array $entrada, int $id=0, int $version=0): int
 {
+    if (!$id) $entrada['estado'] = altaEstadoInicial($entrada);
     $datos = tipValidar($entrada);
     $pdo->beginTransaction();
     try {

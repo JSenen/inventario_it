@@ -121,4 +121,10 @@ try {
     $gd=imagecreatetruecolor(2,2);imagepng($gd,$archivo);imagedestroy($gd);
     tiCheck(tipValidarArchivoImagen($archivo)[0]==='image/png','No admite una imagen PNG real');
 } finally {unlink($archivo);}
+$sinEstado = tiEntrada(['mac'=>'','numero_serie'=>'ALTA-SIN-ESTADO']);
+unset($sinEstado['estado']);
+$sinEstadoId = tipGuardar($pdo, $sinEstado);
+tiCheck(tipBuscar($pdo, $sinEstadoId)['estado'] === 'Almacén', 'Un teléfono IP sin estado no se crea en Almacén');
+$vacioId = tipGuardar($pdo, array_replace($sinEstado, ['estado'=>' ', 'numero_serie'=>'ALTA-ESTADO-VACIO']));
+tiCheck(tipBuscar($pdo, $vacioId)['estado'] === 'Almacén', 'Un teléfono IP con estado vacío no se crea en Almacén');
 echo 'OK '.($mysql?'MariaDB':'SQLite').": migración, marcas/modelos ampliables, duplicados, desactivación, imágenes, edición/versiones, ubicaciones, histórico y auditoría.\n";

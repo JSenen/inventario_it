@@ -95,12 +95,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card-body">
             <ul class="mb-0">
                 <li><strong>Alta:</strong> entra en Equipos y pulsa nuevo equipo. Completa tipo, etiqueta, serie, ubicación, departamento, sección, estado y usuario si procede.</li>
-                <li><strong>Entrada de equipo nuevo:</strong> cuando llega un equipo nuevo, regístralo inicialmente en estado <strong>Almacén</strong>. En el momento de asignarlo a una unidad, completa departamento, sección, ubicación y usuario; cambia el estado a <strong>Activo</strong> y genera el recibo de movimiento.</li>
+                <li><strong>Entrada de equipo nuevo:</strong> el estado inicial es <strong>Almacén</strong> y puedes guardarlo sin usuario ni destino físico/SAP. En el momento de asignarlo a una unidad, completa departamento, sección, ubicación y usuario; cambia el estado a <strong>Activo</strong> y genera el recibo de movimiento. Activo y Prestado requieren usuario asignado.</li>
                 <li><strong>Edición:</strong> desde la ficha del equipo puedes cambiar datos, estado, red/IP, monitores y relaciones PTI.</li>
                 <li><strong>Traslado interno:</strong> si cambias ubicación, departamento o sección, el sistema pide confirmación antes de guardar y genera dos recibos de movimiento: <strong>baja</strong> en destino anterior y <strong>alta</strong> en destino nuevo.</li>
                 <li><strong>PTI:</strong> los equipos PTI permiten asignar SIM y DOCK de forma opcional.</li>
                 <li><strong>Ficha:</strong> en detalle verás datos técnicos, relaciones (SIM/DOCK/monitores), IP y acciones rápidas. Si hay SIM asignada en un PTI, su etiqueta enlaza a la ficha de esa SIM.</li>
-                <li><strong>Renovación:</strong> desde la ficha del equipo puedes iniciar la renovación para crear/asociar el nuevo equipo, trasladar relaciones cuando aplique y generar el recibo de renovación.</li>
+                <li><strong>Renovación:</strong> el sustituto hereda usuario y organización del original y queda Activo. Si existe una SIM asociada, puedes marcar <strong>Traspasar la SIM al equipo sustituto</strong>; el sustituto debe estar libre de SIM. Si no marcas la opción, se conservan las asignaciones actuales. El recibo refleja si se trasladó la SIM.</li>
                 <li><strong>Estado visual:</strong> en listados y fichas, el estado se muestra con colores para identificar rápidamente activo, averiado, baja, almacén, prestado o privado.</li>
             </ul>
         </div>
@@ -130,7 +130,7 @@ require_once __DIR__ . '/includes/header.php';
                 <li>El listado de SIM incluye filtros por estado y operador, y permite exportar resultados.</li>
                 <li>Asigna, cambia o libera SIMs en teléfonos según disponibilidad.</li>
                 <li>Si una SIM está vinculada, en su ficha tendrás acceso directo al teléfono o al equipo PTI asociado.</li>
-                <li>Desde la ficha del teléfono puedes renovar para crear/asociar el nuevo terminal, mantener la trazabilidad de la asignación y generar el recibo de renovación.</li>
+                <li>Los teléfonos nuevos, incluidos los IP, comienzan en <strong>Almacén</strong> sin necesidad de usuario asignado. Desde la ficha del móvil puedes renovar y generar el recibo, aunque no tenga SIM. Si tiene una, el traslado al sustituto es opcional; al desmarcarlo se conservan las asignaciones actuales.</li>
                 <li>En el parte de entrega de teléfono, si el terminal procede de una renovación, se muestra también el teléfono retirado y dado de baja.</li>
             </ul>
         </div>

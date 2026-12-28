@@ -3,6 +3,9 @@ require_once 'auth.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/logger.php';
 require_once __DIR__ . '/includes/recibos_pdf_helper.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/renovaciones_sim.php';
+ensureEquipoSimSchema($pdo);
 
 $id_origen = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -22,25 +25,15 @@ if (!$telefono_origen) {
     die('Teléfono original no encontrado');
 }
 
-// SIM actual del teléfono origen
-$sqlSimActual = "
-    SELECT ts.id AS rel_id, s.*
-    FROM telefono_sim ts
-    JOIN sims s ON ts.sim_id = s.id
-    WHERE ts.telefono_id = :id
-      AND ts.fecha_liberacion IS NULL
-    ORDER BY ts.fecha_asignacion DESC
-    LIMIT 1
-";
-$stmtSim = $pdo->prepare($sqlSimActual);
-$stmtSim->execute([':id' => $id_origen]);
-$sim_origen = $stmtSim->fetch(PDO::FETCH_ASSOC);
+// La SIM se traslada solo si se selecciona expresamente.
+$sims_origen = renovacionSimsActivas($pdo, 'telefono', $id_origen);
+$sim_origen = count($sims_origen) === 1 ? $sims_origen[0] : null;
 
 // Candidatos a ser el nuevo teléfono (excluye el actual y los dados de baja)
 $stmtCandidatos = $pdo->prepare("
     SELECT id, etiqueta, marca, modelo, imei, numero_serie, estado, usuario_asignado
     FROM telefonos
-    WHERE id <> :id AND (estado IS NULL OR estado <> 'Baja')
+    WHERE id <> :id AND (estado IS NULL OR estado NOT IN ('Baja', 'Baja definitiva'))
     ORDER BY marca ASC, modelo ASC
 ");
 $stmtCandidatos->execute([':id' => $id_origen]);
@@ -66,10 +59,13 @@ $pdo->exec("
 ");
 
 $nuevo_tel_id = 0;
+$trasladar_sim = false;
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nuevo_tel_id = (int)($_POST['nuevo_tel_id'] ?? 0);
+    $trasladar_sim = ($_POST['trasladar_sim'] ?? '') === 'si';
+    $sim_esperada = (int)($_POST['sim_origen_id'] ?? 0);
 
     if ($nuevo_tel_id <= 0) {
         $errores[] = "Debes seleccionar el teléfono que lo sustituirá.";
@@ -83,51 +79,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $telefono_nuevo = $stmtNuevo->fetch(PDO::FETCH_ASSOC);
     if (!$telefono_nuevo) {
         $errores[] = "El teléfono nuevo seleccionado no existe.";
-    }
-
-    // Validar SIM disponible en el nuevo (debe estar libre)
-    $stmtSimNuevo = $pdo->prepare("
-        SELECT COUNT(*)
-        FROM telefono_sim ts
-        WHERE ts.telefono_id = :id
-          AND ts.fecha_liberacion IS NULL
-    ");
-    $stmtSimNuevo->execute([':id' => $nuevo_tel_id]);
-    $simActivaNuevo = (int)$stmtSimNuevo->fetchColumn();
-    if ($simActivaNuevo > 0) {
-        $errores[] = "El teléfono nuevo ya tiene una SIM asignada. Libérala antes de renovar.";
-    }
-
-    if (!$sim_origen) {
-        $errores[] = "El teléfono original no tiene SIM asignada para trasladar.";
+    } elseif (in_array($telefono_nuevo['estado'], ['Baja', 'Baja definitiva'], true)) {
+        $errores[] = "El teléfono nuevo está dado de baja.";
     }
 
     if (empty($errores)) {
         try {
+            ensureRecibosSchema($pdo);
             $pdo->beginTransaction();
-
-            // 1) Liberar relación SIM del teléfono origen
-            $stmtClose = $pdo->prepare("
-                UPDATE telefono_sim
-                   SET fecha_liberacion = NOW()
-                 WHERE telefono_id = :tel
-                   AND fecha_liberacion IS NULL
-            ");
-            $stmtClose->execute([':tel' => $id_origen]);
-
-            // 2) Asignar la misma SIM al teléfono nuevo
-            $stmtRel = $pdo->prepare("
-                INSERT INTO telefono_sim (telefono_id, sim_id)
-                VALUES (:tel, :sim)
-            ");
-            $stmtRel->execute([
-                ':tel' => $nuevo_tel_id,
-                ':sim' => $sim_origen['id']
-            ]);
-
-            // Aseguramos estado de la SIM
-            $stmtUpdSim = $pdo->prepare("UPDATE sims SET estado = 'Asignada' WHERE id = :sim");
-            $stmtUpdSim->execute([':sim' => $sim_origen['id']]);
+            $activos = renovacionBloquearActivos($pdo, 'telefono', $id_origen, $nuevo_tel_id);
+            $telefono_origen = $activos[$id_origen];
+            $telefono_nuevo = $activos[$nuevo_tel_id];
+            $sim_trasladada = renovacionTrasladarSim($pdo, 'telefono', $id_origen, $nuevo_tel_id, $trasladar_sim, $sim_esperada);
 
             // 3) Heredar datos principales al teléfono nuevo
             $stmtUpdTel = $pdo->prepare("
@@ -161,23 +124,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtRen = $pdo->prepare("
                 INSERT INTO renovaciones_telefonos
                     (tel_old_id, tel_new_id, sim_movida, estado_old, firma_token)
-                VALUES (:old, :new, 1, 'Baja', :token)
+                VALUES (:old, :new, :sim, 'Baja', :token)
             ");
             $stmtRen->execute([
                 ':old'   => $id_origen,
                 ':new'   => $nuevo_tel_id,
+                ':sim'   => $sim_trasladada !== null ? 1 : 0,
                 ':token' => $firmaToken,
             ]);
             $renovacionId = (int)$pdo->lastInsertId();
-            ensureRecibosSchema($pdo);
             generarReciboRenovacionTelefonoPdf($pdo, $renovacionId, false);
 
-            logActividad($pdo, 'RENOVAR_TELEFONO', "Renovación: viejo ID={$id_origen}, nuevo ID={$nuevo_tel_id}");
+            logActividad($pdo, 'RENOVAR_TELEFONO', "Renovación: viejo ID={$id_origen}, nuevo ID={$nuevo_tel_id}; SIM trasladada=" . ($sim_trasladada ?? 'no'));
             $pdo->commit();
 
             header('Location: recibo_renovacion_telefono.php?id=' . $renovacionId);
             exit;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
@@ -191,9 +154,9 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="container mt-4">
     <h2>Renovar teléfono <?= htmlspecialchars($telefono_origen['marca'] . ' ' . $telefono_origen['modelo']) ?></h2>
-    <p class="text-muted mb-1">El teléfono renovado pasará a <strong>Baja</strong> y el nuevo heredará su SIM, usuario y ubicaciones, quedando en estado <strong>Activo</strong>.</p>
+    <p class="text-muted mb-1">El teléfono renovado pasará a <strong>Baja</strong> y el nuevo heredará su usuario y ubicaciones, quedando en estado <strong>Activo</strong>.</p>
     <?php if (!$sim_origen): ?>
-        <div class="alert alert-warning">Este teléfono no tiene SIM asignada actualmente. No es posible trasladar la SIM.</div>
+        <div class="alert alert-<?= $sims_origen ? 'warning' : 'info' ?>"><?= $sims_origen ? 'Hay varias SIM activas. Revisa las asignaciones en la ficha antes de trasladarlas.' : 'Este teléfono no tiene SIM asignada. Puedes renovar sin trasladar ninguna.' ?></div>
     <?php endif; ?>
 
     <?php if ($errores): ?>
@@ -234,7 +197,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-6">
             <div class="alert alert-info h-100">
                 <ul class="mb-0">
-                    <li>El nuevo teléfono debe estar libre de SIM para poder heredarla.</li>
+                    <li>Si eliges trasladar la SIM, el nuevo teléfono debe estar libre de SIM. Si no, se conservan las asignaciones actuales.</li>
                     <li>Se mantendrán usuario, departamento, ubicación y sección del teléfono renovado.</li>
                     <li>El teléfono renovado quedará en estado <b>Baja</b>.</li>
                     <li>Se generará un recibo de renovación con opción de firma.</li>
@@ -297,9 +260,22 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
 
+        <div class="col-md-6">
+            <?php if ($sim_origen): ?>
+                <input type="hidden" name="sim_origen_id" value="<?= (int)($_POST['sim_origen_id'] ?? $sim_origen['id']) ?>">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="trasladar_sim" name="trasladar_sim" value="si" <?= $trasladar_sim ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="trasladar_sim">Traspasar la SIM al teléfono sustituto</label>
+                </div>
+                <p class="form-text">Si no marcas esta opción, se conservan las asignaciones de SIM de ambos teléfonos.</p>
+            <?php else: ?>
+                <p class="form-text">Puedes confirmar la renovación sin trasladar SIM.</p>
+            <?php endif; ?>
+        </div>
+
         <div class="col-12 mt-3">
             <a href="telefonos_ver.php?id=<?= (int)$id_origen ?>" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-success" <?= !$sim_origen ? 'disabled' : '' ?>>Confirmar renovación</button>
+            <button type="submit" class="btn btn-success">Confirmar renovación</button>
         </div>
     </form>
 </div>

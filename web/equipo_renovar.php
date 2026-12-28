@@ -4,6 +4,9 @@ require_once __DIR__.'/includes/averias.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/logger.php';
 require_once __DIR__ . '/includes/recibos_pdf_helper.php';
+require_once __DIR__ . '/includes/equipos_schema.php';
+require_once __DIR__ . '/includes/renovaciones_sim.php';
+ensureEquipoSimSchema($pdo);
 
 
 $id_origen = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -28,6 +31,8 @@ $equipo_origen = $stmtOrigen->fetch(PDO::FETCH_ASSOC);
 if (!$equipo_origen) {
     die('Equipo original no encontrado');
 }
+$sims_origen = renovacionSimsActivas($pdo, 'equipo', $id_origen);
+$sim_origen = count($sims_origen) === 1 ? $sims_origen[0] : null;
 $tipoOrigenUpper = strtoupper($equipo_origen['tipo'] ?? '');
 $equipoOrigenConMonitores = ($tipoOrigenUpper === 'PC')
     || (strpos($tipoOrigenUpper, 'PORTATIL') !== false)
@@ -101,6 +106,7 @@ $pdo->exec("
         equipo_new_id INT NOT NULL,
         ip_move TINYINT(1) NOT NULL DEFAULT 0,
         licencias_move TINYINT(1) NOT NULL DEFAULT 0,
+        sim_movida TINYINT(1) DEFAULT NULL,
         mon_accion VARCHAR(20),
         mon_nuevo_id INT DEFAULT NULL,
         estado_old VARCHAR(20),
@@ -119,6 +125,7 @@ $pdo->exec("
 $nuevo_equipo_id  = 0;
 $mantener_ip      = $ip_origen !== null;
 $trasladar_licencias = false;
+$trasladar_sim = false;
 $monitores_accion = 'trasladar';
 $monitor_libre_id = 0;
 $estado_viejo     = 'Almacén';
@@ -128,6 +135,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nuevo_equipo_id    = (int)($_POST['nuevo_equipo_id'] ?? 0);
     $mantener_ip        = ($_POST['mantener_ip'] ?? '') === 'si';
     $trasladar_licencias= ($_POST['trasladar_licencias'] ?? '') === 'si';
+    $trasladar_sim      = ($_POST['trasladar_sim'] ?? '') === 'si';
+    $sim_esperada       = (int)($_POST['sim_origen_id'] ?? 0);
     $monitores_accion   = $_POST['monitores_accion'] ?? 'trasladar';
     $monitor_libre_id   = (int)($_POST['monitor_libre_id'] ?? 0);
     $estado_viejo       = $_POST['estado_viejo'] ?? 'Almacén';
@@ -182,11 +191,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             ensureRecibosSchema($pdo);
             $pdo->beginTransaction();
-            $bloqueo=$pdo->prepare('SELECT id FROM equipos WHERE id IN (?,?) ORDER BY id FOR UPDATE');
-            $bloqueo->execute([$id_origen,$nuevo_equipo_id]);
-            if (count($bloqueo->fetchAll(PDO::FETCH_COLUMN))!==2) throw new InvalidArgumentException('Alguno de los equipos ya no existe.');
+            $activos = renovacionBloquearActivos($pdo, 'equipo', $id_origen, $nuevo_equipo_id);
+            $equipo_origen = $activos[$id_origen];
+            $equipo_nuevo = $activos[$nuevo_equipo_id];
             avValidarCambioEquipo($pdo,(int)$id_origen,$estado_viejo);
             avValidarCambioEquipo($pdo,(int)$nuevo_equipo_id,'Activo');
+            $sim_trasladada = renovacionTrasladarSim($pdo, 'equipo', $id_origen, $nuevo_equipo_id, $trasladar_sim, $sim_esperada);
 
             if ($mantener_ip) {
                 $stmtIps = $pdo->prepare("
@@ -244,13 +254,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 UPDATE equipos
                 SET ubicacion = :ubicacion,
                     departamento = :departamento,
-                    seccion_id = :seccion_id
+                    seccion_id = :seccion_id,
+                    usuario_asignado = :usuario,
+                    estado = 'Activo',
+                    fecha_baja = NULL
                 WHERE id = :id
             ");
             $stmtUbic->execute([
                 ':ubicacion'   => $equipo_origen['ubicacion'],
                 ':departamento'=> $equipo_origen['departamento'],
                 ':seccion_id'  => $equipo_origen['seccion_id'],
+                ':usuario'     => $equipo_origen['usuario_asignado'],
                 ':id'          => $nuevo_equipo_id,
             ]);
 
@@ -290,14 +304,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $firmaToken = bin2hex(random_bytes(32));
             $stmtRen = $pdo->prepare("
                 INSERT INTO renovaciones
-                (equipo_old_id, equipo_new_id, ip_move, licencias_move, mon_accion, mon_nuevo_id, estado_old, firma_token)
-                VALUES (:old, :new, :ip, :lic, :mon, :mon_new, :estado_old, :token)
+                (equipo_old_id, equipo_new_id, ip_move, licencias_move, sim_movida, mon_accion, mon_nuevo_id, estado_old, firma_token)
+                VALUES (:old, :new, :ip, :lic, :sim, :mon, :mon_new, :estado_old, :token)
             ");
             $stmtRen->execute([
                 ':old'        => $id_origen,
                 ':new'        => $nuevo_equipo_id,
                 ':ip'         => $mantener_ip ? 1 : 0,
                 ':lic'        => $trasladar_licencias ? 1 : 0,
+                ':sim'        => $sim_trasladada !== null ? 1 : 0,
                 ':mon'        => $monitores_accion,
                 ':mon_new'    => $monitor_libre_id ?: null,
                 ':estado_old' => $estado_viejo,
@@ -306,12 +321,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $renovacionId = (int)$pdo->lastInsertId();
             generarReciboRenovacionPdf($pdo, $renovacionId, false);
 
-            logActividad($pdo, 'RENOVAR_EQUIPO', "Renovaci·n: viejo ID={$id_origen}, nuevo ID={$nuevo_equipo_id}");
+            logActividad($pdo, 'RENOVAR_EQUIPO', "Renovación: viejo ID={$id_origen}, nuevo ID={$nuevo_equipo_id}; SIM trasladada=" . ($sim_trasladada ?? 'no'));
             $pdo->commit();
 
             header('Location: recibo_renovacion.php?id=' . $renovacionId);
             exit;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
@@ -325,7 +340,7 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="container mt-4">
     <h2>Renovar equipo <?= htmlspecialchars($equipo_origen['etiqueta'] ?? $equipo_origen['id']) ?></h2>
-    <p class="text-muted">El equipo sustituto heredará la ubicación, el departamento y la sección del original.</p>
+    <p class="text-muted">El equipo sustituto heredará el usuario, la ubicación, el departamento y la sección del original, quedando en estado Activo. El traslado de SIM es opcional.</p>
 
     <section class="asset-summary mb-4" aria-labelledby="datos-origen">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -462,6 +477,21 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php else: ?>
                 <div class="form-text">El equipo original no tiene IP principal.</div>
+            <?php endif; ?>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label" for="trasladar_sim"><strong>SIM asociada</strong></label>
+            <?php if ($sim_origen): ?>
+                <p>N.º <?= htmlspecialchars($sim_origen['numero']) ?> · <?= htmlspecialchars($sim_origen['operador']) ?></p>
+                <input type="hidden" name="sim_origen_id" value="<?= (int)($_POST['sim_origen_id'] ?? $sim_origen['id']) ?>">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="trasladar_sim" name="trasladar_sim" value="si" <?= $trasladar_sim ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="trasladar_sim">Traspasar la SIM al equipo sustituto</label>
+                </div>
+                <p class="form-text">El sustituto debe estar libre de SIM. Si no marcas esta opción, se conserva la asignación actual.</p>
+            <?php else: ?>
+                <p class="form-text"><?= $sims_origen ? 'Hay varias SIM activas. Revisa las asignaciones en la ficha antes de trasladarlas.' : 'El equipo original no tiene SIM asignada. Puedes renovar sin trasladar ninguna.' ?></p>
             <?php endif; ?>
         </div>
 

@@ -26,7 +26,7 @@ $sqlUnion = "
         enew.numero_serie AS new_sn,
         enew.hostname AS new_host,
         'equipo' AS tipo,
-        NULL AS sim_movida,
+        r.sim_movida,
         NULL AS sim_id,
         NULL AS sim_etiqueta,
         NULL AS sim_numero
@@ -194,7 +194,10 @@ include __DIR__ . '/includes/header.php';
                                         <?php if (!empty($r['ip_move'])): ?>
                                             <span class="badge bg-success">IP trasladada</span>
                                         <?php else: ?>
-                                            <span class="badge bg-secondary">Sin traslado</span>
+                                            <span class="badge bg-secondary">Sin traslado de IP</span>
+                                        <?php endif; ?>
+                                        <?php if (isset($r['sim_movida'])): ?>
+                                            <span class="badge bg-<?= (int)$r['sim_movida'] === 1 ? 'success' : 'secondary' ?>"><?= (int)$r['sim_movida'] === 1 ? 'SIM trasladada' : 'Sin traslado de SIM' ?></span>
                                         <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
